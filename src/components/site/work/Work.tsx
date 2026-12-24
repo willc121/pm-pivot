@@ -129,7 +129,7 @@ export default function Work() {
         data-when="pinned"
         style={{ "--at": listLength(projects.length) } as CSSProperties}
       />
-      <div ref={pane} className="work-pane" data-pane>
+      <div ref={pane} className="work-pane" data-pane data-list>
         <div className="work-ground" />
         <h2 id="work-title" className="work-title">
           What I’ve built, and why

@@ -5,15 +5,13 @@ uniform float uLevel;
 uniform float uDusk;
 uniform float uExposure;
 uniform float uCool;
+uniform vec3 uSkyCool, uSkyWarm, uSkyHigh;
 const vec3 NIGHT = vec3(7., 9., 13.) / 255.;
-const vec3 COOL = vec3(.050, .076, .124);
-const vec3 WARM = vec3(.300, .142, .074);
-const vec3 ZENITH = vec3(.0036, .0060, .0120);
 
 vec3 horizon(vec2 dir) {
   float toward = dot(dir, uSun);
-  vec3 day = mix(COOL, WARM, .62 * exp(-pow((1. - toward) / .62, 1.4)));
-  return mix(day, COOL * vec3(.30, .33, .42), uDusk);
+  vec3 day = mix(uSkyCool, uSkyWarm, .62 * exp(-pow((1. - toward) / .62, 1.4)));
+  return mix(day, uSkyCool * vec3(.30, .33, .42), uDusk);
 }
 vec3 aces(vec3 x) {
   return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.);
@@ -62,7 +60,7 @@ void main() {
   // Elevation above the visible horizon, which drops as the camera climbs.
   float dip = sqrt(max(uEye.z, 0.) * 2. / 7430.) * uLevel;
   float e = max(asin(clamp(ray.z, -1., 1.)) + dip, 0.);
-  vec3 c = ZENITH * (1. - .55 * uDusk) + horizon(normalize(ray.xy + 1e-6)) * exp(-e * vec3(19., 16., 13.5));
+  vec3 c = uSkyHigh * (1. - .55 * uDusk) + horizon(normalize(ray.xy + 1e-6)) * exp(-e * vec3(19., 16., 13.5));
   // Past the edge of the chart there is no sky to see, only dark. The rest goes as the camera climbs.
   c *= smoothstep(-.12, 0., ray.z + dip) * (1. - smoothstep(22., 80., uEye.z));
   color = vec4(mix(present(c * veil(gl_FragCoord.xy), gl_FragCoord.xy), PAPER, smoothstep(0., .6, uPaper)), 1.);
@@ -108,10 +106,13 @@ uniform vec4 uBox[${LAYERS}];
 uniform vec2 uBlend[${LAYERS}];
 uniform vec4 uHole;
 uniform float uDetail;
+uniform vec2 uFrom;
+uniform vec3 uStored;
+uniform vec2 uHaze;
+uniform vec2 uGlow;
+uniform float uEdge;
 in vec3 vWorld;
 out vec4 color;
-
-const mat2 TURN = mat2(.799, .602, -.602, .799);
 
 float inside(vec4 box, float soft) {
   vec2 a = smoothstep(vec2(0.), vec2(soft), vWorld.xy - box.xy);
@@ -121,9 +122,9 @@ float inside(vec4 box, float soft) {
 vec3 lit(sampler2D map, int i) {
   vec4 box = uBox[i];
   vec3 c = texture(map, vec2(vWorld.x - box.x, box.w - vWorld.y) / (box.zw - box.xy)).rgb;
-  // Stored as a square root with stretched color, which hides compression in the shadows.
-  c = mix(vec3(dot(c, vec3(.3, .5, .2))), c, 1. / 1.5);
-  return c * c * 1.6;
+  // Stored with a curve and stretched color, which hides compression in the shadows.
+  c = mix(vec3(dot(c, vec3(.3, .5, .2))), c, 1. / uStored.z);
+  return pow(c, vec3(uStored.y)) * uStored.x;
 }
 // Average density of an exponential layer between the eye and the ground.
 float layer(float depth) {
@@ -142,19 +143,18 @@ void main() {
   vec3 path = vWorld - uEye;
   float dist = length(path);
   float near = uDetail * (1. - smoothstep(10., 46., dist));
-  // Rough up slopes more than flat ground, where stretched noise turns into streaks.
-  vec3 face = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  near *= mix(.2, 1.3, smoothstep(.01, .16, 1. - abs(face.z)));
   if (near > 0.) {
-    vec2 g = (texture(uNoise, TURN * vWorld.xy * 1.3).rg - .5) * .5
-           + (texture(uNoise, vWorld.yx * TURN * 3.7).rg - .5) * .55
-           + (texture(uNoise, TURN * TURN * vWorld.xy * 9.1).rg - .5) * .3;
-    c *= max(.3, 1. + near * dot(g, vec2(-1.3, .7)));
+    // Stretched along the line of sight, so from a low angle it reads as standing trees and gullies, not ripples.
+    vec2 off = vWorld.xy - uFrom;
+    vec2 q = vec2(atan(off.x, -off.y) * 9., length(off) * .24);
+    vec2 g = (texture(uNoise, q * 1.3).rg - .5) * .5 + (texture(uNoise, q.yx * 3.1 + .37).gr - .5) * .55;
+    // Snow stays smooth.
+    c *= max(.3, 1. + near * (1. - smoothstep(.12, .5, dot(c, vec3(.3, .5, .2)))) * dot(g, vec2(-1.5, .5)));
   }
 
   // At dusk the valleys go blue and only the highest snow keeps some light.
   float lum = dot(c, vec3(.3, .5, .2));
-  float summit = smoothstep(2.7, 5.0, vWorld.z);
+  float summit = smoothstep(uGlow.x, uGlow.y, vWorld.z);
   vec3 late = lum * vec3(.060, .092, .170) + c * vec3(.62, .30, .26) * summit * summit;
   c = mix(c, late, uDusk);
   // On the map, shadows turn blue and sunlit ground stays warm but muted, so an orange route still reads.
@@ -164,11 +164,11 @@ void main() {
 
   // Thin air over distance, plus haze that settles in the valleys.
   vec3 air = exp(-dist * vec3(.0072, .0084, .0104) * layer(7.5));
-  float haze = exp(-dist * .038 * layer(.74) * smoothstep(3.6, 1.0, vWorld.z));
+  float haze = exp(-dist * uHaze.x * layer(uHaze.y) * smoothstep(3.6, 1.0, vWorld.z));
   vec3 glow = horizon(normalize(path.xy + 1e-6));
   c = c * air * haze + glow * (1. - air * haze);
-  // From high up, the chart fades into the dark before its data runs out.
-  c *= mix(1., inside(uBox[0], 80.), smoothstep(16., 60., uEye.z));
+  // From high up, the ground fades into the dark before its data runs out.
+  c *= mix(1., inside(uBox[0], uEdge), smoothstep(16., 60., uEye.z));
 
   c *= veil(gl_FragCoord.xy);
   vec3 shown = present(c, gl_FragCoord.xy);

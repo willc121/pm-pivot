@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Special_Gothic } from "next/font/google";
 import Footer from "@/components/site/Footer";
 import Header from "@/components/site/Header";
+import { place } from "@/components/site/stage/places/place";
 import Stage from "@/components/site/stage/Stage";
 import "./main.css";
 
@@ -14,7 +15,7 @@ const image = {
   url: "/og-image-2.png",
   width: 1200,
   height: 630,
-  alt: "Former Army aviator turned product manager. Will Chung, Microsoft. A rendered snow-capped range in late light.",
+  alt: `Former Army aviator turned product manager. Will Chung, Microsoft. ${place.alt}`,
 };
 
 export const metadata: Metadata = {

@@ -7,7 +7,7 @@ export default function Footer() {
         <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">
           AWS Terrain Tiles
         </a>
-        . GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+        . 3DEP, GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
       </p>
     </footer>
   );

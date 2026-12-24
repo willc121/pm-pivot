@@ -15,12 +15,14 @@ import {
   textHeight,
   viewport,
   type Frame,
+  type Scene,
   type Shot,
 } from "./journey";
 import { sites, type Site } from "./mission";
+import { chart } from "./places/chart";
+import { place } from "./places/place";
 import { ARROW, plot, type Point } from "./plot";
 import { stage as shared } from "./shared";
-import { desktop, phone } from "./terrain/assets";
 import { toScreen, type Projection } from "./terrain/camera";
 import { createTerrain, type Page, type Terrain } from "./terrain/engine";
 
@@ -49,7 +51,11 @@ export default function Stage() {
     const wideScreen = window.matchMedia(PINNED);
     let terrain: Terrain | null = null;
     try {
-      terrain = createTerrain(canvas.current!, small ? phone : desktop);
+      const size = small ? "phone" : "desktop";
+      terrain = createTerrain(canvas.current!, {
+        place: { assets: place[size], light: place.light },
+        chart: { assets: chart[size], light: chart.light },
+      });
     } catch (error) {
       console.error(error);
     }
@@ -63,6 +69,7 @@ export default function Stage() {
     const craftTags = [0, 1].map((i) => find(`[data-craft-tag="${i}"]`));
     const lines = [0, 1].map((i) => ({ plan: find(`[data-plan="${i}"]`), trail: find(`[data-trail="${i}"]`) }));
     const patient = find("[data-patient]");
+    const picture = root.current!.querySelector<HTMLElement>(".stage-still")!;
 
     const move = (el: HTMLElement, { x, y }: Point, extra = "") => {
       el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)${extra}`;
@@ -71,11 +78,12 @@ export default function Stage() {
       el.setAttribute("d", `M${a.x.toFixed(2)} ${a.y.toFixed(2)}L${b.x.toFixed(2)} ${b.y.toFixed(2)}`);
     };
 
-    function label(view: Projection, { map: state, camera }: Shot, portrait: boolean, floor: number) {
+    function label(view: Projection | null, { map: state, camera }: Shot, portrait: boolean, floor: number, mix: number) {
       const el = map.current!;
-      el.style.opacity = state.shown.toFixed(3);
-      el.style.visibility = state.shown > 0.001 ? "visible" : "hidden";
-      if (state.shown <= 0.001) return;
+      const shown = view ? state.shown * mix : 0;
+      el.style.opacity = shown.toFixed(3);
+      el.style.visibility = shown > 0.001 ? "visible" : "hidden";
+      if (!view || shown <= 0.001) return;
       const turned = Math.abs(camera.heading) > 40;
       el.dataset.turned = String(turned);
       el.dataset.tight = String(portrait && !turned);
@@ -121,14 +129,19 @@ export default function Stage() {
     let drift = 0;
     let awake = 0;
     let hiddenAt = 0;
-    let last: Shot | null = null;
-    let carry: { from: Shot; at: number } | null = null;
+    let last: Scene | null = null;
+    let carry: { from: Scene; at: number } | null = null;
+    /** When the map became ready to draw, so it can fade in if someone is already waiting for it. */
+    let charted = 0;
     let density = Math.min(window.devicePixelRatio || 1, 2);
     let slow = 0;
 
     async function prepare(next: Page) {
+      // Someone who arrives at the project list needs the map before the mountain.
+      const list = main!.querySelector("[data-pane][data-list]")?.getBoundingClientRect();
+      const listed = !!list && list.top <= 0 && list.bottom > 0;
       try {
-        for (const group of [1, 2, 3]) await engine.load(next, group);
+        for (const group of listed ? [2, 1] : [1, 2]) await engine.load(next, group);
       } catch (error) {
         if ((error as Error)?.name === "AbortError") return;
         console.error(error);
@@ -165,10 +178,6 @@ export default function Stage() {
       if (engine.lost) return giveUp();
       if (!main?.isConnected) enter(now);
       if (!main) return;
-      const live = engine.has(current);
-      if (live !== root.current!.hasAttribute("data-live")) root.current!.toggleAttribute("data-live", live);
-      if (!live) return;
-
       const view = viewport(width, height);
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
@@ -196,9 +205,19 @@ export default function Stage() {
         awake = 3;
       }
 
+      let scene = end < 1 ? closing(view, clamp(1 - end)) : take!(progress, frame.y);
+      // The loading picture shows the place, so it leaves with it. The map never sits on top of another mountain.
+      picture.style.opacity = scene.place ? String(1 - scene.mix) : "";
+      const [placed, mapped] = [engine.has("place", current), engine.has("chart", current)];
+      const live = scene.mix < 1 ? placed : mapped || (placed && !!scene.place);
+      if (live !== root.current!.hasAttribute("data-live")) root.current!.toggleAttribute("data-live", live);
+      if (!live) return void (map.current!.style.visibility = "hidden");
+      if (!mapped) charted = 0;
+      else charted ||= placed && scene.mix > 0 ? now : now - 1000;
+
       const drifting = current === "home" && progress < headlineOut[1] && !isPaused();
       if (drifting) drift += dt;
-      if (progress !== before || drifting || carry || engine.busy) awake = 3;
+      if (progress !== before || drifting || carry || engine.busy || now - charted < 700) awake = 3;
       if (awake-- <= 0) return;
 
       // Weak graphics chips get fewer pixels before they get dropped frames.
@@ -210,39 +229,41 @@ export default function Stage() {
       const limit = small ? 1.9e6 : 5.4e6;
       engine.resize(view, Math.min(density, Math.sqrt(limit / (width * height))));
 
-      let shot = end < 1 ? closing(view, clamp(1 - end)) : take!(progress);
-      const { camera } = shot;
-      if (current === "home" && end >= 1) {
-        if (!pinned) {
-          // The first picture scrolls with the page, so the map stays centered on it.
-          const t = ramp(progress, 0.24, 0.8);
-          camera.anchor = [camera.anchor[0], camera.anchor[1] * (1 - t) + ((frame.y + frame.height / 2) / height) * t];
-        }
+      if (scene.place && current === "home" && end >= 1) {
+        // Eases from rest into a slow orbit. The mountain holds still while the ground around it slides past.
+        const { camera } = scene.place;
         const sway = 1 - ramp(progress, 0, headlineOut[1]);
-        // Eases from rest into a steady drift.
         const t = drift - 4 * (1 - Math.exp(-drift / 4));
-        const side = 2.4 * Math.sin(t / 17) * sway;
-        const [sin, cos] = [Math.sin(camera.heading * RAD), Math.cos(camera.heading * RAD)];
-        camera.target = [
-          camera.target[0] + cos * side,
-          camera.target[1] - sin * side,
-          camera.target[2] + 0.1 * Math.sin(t / 11) * sway,
-        ];
-        camera.heading += 0.9 * Math.sin(t / 23) * sway;
+        camera.heading -= 3 * Math.sin(t / 23) * sway;
+        camera.target = [camera.target[0], camera.target[1], camera.target[2] + 0.06 * Math.sin(t / 11) * sway];
       }
       // On a direct visit, start exactly on top of the loading picture. Settle once it has faded out.
       if (!last && current === "medevac" && progress < 0.05) carry = { from: pictured(view), at: now + FADE };
       if (carry) {
         const t = (now - carry.at) / CARRY;
-        if (t < 1) shot = blend(carry.from, shot, ease(t));
+        if (t < 1) scene = blend(carry.from, scene, ease(t));
         else carry = null;
       }
-      last = shot;
+      if (scene.place && placed) {
+        // If the map is late, the place goes dark where the map belongs, and the map fades in when it comes.
+        const ready = mapped ? ease((now - charted) / 600) : 0;
+        const late = scene.mix * (1 - ready ** 4);
+        scene.place.look.exposure *= 1 - late;
+        scene.place.look.cool = late;
+        scene.mix *= ready;
+      }
+      last = scene;
 
-      const projection = engine.render(shot.camera, view, shot.look, small ? 5 : 3);
-      const lead = pinned ? height - frame.y - frame.height - 46 : 0;
-      label(projection, shot, portrait, current === "medevac" && progress > 0.5 ? textHeight(view) : lead);
-      document.documentElement.toggleAttribute("data-paper", shot.look.paper > 0.15);
+      const edge = small ? 5 : 3;
+      if (scene.place && scene.mix < 1) engine.render("place", scene.place.camera, view, scene.place.look, edge);
+      if (scene.chart) {
+        const { camera, look } = scene.chart;
+        const seen = scene.mix > 0 ? engine.render("chart", camera, view, look, edge, scene.mix) : null;
+        const lead = pinned ? height - frame.y - frame.height - 46 : 0;
+        const floor = current === "medevac" && progress > 0.5 ? textHeight(view) : lead;
+        label(seen, scene.chart, portrait, floor, scene.mix);
+      } else map.current!.style.visibility = "hidden";
+      document.documentElement.toggleAttribute("data-paper", (scene.chart?.look.paper ?? 0) > 0.15);
     });
 
     return () => {
@@ -252,12 +273,19 @@ export default function Stage() {
     };
   }, []);
 
-  const still = page === "medevac" ? "map" : "opening";
+  const still = page === "medevac" ? "/terrain/map" : `${place.stills}/opening`;
+  const [x, y] = page === "medevac" ? [0.5, 0.5] : place.focus;
   return (
     <div ref={root} className="stage" data-page={page} aria-hidden="true">
       <picture>
-        <source media="(max-aspect-ratio: 4/5)" srcSet={`/terrain/${still}-tall.avif`} />
-        <img className="stage-still" src={`/terrain/${still}.avif`} alt="" fetchPriority="high" />
+        <source media="(max-aspect-ratio: 4/5)" srcSet={`${still}-tall.avif`} />
+        <img
+          className="stage-still"
+          src={`${still}.avif`}
+          alt=""
+          fetchPriority="high"
+          style={{ objectPosition: `${x * 100}% ${y * 100}%` }}
+        />
       </picture>
       <canvas ref={canvas} />
       <div ref={map} className="map">

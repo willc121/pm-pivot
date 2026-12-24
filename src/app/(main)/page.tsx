@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import Headline from "@/components/site/Headline";
 import MotionToggle from "@/components/site/MotionToggle";
 import SmoothScroll from "@/components/site/SmoothScroll";
+import { place } from "@/components/site/stage/places/place";
 import Work from "@/components/site/work/Work";
 
 export default function Home() {
@@ -21,7 +23,7 @@ export default function Home() {
           <p>Will Chung, Microsoft</p>
           <div className="opening-foot">
             <MotionToggle />
-            <p className="caption">Hindu Kush, rendered from public elevation data</p>
+            <p className="caption">{place.caption}</p>
           </div>
         </Headline>
       </section>
@@ -37,7 +39,18 @@ export default function Home() {
         </ul>
       </section>
 
-      <section id="contact" className="contact" tabIndex={-1}>
+      <section
+        id="contact"
+        className="contact"
+        tabIndex={-1}
+        style={
+          {
+            "--dusk": `url(${place.stills}/closing.avif)`,
+            "--dusk-tall": `url(${place.stills}/closing-tall.avif)`,
+            "--focus": `${place.focus[0] * 100}% ${place.focus[1] * 100}%`,
+          } as CSSProperties
+        }
+      >
         <h2>Let’s talk.</h2>
         <p>Always down to chat about product, building things, or the occasional helicopter story.</p>
         <ul>

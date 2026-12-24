@@ -145,7 +145,7 @@ button {
   object-fit: cover;
 }
 /* On a slow connection the mission can start before the live view does. */
-body:has(.mission-pane[data-shown="true"], .work-pane[data-shown]) .stage:not([data-live]) .stage-still {
+body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still {
   opacity: 0.25;
 }
 .stage canvas {
@@ -1280,11 +1280,11 @@ main[data-page="medevac"] ~ .footer {
   height: 100lvh;
   background:
     linear-gradient(var(--night), rgb(7 9 13 / 0) 24vh),
-    url("/terrain/closing.avif") center / cover;
+    var(--dusk) var(--focus) / cover;
 }
 @media (max-aspect-ratio: 4/5) {
   [data-still] .contact::before {
-    background-image: linear-gradient(var(--night), rgb(7 9 13 / 0) 24vh), url("/terrain/closing-tall.avif");
+    background-image: linear-gradient(var(--night), rgb(7 9 13 / 0) 24vh), var(--dusk-tall);
   }
 }
 @media (max-width: 860px) {

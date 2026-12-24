@@ -1,12 +1,14 @@
-import { EARTH, projection, type Camera, type Projection, type Viewport } from "./camera";
+import { EARTH, projection, type Camera, type Projection, type Vec3, type Viewport } from "./camera";
 import { LAYERS, landFragment, landVertex, skyFragment, skyVertex } from "./shaders";
 
 /** West, south, east, north in kilometers. */
 export type Box = readonly [number, number, number, number];
 
 export type Page = "home" | "medevac";
-/** Which pages use an asset, and in what order it loads there. Group 1 has to arrive before the view appears. */
-export type Needs = Partial<Record<Page, 1 | 2 | 3>>;
+/** Which pages use an asset, and in what order it loads there. */
+export type Needs = Partial<Record<Page, 1 | 2>>;
+/** The two grounds: the opening's place, and the chart the mission flies over. */
+export type Where = "place" | "chart";
 
 /** Lit ground color. Finer layers fade in over coarser ones as the camera gets close. */
 export type Layer = {
@@ -26,7 +28,27 @@ export type Level = {
   unit: number;
   needs: Needs;
 };
+/** Coarsest first. The first layer and the first level are enough to draw something. */
 export type Assets = { layers: readonly Layer[]; levels: readonly Level[] };
+
+/** How a ground is lit, and how far you can see over it. */
+export type Light = {
+  /** Compass direction of the sun, in degrees. */
+  sun: number;
+  /** Sky color near the horizon, near the sun, and overhead. */
+  sky: { cool: Vec3; warm: Vec3; high: Vec3 };
+  /** Valley haze: how thick it is, and how many km up it reaches. */
+  haze: readonly [number, number];
+  /** After sunset, the last light holds above the second of these heights and is gone below the first, in km. */
+  glow: readonly [number, number];
+  /** How the baked color is stored: its brightest value, its curve and how far its color was stretched. */
+  stored: readonly [number, number, number];
+  /** Fine texture on the nearest slopes, and the point on the map it was drawn to be seen from. */
+  detail?: { strength: number; from: readonly [number, number] };
+  /** Lets the relief go flat as the camera climbs, which keeps a wide map cheap to draw. */
+  flattens: boolean;
+};
+export type Ground = { assets: Assets; light: Light };
 
 export type Look = {
   /** Darkens the top edge behind the header, 0 to 1. */
@@ -37,15 +59,14 @@ export type Look = {
   footRange: readonly [number, number];
   /** 0 is late afternoon, 1 is blank paper. */
   paper: number;
-  /** 0 is late afternoon, 1 is after sunset. */
+  /** 0 is late afternoon, 1 is after sunset with the last light on the summits, 2 is night. */
   dusk: number;
-  /** Turns the map's shadows blue so the route stands out, 0 to 1. */
+  /** Turns the map's shadows blue so the route stands out, and its darkest ground to the page's own dark, 0 to 1. */
   cool: number;
   exposure: number;
 };
 
 const QUADS = 64;
-const SUN = (280 * Math.PI) / 180;
 const NOWHERE: Box = [1e6, 1e6, -1e6, -1e6];
 const SUMMIT = 7.7;
 
@@ -178,7 +199,7 @@ async function bitmap(url: string, signal: AbortSignal) {
   });
 }
 
-export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
+export function createTerrain(canvas: HTMLCanvasElement, grounds: Record<Where, Ground>) {
   const context = canvas.getContext("webgl2", {
     alpha: false,
     antialias: true,
@@ -225,22 +246,24 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
 
   const empty = texture(null);
   const noise = texture({ size: 512, pixels: buildNoise(512) });
-  const colors: { map: WebGLTexture; since: number }[] = [];
-  const reliefs: Relief[] = [];
+  type Held = { colors: { map: WebGLTexture; since: number }[]; reliefs: Relief[] };
+  const held: Record<Where, Held> = { place: { colors: [], reliefs: [] }, chart: { colors: [], reliefs: [] } };
+  const everywhere: Where[] = ["place", "chart"];
   let lost = false;
   canvas.addEventListener("webglcontextlost", () => (lost = true));
 
-  async function loadLayer(index: number) {
-    const image = await bitmap(assets.layers[index].image, abort.signal);
+  async function loadLayer(where: Where, index: number) {
+    const image = await bitmap(grounds[where].assets.layers[index].image, abort.signal);
     if (lost || abort.signal.aborted) return;
-    colors[index] = { map: texture(image), since: performance.now() };
+    held[where].colors[index] = { map: texture(image), since: performance.now() };
     image.close();
   }
-  async function loadLevel(index: number) {
-    const image = await bitmap(assets.levels[index].image, abort.signal);
+  async function loadLevel(where: Where, index: number) {
+    const level = grounds[where].assets.levels[index];
+    const image = await bitmap(level.image, abort.signal);
     if (lost || abort.signal.aborted) return;
-    reliefs[index] = {
-      ...assets.levels[index],
+    held[where].reliefs[index] = {
+      ...level,
       texture: texture(image, true),
       width: image.width,
       height: image.height,
@@ -253,12 +276,15 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
     return loading.get(key)!;
   };
 
-  function common(p: typeof land, view: Projection, look: Look) {
+  function common(p: typeof land, view: Projection, look: Look, { sun, sky }: Light) {
     gl.useProgram(p.program);
     gl.uniform3fv(p.at("uEye"), view.eye);
-    gl.uniform2f(p.at("uSun"), Math.sin(SUN), Math.cos(SUN));
+    gl.uniform2f(p.at("uSun"), Math.sin((sun * Math.PI) / 180), Math.cos((sun * Math.PI) / 180));
+    gl.uniform3fv(p.at("uSkyCool"), sky.cool);
+    gl.uniform3fv(p.at("uSkyWarm"), sky.warm);
+    gl.uniform3fv(p.at("uSkyHigh"), sky.high);
     gl.uniform1f(p.at("uLevel"), view.curve);
-    gl.uniform1f(p.at("uDusk"), look.dusk);
+    gl.uniform1f(p.at("uDusk"), Math.min(1, look.dusk));
     gl.uniform1f(p.at("uExposure"), look.exposure);
     gl.uniform1f(p.at("uCool"), look.cool);
     gl.uniform2f(p.at("uSize"), canvas.width, canvas.height);
@@ -336,22 +362,30 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
     tiles: 0,
     /** Fetches one group of a page's assets. Anything already here is skipped. */
     load(page: Page, group: number) {
-      return Promise.all([
-        ...assets.layers.map((a, i) => (a.needs[page] === group ? once(`c${i}`, () => loadLayer(i)) : null)),
-        ...assets.levels.map((a, i) => (a.needs[page] === group ? once(`h${i}`, () => loadLevel(i)) : null)),
-      ]);
+      return Promise.all(
+        everywhere.flatMap((where) => {
+          const { layers, levels } = grounds[where].assets;
+          return [
+            ...layers.map((a, i) => a.needs[page] === group && once(`${where}c${i}`, () => loadLayer(where, i))),
+            ...levels.map((a, i) => a.needs[page] === group && once(`${where}h${i}`, () => loadLevel(where, i))),
+          ];
+        }),
+      );
     },
-    /** True once a page has what it needs to show its first view. */
-    has(page: Page) {
+    /** True once a ground has everything a page's first view of it needs. */
+    has(where: Where, page: Page) {
+      const { layers, levels } = grounds[where].assets;
+      const first = Math.min(...[...layers, ...levels].map((a) => a.needs[page] ?? 9));
+      const { colors, reliefs } = held[where];
+      if (lost || !colors[0] || !reliefs[0]) return false;
       return (
-        !lost &&
-        assets.layers.every((a, i) => a.needs[page] !== 1 || colors[i]) &&
-        assets.levels.every((a, i) => a.needs[page] !== 1 || reliefs[i])
+        layers.every((a, i) => a.needs[page] !== first || colors[i]) &&
+        levels.every((a, i) => a.needs[page] !== first || reliefs[i])
       );
     },
     /** True while a new layer is still fading in. */
     get busy() {
-      return colors.some((c) => c && performance.now() - c.since < 450);
+      return everywhere.some((where) => held[where].colors.some((c) => c && performance.now() - c.since < 450));
     },
     get lost() {
       return lost;
@@ -364,20 +398,38 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
         canvas.height = height;
       }
     },
-    /** `pixels` is the largest triangle edge allowed on screen. Returns the view so labels can share it. */
-    render(camera: Camera, view: Viewport, look: Look, pixels = 3): Projection {
+    /**
+     * `pixels` is the largest triangle edge allowed on screen. `alpha` fades this ground in over whatever was drawn
+     * before it, which only works for a view from straight above. Returns the view so labels can share it.
+     */
+    render(where: Where, camera: Camera, view: Viewport, look: Look, pixels = 3, alpha = 1): Projection {
       const p = projection(camera, view);
+      const { assets, light } = grounds[where];
+      const { colors, reliefs } = held[where];
       if (lost || !reliefs[0]) return p;
       const now = performance.now();
       const scale = camera.distance / p.focal;
-      const flat = flatness(scale, camera.pitch);
+      const flat = light.flattens ? flatness(scale, camera.pitch) : 0;
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clear(gl.DEPTH_BUFFER_BIT);
+      if (alpha < 1) {
+        gl.enable(gl.BLEND);
+        gl.blendColor(0, 0, 0, alpha);
+        gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+      }
 
-      common(land, p, look);
+      common(land, p, look, light);
       gl.uniformMatrix4fv(land.at("uMatrix"), false, p.matrix);
       gl.uniform1f(land.at("uFlat"), flat);
       gl.uniform1i(land.at("uHeight"), 0);
+      gl.uniform3fv(land.at("uStored"), light.stored);
+      gl.uniform2fv(land.at("uHaze"), light.haze);
+      gl.uniform2fv(land.at("uFrom"), light.detail?.from ?? [0, 0]);
+      // As night falls, the last light climbs until it is off the highest summit.
+      const climb = Math.max(0, look.dusk - 1) * 2.2;
+      gl.uniform2f(land.at("uGlow"), light.glow[0] + climb, light.glow[1] + climb);
+      const [west, south, east, north] = assets.layers[0].box;
+      gl.uniform1f(land.at("uEdge"), Math.min(east - west, north - south) / 7);
       for (let i = 0; i < LAYERS; i++) {
         const { box, fade } = assets.layers[i] ?? assets.layers[0];
         const color = colors[i];
@@ -400,9 +452,16 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
       const levels = flat < 1 ? reliefs.filter(Boolean) : reliefs.slice(0, 1);
       this.tiles = 0;
       for (let i = levels.length - 1; i >= 0; i--)
-        this.tiles += drawLevel(levels[i], levels[i + 1] ? overlap(levels[i + 1]) : NOWHERE, i ? 1 : 0, p, flat, pixels);
+        this.tiles += drawLevel(
+          levels[i],
+          levels[i + 1] ? overlap(levels[i + 1]) : NOWHERE,
+          i ? (light.detail?.strength ?? 0) : 0,
+          p,
+          flat,
+          pixels,
+        );
 
-      common(sky, p, look);
+      common(sky, p, look, light);
       const density = canvas.width / view.width;
       gl.uniform3fv(sky.at("uRight"), p.right);
       gl.uniform3fv(sky.at("uUp"), p.up);
@@ -410,6 +469,7 @@ export function createTerrain(canvas: HTMLCanvasElement, assets: Assets) {
       gl.uniform3f(sky.at("uLens"), p.center[0] * density, p.center[1] * density, p.focal * density);
       gl.bindVertexArray(blank);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.BLEND);
       return p;
     },
     dispose() {
