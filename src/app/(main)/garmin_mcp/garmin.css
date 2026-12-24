@@ -26,6 +26,8 @@
   position: absolute;
   z-index: 1;
   inset: calc(var(--bar) + 26px) var(--edge) auto;
+  /* The question box moves under it while someone types on a phone. */
+  pointer-events: none;
 }
 .garmin-key > * {
   position: absolute;
@@ -47,12 +49,18 @@
   height: 9px;
   margin-right: 9px;
 }
-.garmin-pane:is([data-at="lead"], [data-at="activities"], [data-at="ask"][data-shows="years"]) .garmin-key > ul:nth-of-type(1),
-.garmin-pane:is([data-at="fitness"], [data-at="ask"][data-shows="fitness"]) .garmin-key > ul:nth-of-type(2),
-.garmin-pane[data-at="lead"] .garmin-key > p:nth-of-type(1),
-.garmin-pane[data-at="activities"] .garmin-key > p:nth-of-type(2),
-.garmin-pane:is([data-at="fitness"], [data-at="ask"][data-shows="fitness"]) .garmin-key > p:nth-of-type(3),
-.garmin-pane[data-at="ask"][data-shows="years"] .garmin-key > p:nth-of-type(4) {
+.garmin :is(.garmin-key, .garmin-note) .dots {
+  width: 16px;
+  height: 0;
+  border-top: 2px dotted var(--bone);
+  vertical-align: middle;
+}
+.garmin-pane[data-at="lead"] .garmin-key > [data-on~="lead"],
+.garmin-pane[data-at="years"] .garmin-key > [data-on~="years"],
+.garmin-pane[data-at="boston"] .garmin-key > [data-on~="boston"],
+.garmin-pane[data-at="fitness"] .garmin-key > [data-on~="fitness"],
+.garmin-pane[data-at="load"] .garmin-key > [data-on~="load"],
+.garmin-pane[data-at="ask"] .garmin-key > [data-on~="ask"] {
   opacity: 1;
   transition: opacity 0.36s linear 0.18s;
 }
@@ -79,6 +87,10 @@
 .garmin-step[data-step="fitness"] .garmin-window,
 .garmin-pane[data-shows="fitness"] .garmin-step[data-step="ask"] .garmin-window {
   margin-right: 38px;
+}
+/* The stretches are named above the lines. */
+.garmin-step[data-step="years"] .garmin-window {
+  margin-top: 46px;
 }
 .garmin-window canvas {
   display: none;
@@ -116,6 +128,32 @@
 }
 .garmin-step[data-when="next"] .garmin-words {
   transform: translateY(1.4rem);
+}
+/* Two answers, side by side. */
+.garmin-words[data-both] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.62fr);
+  gap: 0 clamp(32px, 4vw, 80px);
+}
+.both {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(24px, 3vw, 56px);
+  padding-bottom: 6px;
+}
+.both > div {
+  padding-top: 14px;
+  border-top: 1px solid rgb(244 244 241 / 0.28);
+}
+.both .caption {
+  margin-bottom: 10px;
+}
+.both .say {
+  font-size: clamp(1.0625rem, min(1.45vw, 2.3vh), 1.9rem);
+  line-height: 1.36;
+}
+.aside {
+  margin-top: 14px;
+  color: #aeb4bb;
 }
 .garmin .lead-why {
   height: auto;
@@ -270,8 +308,12 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   padding-block: calc(var(--bar) + 7vh) 9vh;
   background: var(--paper);
 }
+.how-now {
+  max-width: 36em;
+  margin-top: clamp(20px, 3.4vh, 40px);
+}
 .tools {
-  margin-top: clamp(36px, 7vh, 80px);
+  margin-top: clamp(28px, 5vh, 60px);
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 clamp(40px, 6vw, 120px);
@@ -300,7 +342,7 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
 
 /* The key and its caption take two rows here, as they do on the homepage. */
 @media (min-width: 861px) and (max-width: 1140px) {
-  .garmin-key > p:nth-of-type(1) {
+  .garmin-key > [data-on="lead"] {
     top: 26px;
     right: auto;
   }
@@ -318,8 +360,8 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   .garmin-key {
     top: calc(var(--bar) + 2px);
   }
-  .garmin-key > p:nth-of-type(1),
-  .garmin-pane[data-long] .garmin-key > p:nth-of-type(4) {
+  .garmin-key > [data-on="lead"],
+  .garmin-pane[data-long] .garmin-key > p[data-on="ask"] {
     top: 20px;
     right: auto;
   }
@@ -332,6 +374,50 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
   .garmin-window {
     margin-bottom: 34px;
+  }
+  .garmin-step[data-step="years"] .garmin-window {
+    margin-top: 24px;
+  }
+  .garmin-step[data-step="years"] .garmin-words {
+    grid-template-columns: minmax(0, 1fr) 48%;
+  }
+  .tool {
+    font-size: 12px;
+  }
+  .garmin-step[data-step="years"] .answer {
+    display: grid;
+    grid-template: auto auto / 1fr auto;
+  }
+  .garmin-step[data-step="years"] .say {
+    grid-area: 2 / 1 / auto / 3;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .aside {
+    grid-area: 1 / 2;
+    margin: 0;
+    white-space: nowrap;
+  }
+  .garmin-words[data-both] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.7fr);
+    column-gap: 24px;
+  }
+  .garmin-words[data-both] .question {
+    font-size: min(1.7rem, 3.5vw);
+  }
+  .both {
+    column-gap: 24px;
+    padding: 0;
+  }
+  .both > div {
+    padding-top: 6px;
+  }
+  .both .caption {
+    margin-bottom: 2px;
+  }
+  .both .say {
+    font-size: 0.875rem;
+    line-height: 1.28;
   }
   .garmin-lead .activities-plot {
     position: relative;
@@ -369,6 +455,13 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
 }
 
+/* No room for these beside the key. The chart says the same itself. */
+@media (max-width: 780px) {
+  .garmin-key > p:is([data-on~="years"], [data-on="boston"], [data-on="load"]) {
+    display: none;
+  }
+}
+
 @media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
   .garmin-key {
     inset: calc(var(--bar) + 8px) var(--edge) auto;
@@ -381,15 +474,15 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
     top: 23px;
     text-align: right;
   }
-  .garmin-key > p:is(:nth-of-type(1), :nth-of-type(3)) {
+  .garmin-key > p:is([data-on="lead"], [data-on~="fitness"]) {
     right: auto;
     text-align: left;
   }
-  .garmin-key > p:nth-of-type(1) {
+  .garmin-key > p[data-on="lead"] {
     top: 46px;
   }
   /* Too long to share a row. */
-  .garmin-pane[data-long] .garmin-key > p:nth-of-type(4) {
+  .garmin-pane[data-long] .garmin-key > p[data-on="ask"] {
     top: 44px;
     right: auto;
   }
@@ -401,6 +494,10 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
   .garmin-step:is([data-step="fitness"], [data-step="ask"]) .garmin-window {
     margin: 14px 0 42px;
+  }
+  /* The stretches are named down the right side. */
+  .garmin-step[data-step="years"] .garmin-window {
+    margin: 0 14px 26px 0;
   }
   .garmin-lead {
     padding-top: calc(var(--bar) + 100px);
@@ -428,6 +525,24 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
   .tool {
     font-size: 12px;
+  }
+  .both {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 0 0;
+  }
+  .both > div {
+    padding-top: 9px;
+  }
+  .both .caption {
+    margin-bottom: 4px;
+  }
+  .both .say {
+    font-size: 1.0625rem;
+    line-height: 1.32;
+  }
+  .aside {
+    margin-top: 8px;
   }
   .question,
   .field {
@@ -464,6 +579,34 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
 }
 
+/* Phones without much height, like most of them until the browser's bars slide away. */
+@media (max-width: 599px) and (max-height: 720px) {
+  .garmin-window {
+    margin-bottom: 18px;
+  }
+  .garmin-step[data-step="years"] .say {
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+  .garmin-words[data-both] .question {
+    font-size: min(1.5rem, 7vw);
+  }
+  .both {
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .both > div {
+    padding-top: 7px;
+  }
+  .both .caption {
+    margin-bottom: 2px;
+  }
+  .both .say {
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+}
+
 @media (max-width: 860px) {
   .paper.how {
     padding-block: calc(var(--bar) + 4vh) 64px;
@@ -486,7 +629,7 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
 }
 
 @media (max-width: 350px) {
-  .garmin-key > p:not(:nth-of-type(1)) {
+  .garmin-key > p:not([data-on="lead"]) {
     top: 41px;
     right: auto;
   }
@@ -568,5 +711,9 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
 @media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
   [data-still] .garmin-note {
     inset: calc(var(--bar) + 8px) var(--edge) auto;
+  }
+  /* Their captions take a row of their own here. */
+  [data-still] .garmin-step:is([data-step="years"], [data-step="boston"], [data-step="load"]) {
+    padding-top: calc(var(--bar) + 84px);
   }
 }

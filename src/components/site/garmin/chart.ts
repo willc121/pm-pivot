@@ -14,19 +14,35 @@ export type Fitness = {
   /** Which readings carry a number on the chart: the lowest before the peak, the peak and the latest. */
   marks: readonly [number, number, number];
 };
-/** What the first question is about, so the chart can move in on it. */
-export type Focus = { year: number; kind: number };
+/** Days since January 1, 1970: the first, and the one after the last. */
+export type Range = readonly [from: number, to: number];
+/** What the questions point out on top of all that. */
+export type Story = {
+  /** Years in a row that one kind of activity led. */
+  stretches: { name: string; range: Range }[];
+  /** A run with a name, and the months around it. */
+  race: {
+    /** Its place in the list of activities. */
+    index: number;
+    name: string;
+    time: string;
+    /** What Garmin expected, and how long that is next to the real time. */
+    guess: { time: string; share: number };
+    range: Range;
+  };
+  /** Training load for each of the last weeks, by the day the week ends. */
+  load: { weeks: { end: number; load: number }[]; usual: number; range: Range };
+};
 
 /** Drawn in this order, so the short daily runs sit in front of the long days out. */
 export const kinds = [
   { name: "Trail runs", color: "#c97a48", types: ["trail_running"] },
   { name: "Everything else", color: "#7d858f", types: [] },
   { name: "Rides", color: "#5c86cc", types: ["cycling"] },
-  // Garmin counts these apart from outdoor runs, so they stay dim when only those are lit.
-  { name: "Runs", color: "#f1e2cf", types: ["treadmill_running", "indoor_running"] },
   { name: "Runs", color: "#f1e2cf", types: ["running"] },
 ] as const;
 const REST = 1;
+export const RUNS = 3;
 export const kindOf = (type: string) => {
   const kind = kinds.findIndex(({ types }) => (types as readonly string[]).includes(type));
   return kind < 0 ? REST : kind;
@@ -35,8 +51,8 @@ export const key = ["Runs", "Trail runs", "Rides", "Everything else"].map((name)
 
 /** Whole days since January 1, 1970. */
 export const dayOf = (year: number, month = 0, date = 1) => Date.UTC(year, month, date) / 864e5;
-/** The first day on the chart, and the day after the last. */
-export const spanOf = ({ firstYear, lastYear }: History) => [dayOf(firstYear), dayOf(lastYear + 1)] as const;
+/** Everything on the chart. */
+export const spanOf = ({ firstYear, lastYear }: History): Range => [dayOf(firstYear), dayOf(lastYear + 1)];
 export const yearsOf = ({ firstYear, lastYear }: History) =>
   Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
 /** The years a question names, if the data covers them. */
@@ -45,6 +61,8 @@ export const yearsIn = (text: string, history: History) =>
 
 /** One line on the chart. `length` is 0 to 1. */
 export type Activity = { day: number; kind: number; length: number };
+/** Evens out the lengths a little, so a half hour run still shows next to a 13 hour day. */
+export const even = (share: number) => share ** 0.6;
 export type Reading = { day: number; value: number };
 
 export function readActivities({ activities }: History): Activity[] {
@@ -53,8 +71,7 @@ export function readActivities({ activities }: History): Activity[] {
   return Array.from({ length: activities.length / 3 }, (_, i) => {
     const [gap, kind, minutes] = activities.slice(i * 3, i * 3 + 3);
     day += gap;
-    // Evens out the range a little, so a half hour run still shows next to a 13 hour day.
-    return { day, kind, length: (Math.max(4, minutes) / longest) ** 0.6 };
+    return { day, kind, length: even(Math.max(4, minutes) / longest) };
   });
 }
 

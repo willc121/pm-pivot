@@ -5,7 +5,8 @@ import Garmin from "@/components/site/garmin/Garmin";
 import Next from "@/components/site/Next";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import Why from "@/components/site/Why";
-import { captions, fitness, focus, history, questions } from "@/content/garmin";
+import { answers } from "@/content/answers";
+import { captions, fitness, history, story } from "@/content/garmin";
 import { garmin, projects } from "@/content/projects";
 import "./garmin.css";
 
@@ -31,11 +32,11 @@ const why = "After nine years of wearing a Garmin, I had all this data and no wa
 const tools = [
   ["get_activities", "What I did, how far, how long"],
   ["get_vo2max", "Aerobic fitness over time"],
-  ["get_sleep", "How long I slept"],
-  ["get_race_predictions", "Predicted times, 5K to marathon"],
+  ["get_training_load", "How hard the last weeks were"],
   ["get_heart_rate_zones", "From easy to all out"],
+  ["get_hrv", "How well I’m recovering"],
   ["get_health_summary", "All of it, briefly"],
-  ["get_training_load", "“Am I overtraining?”"],
+  ["get_sleep", "How long I slept"],
 ];
 
 export default function GarminPage() {
@@ -46,9 +47,9 @@ export default function GarminPage() {
       <Garmin
         history={history}
         fitness={fitness}
+        story={story}
         captions={captions}
-        questions={questions}
-        focus={focus}
+        answers={answers}
         count={projects.length}
       >
         <div className="garmin-words">
@@ -67,9 +68,12 @@ export default function GarminPage() {
 
       <section className="paper how" data-scene="paper">
         <FillText className="statement" to={0.62}>
-          Garmin’s export was too big to query directly, so I loaded nine years of it into a database and gave Claude
-          seven ways to look things up.
+          Strava’s version knows my races better. Mine knows how I’m recovering, which is what I built it for.
         </FillText>
+        <p className="say how-now">
+          It started as nine years of exports in a database. Now it reads straight from Garmin, and gives Claude seven
+          ways to look things up.
+        </p>
         <dl className="tools">
           {tools.map(([name, what]) => (
             <div key={name}>
@@ -79,7 +83,10 @@ export default function GarminPage() {
           ))}
         </dl>
         <div className="paper-foot">
-          <p className="caption">Strava launched its own version in June 2026.</p>
+          <p className="caption">
+            Strava launched its own version in June 2026. I asked both in Claude, on Opus 5.6, on December 24, 2026.
+            Answers shortened.
+          </p>
           <a className="button" href="https://github.com/willc121/garmin-mcp-server" target="_blank" rel="noreferrer">
             Get the code
             <Arrow out />

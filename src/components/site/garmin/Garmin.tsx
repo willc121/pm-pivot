@@ -2,33 +2,30 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { arrivedFrom, glide } from "../carry";
-import { clamp, isStill, onFrame } from "../frame";
+import { isStill, onFrame } from "../frame";
 import Ask, { type Asked } from "./Ask";
-import { dayOf, readActivities, yearsIn, yearsOf, type Fitness, type Focus, type History } from "./chart";
-import { createChart, type Box, type View } from "./draw";
-import Key from "./Key";
+import { dayOf, readActivities, yearsIn, yearsOf, type Fitness, type History, type Story } from "./chart";
+import { between, createChart, ramp, type Box, type View } from "./draw";
+import Key, { FitnessKey, LoadKey } from "./Key";
 import Plot from "./Plot";
-import { drawnAt, fitnessAt, pinned, sceneAt, stepAt, steps as order, type Step } from "./timeline";
+import { layers, pinned, sceneAt, stepAt, steps as order, type Step } from "./timeline";
 
-type Question = { question: string; tool: string; answer: string };
+/** What Will asked, and what came back. With `strava`, both answers are shown side by side. */
+type Answer = { question: string; mine: string; tool?: string; note?: string; strava?: string };
 type Props = {
   /** The name and the reason. */
   children: ReactNode;
   history: History;
   fitness: Fitness;
-  captions: { activities: string; fitness: string };
-  /** The two questions Will asked, and what the first one is about. */
-  questions: { activities: Question; fitness: Question };
-  focus: Focus;
+  story: Story;
+  captions: { activities: string; race: string; fitness: string; load: string };
+  answers: Record<"years" | "boston" | "fitness" | "load", Answer>;
   /** How many projects the homepage lists. It decides how big the names are. */
   count: number;
 };
 
-const ease = (x: number) => {
-  const t = clamp(x);
-  return t * t * (3 - 2 * t);
-};
-const between = (a: number, b: number, t: number) => a + (b - a) * t;
+/** Questions that get the VO2 max line, as long as they don't name a year. */
+const ABOUT_FITNESS = /\b(fit(ter|test|ness)?|aerobic)\b|\bvo2/i;
 const move = (a: Box, b: Box, t: number): Box => ({
   x: between(a.x, b.x, t),
   y: between(a.y, b.y, t),
@@ -41,32 +38,33 @@ const LABELS = 52;
 const ACROSS = "(min-width: 861px), (min-width: 600px) and (max-height: 500px)";
 
 /** The homepage's chart, answering questions. Scroll moves it, and so does whatever the visitor asks. */
-export default function Garmin({ children, history, fitness, captions, questions, focus, count }: Props) {
+export default function Garmin({ children, history, fitness, story, captions, answers, count }: Props) {
   const pane = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const activities = useMemo(() => readActivities(history), [history]);
 
-  const named = useMemo(() => (asked ? yearsIn(asked.question, history) : []), [asked, history]);
+  const question = asked?.question ?? "";
+  const named = useMemo(() => yearsIn(question, history), [question, history]);
+  /** What the chart shows while a visitor's question is up. */
+  const showing = named.length ? "years" : ABOUT_FITNESS.test(question) ? "fitness" : "everything";
   const total = (year: number) => activities.filter(({ day }) => day >= dayOf(year) && day < dayOf(year + 1)).length;
   const counted =
     named.length > 2
       ? `${named.reduce((sum, year) => sum + total(year), 0).toLocaleString("en-US")} activities in those years`
       : named.map((year, i) => `${total(year)}${i ? "" : " activities"} in ${year}`).join(", ");
-  const inFocus = `${total(focus.year)} activities in ${focus.year}`;
-  const activitiesNote = `${captions.activities}. The longer the line, the longer it took.`;
-  const fitnessNote = `VO2 max, a measure of aerobic fitness. ${captions.fitness}`;
-  const lit = useRef<number[]>([]);
+  const longer = `${captions.activities}. The longer the line, the longer it took.`;
+  const wanted = useRef({ years: named, fitness: false });
   const redraw = useRef(() => {});
   useEffect(() => {
-    lit.current = named;
+    wanted.current = { years: named, fitness: showing === "fitness" };
     redraw.current();
-  }, [named]);
+  }, [named, showing]);
 
   // Layout effect, so the first frame anyone sees already continues from the page they left.
   useLayoutEffect(() => {
     const [root, surface] = [pane.current!, canvas.current!];
-    const chart = createChart(history, fitness, focus);
+    const chart = createChart(history, fitness, story);
     const years = yearsOf(history);
     const steps = order.map(({ name }) => root.querySelector<HTMLElement>(`[data-step=${name}]`)!);
     const ask = steps.length - 1;
@@ -90,17 +88,25 @@ export default function Garmin({ children, history, fitness, captions, questions
     /** What the chart looks like at a scroll position, before anything has been asked. */
     const viewAt = (s: number, box: Box): View => {
       const scene = sceneAt(s);
-      const back = clamp(scene - 1);
+      const from = Math.min(ask - 1, Math.floor(scene));
       return {
+        ...chart.lookAt(order[from].name, order[from + 1].name, scene - from),
         box,
         turned: !across.matches,
-        zoom: scene <= 1 ? scene : 1 - back,
-        lit: scene <= 1 ? 1 : between(1, 0.2, back),
-        rest: scene <= 1 ? between(1, 0.3, scene) : between(0.3, 0.2, back),
         years: [],
-        fitness: fitnessAt(s),
-        drawn: drawnAt(s),
+        stretches: layers.stretches(s),
+        race: layers.race(s),
+        fitness: layers.fitness(s),
+        load: layers.load(s),
       };
+    };
+    /** Dims the lines behind an answer, except the years it's about. `glow` is how far along each of those is. */
+    const answer = (view: View, glow: number[], line: View["fitness"]) => {
+      const dim = Math.max(line.shown, ...glow);
+      view.training = between(view.training, 0.2, dim);
+      view.rest = between(view.rest, 0.2, dim);
+      view.years = glow;
+      if (line.shown > 0) view.fitness = line;
     };
     /** Sizes a canvas to `area` of its parent and paints into it, in the parent's coordinates. */
     const paint = (el: HTMLCanvasElement, area: Box, view: View) => {
@@ -115,11 +121,11 @@ export default function Garmin({ children, history, fitness, captions, questions
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, width, height);
       g.setTransform(density, 0, 0, density, -area.x * density, -area.y * density);
-      chart(g, view, fonts);
+      chart.draw(g, view, fonts);
     };
     /** Around the lines: room for the dates and the numbers. */
     const around = (boxes: Box[], width: number): Box => {
-      const top = Math.floor(Math.min(...boxes.map((b) => b.y))) - 36;
+      const top = Math.floor(Math.min(...boxes.map((b) => b.y))) - 54;
       return { x: 0, y: top, width, height: Math.ceil(Math.max(...boxes.map((b) => b.y + b.height))) + 40 - top };
     };
 
@@ -136,9 +142,11 @@ export default function Garmin({ children, history, fitness, captions, questions
           if (!el) return;
           const host = windows[i].getBoundingClientRect();
           const box = boxOf(host, host);
-          const view = viewAt(order[i].rest, box);
-          if (i === ask && lit.current.length)
-            Object.assign(view, { fitness: 0, years: years.map((year) => Number(lit.current.includes(year))) });
+          const view = viewAt(order[i].leaves, box);
+          if (i === ask) {
+            const { years: lit, fitness: line } = wanted.current;
+            answer(view, years.map((year) => Number(lit.includes(year))), { shown: Number(line), drawn: 1 });
+          }
           paint(el, around([box], root.getBoundingClientRect().right - host.left), view);
           step.dataset.drawn = "";
         });
@@ -157,6 +165,7 @@ export default function Garmin({ children, history, fitness, captions, questions
     let typing = false;
     const words = steps[ask].querySelector<HTMLElement>(".garmin-words")!;
     const glow = years.map(() => 0);
+    const line = { shown: 0, drawn: 0 };
     let carry: { from: Box; at: number } | null = null;
     redraw.current = () => (awake = 3);
 
@@ -213,14 +222,21 @@ export default function Garmin({ children, history, fitness, captions, questions
       if (progress > pinned + 1) return;
 
       const settle = (rate: number) => 1 - Math.exp(-dt / rate);
-      // Years only light up while the question box is there.
-      const near = ease((progress - order[ask].at) / 0.3 + 0.4);
       let moving = false;
-      glow.forEach((value, i) => {
-        const target = lit.current.includes(years[i]) ? near : 0;
-        if (Math.abs(target - value) > 0.002) moving = true;
-        glow[i] = Math.abs(target - value) > 0.002 ? value + (target - value) * settle(0.2) : target;
-      });
+      const toward = (value: number, target: number) => {
+        if (Math.abs(target - value) <= 0.002) return target;
+        moving = true;
+        return value + (target - value) * settle(0.2);
+      };
+      // Answers only change the chart while the question box is there.
+      const near = ramp(progress, order[ask].at - 0.12, order[ask].at + 0.18);
+      glow.forEach((value, i) => (glow[i] = toward(value, wanted.current.years.includes(years[i]) ? near : 0)));
+      line.shown = toward(line.shown, wanted.current.fitness ? near : 0);
+      if (!line.shown) line.drawn = 0;
+      else if (line.drawn < 1) {
+        line.drawn = Math.min(1, line.drawn + dt / 1.2);
+        moving = true;
+      }
       const goalBox = boxes[ask];
       last ??= goalBox;
       if (Math.max(...(["y", "width", "height"] as const).map((side) => Math.abs(last![side] - goalBox[side]))) > 0.2) {
@@ -232,9 +248,13 @@ export default function Garmin({ children, history, fitness, captions, questions
       if (progress !== was || moving || carry) awake = 3;
       if (awake-- <= 0) return;
 
-      const scene = sceneAt(progress);
-      const from = Math.min(ask - 1, Math.floor(scene));
-      let box = move(boxes[from], from + 1 === ask ? last : boxes[from + 1], scene - from);
+      const from = Math.min(ask - 1, Math.floor(sceneAt(progress)));
+      const [before, after] = [order[from], order[from + 1]];
+      const target = from + 1 === ask ? last : boxes[from + 1];
+      // It makes room before longer words arrive, and only grows once they're gone.
+      const smaller = target.height < boxes[from].height;
+      const moved = smaller ? ramp(progress, before.leaves, after.at) : ramp(progress, after.at, after.settled);
+      let box = move(boxes[from], target, moved);
       if (carry) {
         carry.at ||= now;
         const t = (now - carry.at) / 900;
@@ -242,8 +262,7 @@ export default function Garmin({ children, history, fitness, captions, questions
         else carry = null;
       }
       const view = viewAt(progress, box);
-      view.years = glow;
-      view.fitness *= 1 - Math.max(...glow);
+      answer(view, glow, { shown: line.shown, drawn: ramp(line.drawn, 0, 1) });
       paint(surface, area!, view);
       root.dataset.live = "";
     });
@@ -252,7 +271,8 @@ export default function Garmin({ children, history, fitness, captions, questions
     const reach = (event: FocusEvent) => {
       const inside = steps[ask].contains(event.target as HTMLElement);
       const height = root.parentElement!.offsetHeight / (pinned + 1);
-      if (inside && stepAt(window.scrollY / height) !== ask) window.scrollTo({ top: order[ask].rest * height, behavior: "instant" });
+      if (inside && stepAt(window.scrollY / height) !== ask)
+        window.scrollTo({ top: ((order[ask].settled + pinned) / 2) * height, behavior: "instant" });
     };
     root.addEventListener("focusin", reach);
     return () => {
@@ -261,7 +281,7 @@ export default function Garmin({ children, history, fitness, captions, questions
       root.removeEventListener("focusin", reach);
       words.style.translate = "";
     };
-  }, [history, fitness, focus]);
+  }, [history, fitness, story]);
 
   return (
     <section className="garmin" data-scene="night" style={{ "--screens": pinned + 1, "--count": count } as CSSProperties}>
@@ -269,37 +289,56 @@ export default function Garmin({ children, history, fitness, captions, questions
         ref={pane}
         className="garmin-pane"
         data-at="lead"
-        data-shows={named.length ? "years" : "fitness"}
+        data-shows={showing}
         data-long={named.length > 1 || undefined}
         data-pane
       >
         <canvas ref={canvas} className="garmin-canvas" aria-hidden="true" />
-        {/* What the chart shows right now. Each step below says the same in its own words, for screen readers and the still version. */}
+        {/*
+          What the chart shows right now. `data-on` lists the steps each part belongs to. Every step below repeats its own,
+          for screen readers and the still version.
+        */}
         <div className="garmin-key caption" aria-hidden="true">
-          <Key />
-          <ul>
-            <li>
-              <i style={{ background: "var(--signal)" }} />
-              VO2 max, a measure of aerobic fitness
-            </li>
-          </ul>
-          <p>{activitiesNote}</p>
-          <p>{inFocus}</p>
-          <p>{captions.fitness}</p>
-          <p>{counted}</p>
+          <Key on={showing === "fitness" ? "lead years boston" : "lead years boston ask"} />
+          <FitnessKey on={showing === "fitness" ? "fitness ask" : "fitness"} />
+          <LoadKey on="load" usual={story.load.usual} />
+          <p data-on="lead">{longer}</p>
+          <p data-on={showing === "everything" ? "years ask" : "years"}>{captions.activities}</p>
+          <p data-on="boston">{captions.race}</p>
+          <p data-on={showing === "fitness" ? "fitness ask" : "fitness"}>{captions.fitness}</p>
+          <p data-on="load">{captions.load}</p>
+          <p data-on={showing === "years" ? "ask" : ""}>{counted}</p>
         </div>
 
         <div className="garmin-step garmin-lead" data-step="lead" data-when="now">
-          <Note colors>{activitiesNote}</Note>
+          <Note of={<Key />}>{longer}</Note>
           <Plot history={history} />
           {children}
         </div>
 
-        <Answered step="activities" note={inFocus} colors {...questions.activities} />
-        <Answered step="fitness" note={fitnessNote} {...questions.fitness} />
+        <Answered step="years" {...answers.years}>
+          <Note of={<Key />} drawn={story.stretches.map(({ name }) => name).join(", then ") + "."}>
+            {captions.activities}
+          </Note>
+        </Answered>
+        <Answered step="boston" {...answers.boston}>
+          <Note of={<Key />} drawn={`${story.race.name}, ${story.race.time}. Garmin’s guess, ${story.race.guess.time}.`}>
+            {captions.race}
+          </Note>
+        </Answered>
+        <Answered step="fitness" {...answers.fitness}>
+          <Note of={<FitnessKey />}>{captions.fitness}</Note>
+        </Answered>
+        <Answered step="load" {...answers.load}>
+          <Note of={<LoadKey usual={story.load.usual} />} drawn={`The last week, ${story.load.weeks.at(-1)!.load}.`}>
+            {captions.load}
+          </Note>
+        </Answered>
 
         <div className="garmin-step" data-step="ask" data-when="next">
-          <Note colors={!!counted}>{counted || fitnessNote}</Note>
+          <Note of={showing === "fitness" ? <FitnessKey /> : <Key />}>
+            {showing === "years" ? counted : captions[showing === "fitness" ? "fitness" : "activities"]}
+          </Note>
           <div className="garmin-window">
             <canvas aria-hidden="true" />
           </div>
@@ -310,30 +349,50 @@ export default function Garmin({ children, history, fitness, captions, questions
   );
 }
 
+type NoteProps = {
+  of: ReactNode;
+  children: string;
+  /** What is written on the chart itself, for anyone who can't see it. */
+  drawn?: string;
+};
 /** What a step's chart shows. */
-function Note({ colors, children }: { colors?: boolean; children: string }) {
+function Note({ of, children, drawn }: NoteProps) {
   return (
     <div className="garmin-note caption">
-      {colors && <Key />}
+      {of}
       <p>{children}</p>
+      {drawn && <p className="sr-only">{drawn}</p>}
     </div>
   );
 }
 
-type AnsweredProps = Question & { step: Step; note: string; colors?: boolean };
-function Answered({ step, note, colors, question, tool, answer }: AnsweredProps) {
+function Answered({ step, children, question, tool, mine, note, strava }: Answer & { step: Step; children: ReactNode }) {
   return (
     <div className="garmin-step" data-step={step} data-when="next">
-      <Note colors={colors}>{note}</Note>
+      {children}
       <div className="garmin-window">
         <canvas aria-hidden="true" />
       </div>
-      <div className="garmin-words">
+      <div className="garmin-words" data-both={!!strava || undefined}>
         <h2 className="question">“{question}”</h2>
-        <div className="answer">
-          <p className="tool">{tool}</p>
-          <p className="say">{answer}</p>
-        </div>
+        {strava ? (
+          <div className="both">
+            <div>
+              <h3 className="caption">Mine</h3>
+              <p className="say">{mine}</p>
+            </div>
+            <div>
+              <h3 className="caption">Strava’s</h3>
+              <p className="say">{strava}</p>
+            </div>
+          </div>
+        ) : (
+          <div className="answer">
+            <p className="tool">{tool}</p>
+            <p className="say">{mine}</p>
+            {note && <p className="aside caption">{note}</p>}
+          </div>
+        )}
       </div>
     </div>
   );
