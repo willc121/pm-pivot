@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { photo } from "@/content/photo";
-import { clamp, isStill, onFrame, PINNED } from "../frame";
+import { clamp, isStill, onFrame, opened, PINNED } from "../frame";
 import { isPaused } from "../motion";
 import {
   blend,
@@ -144,6 +144,7 @@ export default function Stage() {
     let take: ReturnType<typeof home> | ReturnType<typeof mission> | null = null;
     let shape = "";
     let progress = -1;
+    let started = 0;
     let drift = 0;
     let awake = 0;
     let hiddenAt = 0;
@@ -244,6 +245,12 @@ export default function Stage() {
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
       const goal = scroll / height;
+      if (started !== opened.at) {
+        // Starting over cuts straight to the opening, whatever was on screen.
+        started = opened.at;
+        progress = -1;
+        shared.covered = false;
+      }
       const before = progress;
       // A short glide hides wheel steps and page jumps. Long jumps cut straight there.
       progress =

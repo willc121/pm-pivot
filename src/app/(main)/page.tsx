@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import Headline from "@/components/site/Headline";
 import MotionToggle from "@/components/site/MotionToggle";
+import ScrambleLink from "@/components/site/ScrambleLink";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import Picture from "@/components/site/work/pictures";
 import Work from "@/components/site/work/Work";
@@ -62,17 +63,17 @@ export default function Home() {
         <p>Always down to chat about product, building things, or the occasional helicopter story.</p>
         <ul>
           <li>
-            <a href="mailto:hello@willchung.io">Email</a>
+            <ScrambleLink href="mailto:hello@willchung.io">Email</ScrambleLink>
           </li>
           <li>
-            <a href="https://www.linkedin.com/in/willc121/" target="_blank" rel="noreferrer">
+            <ScrambleLink href="https://www.linkedin.com/in/willc121/" target="_blank" rel="noreferrer">
               LinkedIn
-            </a>
+            </ScrambleLink>
           </li>
           <li>
-            <a href="https://github.com/willc121" target="_blank" rel="noreferrer">
+            <ScrambleLink href="https://github.com/willc121" target="_blank" rel="noreferrer">
               GitHub
-            </a>
+            </ScrambleLink>
           </li>
         </ul>
       </section>

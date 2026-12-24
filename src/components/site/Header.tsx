@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { isStill, onFrame, PINNED } from "./frame";
+import { isStill, onFrame, PINNED, startOver } from "./frame";
 import ScrambleLink from "./ScrambleLink";
 
 const links = [
@@ -12,11 +12,30 @@ const links = [
   { href: "/#contact", label: "Contact" },
 ];
 
+/** Starts the homepage over, like a refresh without the flash. Next ignores a link to the page you're already on. */
+function goHome(event: { preventDefault: () => void }) {
+  // Tab starts from the beginning again, as on a new page.
+  document.body.tabIndex = -1;
+  document.body.focus({ preventScroll: true });
+  document.body.removeAttribute("tabindex");
+  if (location.pathname !== "/") return;
+  event.preventDefault();
+  // Before the jump, or Safari's Back button would land at the top too.
+  if (location.href !== `${location.origin}/`) history.pushState(null, "", "/");
+  startOver();
+  document
+    .querySelector(".opening h1")
+    ?.getAnimations({ subtree: true })
+    .forEach((line) => {
+      line.currentTime = 0;
+    });
+}
+
 function Bar({ copy = false }: { copy?: boolean }) {
   const tabIndex = copy ? -1 : undefined;
   return (
     <>
-      <Link href="/" className="wordmark" tabIndex={tabIndex}>
+      <Link href="/" className="wordmark" tabIndex={tabIndex} onNavigate={goHome}>
         Will Chung
       </Link>
       <nav aria-label={copy ? undefined : "Main"}>

@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { clamp, isStill, onFrame } from "./frame";
 
-/** The old site's effect: these symbols for 200 ms, with the last letter in place by 160. */
+/** The same symbols as on the old site. */
 const SYMBOLS = "!<>-_\\/[]{}=+*^?#________";
-const DURATION = 200;
+/** Until the last letter lands, in milliseconds. */
+const DURATION = 410;
 
 /** The one word that is playing, and how to put it back. */
 let playing: { href: string; end: () => void } | null = null;
@@ -28,7 +29,7 @@ function play(href: string, word: string) {
   const off = onFrame(({ now }) => {
     const t = clamp((now - start) / DURATION);
     if (t === 1) return stop(href);
-    const settled = Math.floor(t * word.length * 1.25);
+    const settled = Math.floor(t * word.length);
     const symbols = [...word.slice(settled)].map(() => SYMBOLS[Math.floor(Math.random() * SYMBOLS.length)]);
     for (const layer of layers) {
       const cells = symbols.map((symbol) => Object.assign(document.createElement("span"), { textContent: symbol }));
@@ -44,14 +45,17 @@ function play(href: string, word: string) {
   };
 }
 
-/** A header link that scrambles on hover, on keyboard focus and after a tap. The real word stays in place throughout. */
-export default function ScrambleLink({ href, tabIndex, children }: { href: string; tabIndex?: number; children: string }) {
+type Props = { href: string; children: string; tabIndex?: number; target?: string; rel?: string };
+
+/** A link that scrambles on hover, on keyboard focus and after a tap. The real word stays in place throughout. */
+export default function ScrambleLink({ href, children, ...rest }: Props) {
   // The header is drawn twice. A pointer passing from one copy to the other hasn't left the word.
   const isCopy = (other: EventTarget | null) => !!(other as Element | null)?.closest?.(`a[href="${href}"]`);
   return (
     <Link
+      {...rest}
       href={href}
-      tabIndex={tabIndex}
+      className="scramble"
       onPointerEnter={(event) => {
         if (event.pointerType === "mouse" && !isCopy(event.relatedTarget)) play(href, children);
       }}

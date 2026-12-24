@@ -11,7 +11,7 @@ export default function SmoothScroll() {
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis = new Lenis({ lerp: 0.1 });
-    setDriver((now) => lenis.raf(now));
+    setDriver(lenis);
 
     const follow = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;

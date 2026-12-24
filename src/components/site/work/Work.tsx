@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { projects } from "@/content/projects";
 import Arrow from "../Arrow";
-import { isStill, onFrame, PINNED } from "../frame";
+import { isStill, onFrame, opened, PINNED } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
 
@@ -24,7 +24,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     /** Picked by hand. Holds until scrolling moves on to another project. */
     let picked = -1;
     const pointer = { x: -1, y: -1, travel: 0, over: -1, since: 0 };
-    const born = performance.now();
+    opened.at = performance.now();
 
     const show = (index: number) => {
       if (index === on) return;
@@ -48,7 +48,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       const s = scroll / height;
       const shown = s >= list.shown;
       // Coming back to the list, or straight to it, finds it already in place.
-      el.toggleAttribute("data-instant", now - born < 400);
+      el.toggleAttribute("data-instant", now - opened.at < 400);
       el.toggleAttribute("data-shown", shown);
       const next = projectAt(s, items.length);
       if (next !== byScroll) {

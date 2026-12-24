@@ -13,7 +13,7 @@ export type Frame = {
 type Listener = (frame: Frame) => void;
 
 const listeners = new Set<Listener>();
-let driver: ((now: number) => void) | null = null;
+let driver: { raf: (now: number) => void; reset: () => void } | null = null;
 let request = 0;
 let last = 0;
 let size = { width: 0, height: 0, toolbar: 0 };
@@ -32,7 +32,7 @@ function tick(now: number) {
   request = requestAnimationFrame(tick);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
-  driver?.(now);
+  driver?.raf(now);
   const frame = { now, dt, scroll: window.scrollY, ...size };
   listeners.forEach((listener) => listener(frame));
 }
@@ -56,6 +56,16 @@ export function onFrame(listener: Listener) {
 /** Runs before the listeners. The smooth scroller moves the page here. */
 export function setDriver(next: typeof driver) {
   driver = next;
+}
+
+/** When the page opened, or last started over. */
+export const opened = { at: 0 };
+
+/** Goes straight back to the top, even in the middle of a glide, as if the page had just opened. */
+export function startOver() {
+  driver?.reset();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  opened.at = performance.now();
 }
 
 export const clamp = (x: number, low = 0, high = 1) => Math.max(low, Math.min(high, x));
