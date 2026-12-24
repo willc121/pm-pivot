@@ -136,6 +136,28 @@ body:has(.stage-photo):not(:has(.stage[data-map])) .bar[data-on="terrain"] {
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
+/* A scrambling word goes clear and the symbols show under it, so its width and its underline never move. */
+.bar nav a {
+  position: relative;
+  z-index: 0;
+}
+.symbols {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  display: flex;
+  pointer-events: none;
+}
+.symbols > span {
+  flex: auto;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+}
+.symbols:not(:empty) + span {
+  color: transparent;
+  text-shadow: none;
+}
 
 /* The photo and the map sit behind everything. Sections either let them through or cover them. */
 .stage {
