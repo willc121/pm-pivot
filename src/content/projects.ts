@@ -1,0 +1,43 @@
+export type Project = {
+  name: string;
+  year: string;
+  /** Why it exists, or what it does. One to three plain sentences. */
+  why: string;
+  /** Anything that has happened since. Reads on from `why`. */
+  since?: string;
+  /** Leave out if there is nothing to open. */
+  link?: { href: string; label: string };
+  /** Shown where the link would be. */
+  note?: string;
+  /** A drawing from components/site/work/pictures.tsx, or the path of any image in /public. Optional. */
+  picture?: string;
+};
+
+export const medevac: Project = {
+  name: "MEDEVAC C2",
+  year: "2026",
+  why: "When I flew Army MEDEVAC missions, a landing report alone couldn’t tell a commander who had the patient. So I built a simulation that keeps track.",
+  link: { href: "/medevac", label: "Follow the mission" },
+  picture: "terrain",
+};
+
+const garmin: Project = {
+  name: "Garmin MCP server",
+  year: "2025",
+  why: "After nine years of wearing a Garmin, I had all this data and no way to just ask, “Am I overtraining?” So I connected it to Claude.",
+  // This one went up January 1, 2026. Strava announced theirs June 1: press.strava.com/articles/strava-launches-mcp-connector
+  since: "Strava launched its own version five months later.",
+  link: { href: "/garmin_mcp", label: "See how it works" },
+  picture: "activities",
+};
+
+const hotdog: Project = {
+  name: "Hot Dog or Not",
+  year: "2025",
+  why: "The app from HBO’s Silicon Valley, built in a weekend. Show it a photo and it tells you if it’s a hot dog.",
+  link: { href: "/hotdog", label: "Try it" },
+  picture: "hotdog",
+};
+
+/** The homepage list, in order. Add, cut or move a project here and the page follows. */
+export const projects = [medevac, garmin, hotdog];

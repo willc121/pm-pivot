@@ -1,0 +1,1352 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-gothic), "Helvetica Neue", Arial, sans-serif;
+  --font-mono: var(--font-plex), ui-monospace, monospace;
+}
+
+:root {
+  --night: #07090d;
+  --bone: #f4f4f1;
+  --paper: #f4f4f1;
+  --ink: #0c0e12;
+  /* Hangar's #C2410C, lifted so small text passes on dark ground. */
+  --signal: #f4702f;
+  --ember: #c2410c;
+  --edge: clamp(20px, 2.8vw, 56px);
+  --bar: 76px;
+  --foot: 84px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  /* Keeps small text readable while snow or paper passes behind it. */
+  --halo-night:
+    0 0 2px var(--night), 0 0 3px var(--night), 0 0 6px var(--night), 0 0 12px var(--night), 0 0 20px var(--night);
+  --halo-paper:
+    0 0 2px var(--paper), 0 0 3px var(--paper), 0 0 6px var(--paper), 0 0 12px var(--paper), 0 0 20px var(--paper);
+}
+@media (max-width: 640px) {
+  :root {
+    --bar: 60px;
+    --foot: 132px;
+  }
+}
+
+html {
+  background: var(--night);
+  color: var(--bone);
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body {
+  overflow-x: clip;
+}
+main > section,
+.exercise > section {
+  position: relative;
+  z-index: 1;
+}
+a,
+button {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 5px;
+}
+[tabindex="-1"]:focus {
+  outline: none;
+}
+.caption {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.skip {
+  position: fixed;
+  z-index: 40;
+  top: 12px;
+  left: var(--edge);
+  padding: 12px 16px;
+  background: var(--bone);
+  color: var(--ink);
+}
+.skip:not(:focus) {
+  transform: translateY(-200%);
+}
+
+/* Header */
+.bar {
+  position: fixed;
+  z-index: 30;
+  inset: 0 0 auto;
+  height: var(--bar);
+  padding-inline: var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+}
+.bar[hidden] {
+  display: none;
+}
+.bar[data-on="terrain"] {
+  text-shadow: var(--halo-night);
+}
+.bar[data-on="paper"] {
+  background: var(--paper);
+  color: var(--ink);
+}
+/* The map turns to paper before the next section arrives. */
+[data-paper] .bar[data-on="terrain"] {
+  color: var(--ink);
+  text-shadow: var(--halo-paper);
+}
+.bar[data-on="night"] {
+  background: var(--night);
+}
+.wordmark {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.bar nav {
+  display: flex;
+  gap: clamp(18px, 2.2vw, 36px);
+}
+.bar a {
+  padding-block: 10px;
+}
+.bar nav a:hover,
+.contact li a:hover,
+.footer a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+/* The terrain sits behind everything. Sections either let it through or cover it. */
+.stage {
+  position: fixed;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 100lvh;
+  overflow: hidden;
+  background: var(--night);
+}
+.stage canvas,
+.stage-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.stage-still {
+  object-fit: cover;
+}
+/* On a slow connection the mission can start before the live view does. */
+body:has(.mission-pane[data-shown="true"], .work-pane[data-shown]) .stage:not([data-live]) .stage-still {
+  opacity: 0.25;
+}
+.stage canvas {
+  opacity: 0;
+  transition: opacity 0.7s linear;
+}
+.stage[data-live] canvas {
+  opacity: 1;
+}
+
+/* Map overlay */
+.map > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+/* Labels fade before they reach the header or the sentence. */
+.stage .map {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  mask-image: linear-gradient(
+    transparent calc(var(--bar) - 22px + var(--note, 0px)),
+    #000 calc(var(--bar) + 6px + var(--note, 0px)) calc(100svh - var(--floor) - 34px),
+    transparent calc(100svh - var(--floor) + 4px)
+  );
+}
+.map > svg:not(.craft) {
+  width: 100%;
+  height: 100%;
+}
+.plan,
+.trail {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 1.5px var(--night));
+}
+.plan {
+  stroke: var(--bone);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 6;
+}
+.plan[data-flown="true"] {
+  stroke: rgb(214 216 214 / 0.62);
+  stroke-dasharray: none;
+}
+.trail {
+  stroke: var(--signal);
+  stroke-width: 2.5;
+}
+.node {
+  width: 13px;
+  height: 13px;
+  margin: -6.5px;
+  border: 1.5px solid var(--bone);
+  background: var(--night);
+}
+.patient {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: var(--bone);
+}
+.map .patient {
+  margin: -3.5px;
+  box-shadow: 0 0 0 1.5px var(--night);
+}
+.craft {
+  width: 28px;
+  height: 28px;
+  margin: -14px;
+  fill: var(--bone);
+  stroke: var(--night);
+  stroke-width: 1.5;
+  paint-order: stroke;
+}
+.craft[data-craft="2"] {
+  width: 38px;
+  height: 38px;
+  margin: -19px;
+}
+.craft[data-moving="true"] {
+  fill: var(--signal);
+}
+.tag {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: var(--halo-night);
+}
+.tag span {
+  position: absolute;
+  white-space: nowrap;
+}
+.tag-site span {
+  transform: translate(-50%, 22px);
+}
+.tag-craft span {
+  transform: translate(-50%, calc(-100% - 27px));
+}
+/* Phones turn the mission map on its side, so names sit beside the route. */
+.map[data-turned="true"] .tag-site span {
+  transform: translate(26px, -50%);
+}
+.map[data-turned="true"] .tag-craft span {
+  transform: translate(calc(-100% - 28px), -50%);
+}
+/* Pickup and Maymana are close together when the whole route is this small. */
+.map[data-tight="true"] [data-tag="maymana"] span {
+  transform: translate(-30%, calc(-100% - 14px));
+}
+
+/* Opening. The pane stays put for the first half screen, tucked over the start of the list. */
+.opening {
+  height: 150lvh;
+  margin-bottom: -50lvh;
+}
+.opening-pane {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: calc(var(--bar) + clamp(14px, 3.4vh, 44px)) var(--edge) 0;
+}
+.opening h1 {
+  max-width: 100%;
+  margin-left: -0.045em;
+  font-size: clamp(2.6rem, min(5.35vw, 10.4vh), 7rem);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.022em;
+}
+.opening h1 .line {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.18em;
+  margin-bottom: -0.18em;
+}
+.opening h1 .line > span {
+  display: block;
+  animation: arrive 0.8s var(--ease) both;
+}
+.opening h1 .line + .line > span {
+  animation-delay: 0.07s;
+}
+@keyframes arrive {
+  from {
+    transform: translateY(105%);
+  }
+}
+.opening-pane > p {
+  margin-top: clamp(12px, 1.8vh, 20px);
+  font-size: clamp(1.0625rem, 1.42vw, 1.75rem);
+}
+.opening-foot {
+  position: absolute;
+  inset: auto var(--edge) 22px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.opening-foot p {
+  text-align: right;
+}
+.motion-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 0;
+  cursor: pointer;
+}
+.motion-toggle svg {
+  width: 10px;
+  height: 10px;
+  fill: currentColor;
+}
+.motion-toggle:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Mission */
+.mission {
+  height: calc(var(--screens) * 100lvh);
+  pointer-events: none;
+}
+.mission-pane {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 0 var(--edge) 34px;
+  display: grid;
+  grid-template: 1fr auto auto / 1fr auto;
+  column-gap: clamp(32px, 5vw, 96px);
+  align-content: end;
+  text-shadow: var(--halo-night);
+}
+.mission-pane > * {
+  transition: opacity 0.35s linear;
+}
+.mission-pane[data-shown="false"] > * {
+  opacity: 0;
+}
+.clock {
+  grid-area: 2 / 1;
+  align-self: end;
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: clamp(1.125rem, 1.5vw, 1.75rem);
+  line-height: 1;
+}
+.steps {
+  grid-area: 3 / 1;
+  align-self: baseline;
+  display: grid;
+  margin-top: 16px;
+}
+.steps li {
+  grid-area: 1 / 1;
+  transition:
+    opacity 0.36s linear,
+    transform 0.6s var(--ease);
+}
+/* The old sentence is gone before the new one starts. */
+.steps li[data-step="past"],
+.steps li[data-step="next"] {
+  opacity: 0;
+  transition-duration: 0.16s, 0.3s;
+}
+.steps li[data-step="now"] {
+  transition-delay: 0.18s;
+}
+.steps li[data-step="past"] {
+  transform: translateY(-0.9rem);
+}
+.steps li[data-step="next"] {
+  transform: translateY(1.4rem);
+}
+.sentence {
+  max-width: 22em;
+  margin-left: -0.03em;
+  font-size: clamp(1.75rem, min(3.35vw, 6.2vh), 4.25rem);
+  line-height: 1.1;
+  letter-spacing: -0.018em;
+  text-wrap: pretty;
+}
+.steps .step-map,
+.step-clock,
+.step-holder,
+.step-note {
+  display: none;
+}
+.holder {
+  grid-area: 3 / 2;
+  align-self: baseline;
+  width: 13.5em;
+  font-size: clamp(1.125rem, 1.6vw, 1.875rem);
+  line-height: 1.25;
+}
+.holder .patient {
+  margin-right: 0.55em;
+  vertical-align: 0.1em;
+}
+.holder span {
+  color: rgb(244 244 241 / 0.72);
+}
+.holder strong,
+.step-holder strong {
+  font-weight: 400;
+}
+.holder strong {
+  display: block;
+}
+/* Stays under the header from the first screen until the map turns to paper. */
+.exercise-note {
+  position: sticky;
+  z-index: 2;
+  top: calc(var(--bar) + 26px);
+  height: 0;
+  padding-left: var(--edge);
+  text-shadow: var(--halo-night);
+  transition: opacity 0.25s linear;
+}
+[data-paper] .exercise-note {
+  opacity: 0;
+}
+/* Map names fade before they reach it. */
+.stage[data-page="medevac"] .map {
+  --note: 44px;
+}
+
+/* Light scene */
+.paper {
+  padding: 18vh var(--edge) 15vh;
+  color: var(--ink);
+}
+.fill .part {
+  opacity: clamp(0.16, calc(var(--fill, 2) * (var(--parts) + 1.5) - var(--i)), 1);
+}
+.statement {
+  margin-left: -0.03em;
+  font-size: clamp(1.9rem, min(4.5vw, 8.4vh), 5.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.paper-foot {
+  margin-top: clamp(48px, 10vh, 120px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px 64px;
+  padding-top: 22px;
+  border-top: 1px solid rgb(12 14 18 / 0.28);
+}
+.button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 28px;
+  padding: 17px 20px 18px;
+  background: var(--bone);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.2;
+  transition: background-color 0.2s linear;
+}
+@media (hover: hover) {
+  .button:hover,
+  .paper .button:hover {
+    background: var(--ember);
+    color: var(--bone);
+  }
+}
+.detail .button:focus-visible {
+  outline-color: var(--bone);
+}
+.paper .button {
+  background: var(--ink);
+  color: var(--bone);
+}
+.paper .button:focus-visible {
+  outline-color: var(--ink);
+}
+.arrow {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+}
+
+/* The project list and the mission page share these, so the name stays put when one opens the other. */
+.work,
+.lead {
+  /* The fewer the projects, the bigger the names, so the list always fills the same space. */
+  --name: clamp(2.1rem, min(5.2vw, 27.6vh / var(--count)), 6.5rem);
+  --line: calc(var(--name) * 1.12);
+  --list: calc(var(--count) * (var(--line) + 4px) - 4px);
+  --base: clamp(28px, 4.4vh, 48px);
+  /* How much of the bottom of the screen the list takes. */
+  --under: calc(var(--base) + var(--list) + clamp(20px, 3vh, 36px));
+  /* Where the map and the chart stop: above the title, and above the longest reason when the screen is small. */
+  --room: calc(var(--base) + max(var(--list) + clamp(48px, 7vh, 76px), 15rem));
+}
+
+/* Projects. By default each one is a block: picture, name, reason, link. */
+.anchor {
+  position: absolute;
+  top: calc(var(--at, 0) * 100lvh);
+}
+.work-title {
+  font-size: clamp(1.0625rem, 1.25vw, 1.5rem);
+  text-shadow: var(--halo-night);
+}
+.name {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.14em;
+  margin: 0 0 -0.14em -0.05em;
+  font-size: var(--name);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.name > span {
+  display: block;
+}
+@media (hover: hover) {
+  a.name:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.035em;
+    text-underline-offset: 0.13em;
+  }
+}
+.detail {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+}
+.reason {
+  font-size: clamp(1.125rem, min(1.6vw, 2.55vh), 2.1rem);
+  line-height: 1.36;
+  letter-spacing: -0.005em;
+  text-wrap: pretty;
+}
+.detail .button {
+  margin-top: 6px;
+}
+.picture {
+  position: relative;
+}
+.picture-note {
+  text-shadow: var(--halo-night);
+}
+.terrain-picture .picture-note {
+  position: absolute;
+  z-index: 1;
+}
+
+/* Every activity as a line, oldest first. */
+.activities-key,
+.activities-key ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+}
+.activities-key {
+  justify-content: space-between;
+}
+.activities-key i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 9px;
+}
+.activities-plot {
+  position: relative;
+  height: clamp(200px, 30vh, 420px);
+  margin: 18px 0 30px;
+}
+.activities-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.activities-plot path {
+  fill: none;
+  stroke-width: 1.1px;
+  vector-effect: non-scaling-stroke;
+}
+.activities-plot g {
+  transform-origin: 0 0;
+  transition: transform 0.9s var(--ease) calc(var(--i) * 45ms);
+}
+.activities-plot span {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: calc(var(--at) * 100%);
+  color: #aeb4bb;
+}
+
+.hotdog img {
+  width: 122%;
+  max-width: none;
+  height: auto;
+  margin-left: -6%;
+  transition:
+    filter 0.9s var(--ease),
+    opacity 0.3s linear;
+}
+.hotdog .picture-note {
+  margin-top: 14px;
+}
+.photo img {
+  width: 100%;
+  height: auto;
+}
+
+/* Before a picture has had its turn. Only when motion is on. */
+html:not([data-still]) [data-reveal]:not([data-on]) {
+  .activities-plot g {
+    transform: scaleY(0);
+    transition: transform 0s linear 0.3s;
+  }
+  .hotdog img {
+    filter: brightness(0.08);
+    transition: filter 0s linear 0.3s;
+  }
+}
+
+/* Phones: the first picture is a window onto the live map, then everything sits on black. */
+@media (max-width: 860px) {
+  #work {
+    top: -44px;
+  }
+  .work,
+  .lead {
+    --name: clamp(2rem, 11vw, 3.6rem);
+  }
+  .work-title {
+    padding: 26px var(--edge) 0;
+  }
+  .projects > li {
+    background: var(--night);
+  }
+  .projects > li + li {
+    padding-top: 88px;
+  }
+  .projects > li:last-child {
+    padding-bottom: 24px;
+  }
+  .projects > li[data-picture="terrain"] {
+    background: none;
+  }
+  .projects > li[data-picture="terrain"] .project-text {
+    background: linear-gradient(rgb(7 9 13 / 0), var(--night) 84px);
+  }
+  .project-text {
+    padding: 34px var(--edge) 0;
+  }
+  .detail {
+    margin-top: 16px;
+  }
+  .reason {
+    font-size: 1.1875rem;
+  }
+  .map-window {
+    height: min(58svh, 520px);
+  }
+  .terrain-picture .picture-note {
+    bottom: 0;
+  }
+  /* Time runs down the screen, so each year keeps enough room to read. */
+  .activities {
+    padding-inline: var(--edge);
+  }
+  .activities-plot {
+    height: 540px;
+    margin: 26px 0 0;
+    container-type: size;
+  }
+  .activities-plot svg {
+    inset: auto;
+    top: 0;
+    left: 100%;
+    width: 100cqh;
+    height: calc(100cqw - 52px);
+    transform: rotate(90deg);
+    transform-origin: 0 0;
+  }
+  .activities-plot span {
+    top: calc(var(--at) * 100%);
+    left: 0;
+  }
+  .picture-note {
+    padding-inline: var(--edge);
+  }
+  .hotdog {
+    overflow: clip;
+  }
+}
+
+/* Wide screens: the list pins, and one picture at a time fills the screen behind it. */
+@media (min-width: 861px) {
+  html:not([data-still]) {
+    .opening {
+      margin-bottom: -75lvh;
+    }
+    .work {
+      height: calc((var(--length) + 1) * 100lvh);
+      pointer-events: none;
+    }
+    .work-pane {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      padding: 0 var(--edge) var(--base);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: clip;
+    }
+    .work-pane[data-shown] {
+      pointer-events: auto;
+    }
+    .work-ground,
+    .work .picture {
+      position: absolute;
+      inset: 0;
+    }
+    .work-ground {
+      background: var(--night);
+      opacity: 0;
+      transition: opacity 0.45s linear;
+    }
+    .work-pane[data-ground] .work-ground {
+      opacity: 1;
+    }
+    .work .picture {
+      transition: opacity 0.3s linear 0.12s;
+    }
+    .projects > li:not([data-on]) .picture {
+      opacity: 0;
+      visibility: hidden;
+      transition:
+        opacity 0.2s linear,
+        visibility 0s linear 0.2s;
+    }
+    .work-title {
+      position: relative;
+      margin-bottom: clamp(14px, 2.2vh, 24px);
+      color: #c9cdd2;
+      transition: opacity 0.4s linear;
+    }
+    .projects {
+      display: grid;
+      gap: 4px;
+    }
+    .name {
+      position: relative;
+      z-index: 1;
+      width: fit-content;
+      color: #8b919a;
+      text-decoration: none;
+      transition: color 0.25s linear;
+    }
+    .projects > li[data-on] .name {
+      color: var(--bone);
+    }
+    .name > span {
+      transition: transform 0.7s var(--ease) calc(var(--i) * 0.05s);
+    }
+    .work-pane[data-instant] :is(*, *::before) {
+      transition: none !important;
+    }
+    .work-pane:not([data-shown]) {
+      .name > span {
+        transform: translateY(112%);
+        transition: transform 0.25s linear;
+      }
+      .work-title,
+      .detail,
+      .picture-note {
+        opacity: 0;
+      }
+    }
+    .work .detail,
+    .lead .detail {
+      position: absolute;
+      z-index: 1;
+      right: var(--edge);
+      bottom: calc(var(--base) + 8px);
+      width: clamp(330px, 31.4vw, 640px);
+    }
+    .work .detail p {
+      text-shadow: var(--halo-night);
+    }
+    /* The old reason is gone before the new one starts. */
+    .work .detail {
+      width: clamp(400px, 31.4vw, 640px);
+      transition:
+        opacity 0.3s linear 0.17s,
+        transform 0.6s var(--ease) 0.17s;
+    }
+    .projects > li:not([data-on]) .detail {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(14px);
+      transition:
+        opacity 0.15s linear,
+        transform 0s linear 0.15s;
+    }
+    .map-window {
+      position: absolute;
+      inset: calc(var(--bar) + 24px) 0 var(--room);
+    }
+    .work .picture-note {
+      position: absolute;
+      top: calc(var(--bar) + 26px);
+      left: var(--edge);
+      margin: 0;
+      transition: opacity 0.4s linear;
+    }
+    .work .activities-key {
+      position: absolute;
+      inset: calc(var(--bar) + 26px) var(--edge) auto;
+    }
+    .work .activities-plot {
+      position: absolute;
+      inset: calc(var(--bar) + 62px) var(--edge) calc(var(--room) + 40px);
+      height: auto;
+      margin: 0;
+    }
+    .work .hotdog img {
+      position: absolute;
+      --wide: min(70vw, 110vh);
+      top: max(calc(var(--bar) + 1vh), calc((100svh - var(--under) + var(--bar) - var(--wide) * 0.444) / 2));
+      right: 1.6vw;
+      width: var(--wide);
+      margin: 0;
+    }
+    .work .photo img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      mask-image: linear-gradient(#000 30%, transparent 78%);
+    }
+  }
+}
+
+/* The key takes two rows here, so the lines start lower. */
+@media (min-width: 861px) and (max-width: 1140px) {
+  html:not([data-still]) .work .activities-plot {
+    top: calc(var(--bar) + 92px);
+  }
+}
+
+/* Without motion on a wide screen, each project is a row. */
+@media (min-width: 861px) {
+  [data-still] {
+    .work {
+      /* Names share the row with a picture here, so they stay on one line. */
+      --name: clamp(2.1rem, min(4.2vw, 6.9vh), 6.5rem);
+      padding: 12vh var(--edge) 4vh;
+      background: var(--night);
+    }
+    .projects {
+      margin-top: 28px;
+    }
+    .projects > li {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 24px clamp(32px, 4vw, 72px);
+      align-items: center;
+      padding-block: 44px;
+      border-top: 1px solid rgb(244 244 241 / 0.24);
+    }
+    .detail {
+      margin-top: 18px;
+    }
+    .hotdog img {
+      width: 100%;
+      margin: 0;
+    }
+  }
+}
+
+/* The mission page opens on the same map, with the name where the list left it. */
+.lead {
+  height: 140lvh;
+  margin-bottom: -90lvh;
+}
+.lead-pane {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  padding: 0 var(--edge) var(--base);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  text-shadow: var(--halo-night);
+}
+.lead h1 {
+  margin-left: -0.05em;
+  font-size: var(--name);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.lead-why {
+  font-size: clamp(1.25rem, min(2.15vw, 3.45vh), 3rem);
+  line-height: 1.28;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.lead-why span {
+  animation: fill 0.4s linear calc(0.25s + var(--i) * 26ms) both;
+}
+@keyframes fill {
+  from {
+    opacity: 0.14;
+  }
+}
+@media (min-width: 861px) {
+  .lead-why {
+    height: calc(var(--list) - var(--line));
+    padding-top: clamp(10px, 1.8vh, 20px);
+    margin-right: calc(clamp(330px, 31.4vw, 640px) + clamp(40px, 6vw, 130px));
+  }
+}
+@media (max-width: 860px) {
+  .lead-pane {
+    padding-bottom: 20px;
+  }
+  .lead .map-window {
+    flex: 1;
+    height: auto;
+    margin: var(--bar) calc(var(--edge) * -1) 0;
+  }
+  .lead-why {
+    margin-top: 10px;
+    font-size: 1.1875rem;
+  }
+  .lead .detail {
+    margin-top: 14px;
+    gap: 12px;
+  }
+  .lead .reason {
+    font-size: 1rem;
+  }
+  .lead .detail .caption:first-child {
+    display: none;
+  }
+}
+
+/* What to look at after the mission. */
+.next {
+  min-height: calc(100svh - var(--foot));
+  padding: calc(var(--bar) + 4vh) var(--edge) 36px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--night);
+}
+.next .activities-plot {
+  height: clamp(200px, calc(96svh - 432px), 720px);
+}
+.next .hotdog img {
+  width: min(100%, 1100px);
+  margin-inline: auto;
+}
+.next-link {
+  display: flex;
+  align-items: baseline;
+  gap: 8px 28px;
+  margin-top: 56px;
+  padding-block: 22px 26px;
+  border-top: 1px solid rgb(244 244 241 / 0.24);
+}
+.next-link strong {
+  font-size: clamp(2.1rem, min(4.3vw, 6.9vh), 6.5rem);
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+.next-link .arrow {
+  width: 0.9em;
+  height: 0.9em;
+  margin-left: auto;
+  font-size: 28px;
+}
+.next-link:hover strong {
+  text-decoration: underline;
+  text-decoration-thickness: 0.035em;
+  text-underline-offset: 0.13em;
+}
+.next + .footer,
+main[data-page="medevac"] ~ .footer {
+  background: var(--night);
+}
+@media (max-width: 860px) {
+  .next {
+    min-height: 0;
+    padding: 88px 0 24px;
+  }
+  .next .activities-plot {
+    height: 420px;
+  }
+  .next-link {
+    margin: 48px var(--edge) 0;
+  }
+  .next-link .caption {
+    display: none;
+  }
+}
+
+/* About */
+.about {
+  padding: 17vh var(--edge) 10vh;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  column-gap: clamp(40px, 6vw, 128px);
+  background: var(--night);
+  font-size: clamp(1.25rem, 1.75vw, 1.9rem);
+  line-height: 1.25;
+}
+.about::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: 24vh;
+  background: linear-gradient(var(--night), rgb(7 9 13 / 0));
+  pointer-events: none;
+}
+.about li {
+  padding-block: 22px 24px;
+  border-bottom: 1px solid rgb(244 244 241 / 0.24);
+}
+.about li:first-child {
+  padding-top: 0;
+}
+
+/* Contact */
+.contact {
+  min-height: calc(100lvh - var(--foot));
+  padding: calc(var(--bar) + 5vh) var(--edge) 0;
+}
+.contact h2 {
+  margin-left: -0.055em;
+  font-size: clamp(4.25rem, min(11.5vw, 21vh), 15rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+}
+.contact > p {
+  max-width: 25em;
+  margin-top: clamp(18px, 3vh, 34px);
+  font-size: clamp(1.125rem, 1.6vw, 1.9rem);
+  line-height: 1.32;
+}
+.contact ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px clamp(26px, 3vw, 52px);
+  margin-top: clamp(14px, 2.4vh, 26px);
+  font-size: clamp(1.125rem, 1.6vw, 1.9rem);
+}
+.contact li a {
+  display: inline-block;
+  padding-block: 8px;
+  text-decoration: underline;
+  text-decoration-color: rgb(244 244 241 / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+.contact li a:hover {
+  text-decoration-color: currentColor;
+}
+.footer {
+  position: relative;
+  z-index: 1;
+  height: var(--foot);
+  padding: 0 var(--edge) 28px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px 40px;
+}
+.footer a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.footer p:last-child {
+  text-align: right;
+}
+
+/* Smaller screens */
+@media (max-width: 860px) {
+  .about {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about {
+    padding-block: 104px 56px;
+    row-gap: 40px;
+  }
+}
+@media (max-width: 640px) {
+  .bar {
+    font-size: 15px;
+  }
+  .wordmark {
+    font-size: 18px;
+  }
+  .opening-pane {
+    padding-top: calc(var(--bar) + 20px);
+  }
+  .opening-pane > p {
+    margin-top: 16px;
+  }
+  .opening-foot {
+    bottom: 14px;
+  }
+  .opening-foot p {
+    max-width: 15rem;
+  }
+  .tag {
+    font-size: 15px;
+  }
+  .mission-pane {
+    grid-template: 1fr auto minmax(8.6rem, auto) auto / 1fr;
+    padding-bottom: 20px;
+  }
+  .steps {
+    margin-top: 12px;
+  }
+  .sentence {
+    padding-bottom: 14px;
+    font-size: clamp(1.6rem, 7.7vw, 2.4rem);
+    line-height: 1.12;
+  }
+  .holder {
+    grid-area: 4 / 1;
+    width: auto;
+    font-size: 16px;
+  }
+  .holder strong {
+    display: inline;
+  }
+  .exercise-note {
+    top: calc(var(--bar) + 6px);
+  }
+  .stage[data-page="medevac"] .map {
+    --note: 22px;
+  }
+  .paper {
+    padding-block: 15vh 88px;
+  }
+  .paper-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .contact ul {
+    gap: 2px 26px;
+  }
+  .footer {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    padding-bottom: 20px;
+  }
+  .footer p:last-child {
+    text-align: left;
+  }
+}
+
+/* The still version: reduced motion, no scripts, or no graphics support. */
+[data-still] .stage {
+  position: absolute;
+  height: 100svh;
+}
+[data-still] .stage :is(canvas, .map),
+[data-still] .motion-toggle,
+[data-still] .mission-pane > :is(.clock, .holder),
+[data-still] .exercise-note {
+  display: none;
+}
+[data-still] .opening {
+  height: 100svh;
+  margin: 0;
+}
+[data-still] .opening h1 .line > span {
+  animation: none;
+}
+[data-still] .opening-foot {
+  justify-content: flex-end;
+}
+[data-still] .mission {
+  height: auto;
+  padding: 12vh var(--edge) 4vh;
+  background: var(--night);
+  pointer-events: auto;
+}
+[data-still] .anchor {
+  top: 0;
+}
+[data-still] .mission-pane {
+  position: static;
+  display: block;
+  height: auto;
+  padding: 0;
+}
+[data-still] .mission-pane > * {
+  opacity: 1 !important;
+}
+[data-still] .steps {
+  margin: 0;
+}
+[data-still] .steps li {
+  grid-area: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px clamp(32px, 4vw, 72px);
+  padding-block: 40px;
+  border-top: 1px solid rgb(244 244 241 / 0.24);
+  opacity: 1;
+  transform: none;
+}
+[data-still] .steps .step-map,
+[data-still] :is(.step-clock, .step-holder, .step-note) {
+  display: block;
+}
+.step-map {
+  position: relative;
+  overflow: hidden;
+}
+.step-map img {
+  position: static;
+  width: 100%;
+  height: auto;
+}
+.step-clock {
+  margin-bottom: 14px;
+  color: var(--signal);
+  font-family: var(--font-mono);
+  font-size: clamp(1.125rem, 1.5vw, 1.5rem);
+  line-height: 1;
+}
+.step-holder {
+  margin-top: 24px;
+  font-size: clamp(1rem, 1.25vw, 1.375rem);
+}
+.step-note {
+  margin-top: 10px;
+}
+.step-holder .patient {
+  margin-right: 0.55em;
+  vertical-align: 0.1em;
+}
+[data-still] .sentence {
+  font-size: clamp(1.6rem, 2.7vw, 3rem);
+}
+[data-still] .paper {
+  background: var(--paper);
+}
+[data-still] .contact::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 100lvh;
+  background:
+    linear-gradient(var(--night), rgb(7 9 13 / 0) 24vh),
+    url("/terrain/closing.avif") center / cover;
+}
+@media (max-aspect-ratio: 4/5) {
+  [data-still] .contact::before {
+    background-image: linear-gradient(var(--night), rgb(7 9 13 / 0) 24vh), url("/terrain/closing-tall.avif");
+  }
+}
+@media (max-width: 860px) {
+  [data-still] .steps li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .step-map .tag[data-minor="true"] {
+    display: none;
+  }
+}
+[data-still] .stage[data-page="medevac"],
+.map-window .step-map {
+  display: none;
+}
+[data-still] .map-window .step-map {
+  display: block;
+}
+[data-still] .map-window {
+  position: static;
+  height: auto;
+}
+[data-still] .terrain-picture .picture-note {
+  position: static;
+  margin-top: 12px;
+}
+[data-still] .lead {
+  height: auto;
+  margin: 0;
+  padding-top: var(--bar);
+  background: var(--night);
+}
+[data-still] .lead-pane {
+  position: relative;
+  height: auto;
+  padding-top: 20px;
+}
+[data-still] .lead h1 {
+  margin-top: 28px;
+}
+[data-still] .lead-why {
+  height: auto;
+  margin-right: 0;
+}
+[data-still] .lead-why span {
+  animation: none;
+}
+[data-still] .lead .detail {
+  margin-top: 24px;
+}
+@media (min-width: 861px) {
+  [data-still] .lead-pane {
+    display: grid;
+    grid-template: auto auto 1fr / minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(32px, 4vw, 72px);
+  }
+  [data-still] .lead .map-window {
+    grid-row: 1 / 4;
+  }
+  [data-still] .lead h1 {
+    margin-top: -0.16em;
+  }
+  [data-still] .lead-why {
+    font-size: clamp(1.25rem, 1.75vw, 2.4rem);
+  }
+}
