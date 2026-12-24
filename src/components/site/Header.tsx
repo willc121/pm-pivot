@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { isStill, onFrame, PINNED } from "./frame";
+import ScrambleLink from "./ScrambleLink";
 
 const links = [
   { href: "/#work", label: "Work" },
@@ -20,9 +21,9 @@ function Bar({ copy = false }: { copy?: boolean }) {
       </Link>
       <nav aria-label={copy ? undefined : "Main"}>
         {links.map((link) => (
-          <Link key={link.href} href={link.href} tabIndex={tabIndex}>
+          <ScrambleLink key={link.href} href={link.href} tabIndex={tabIndex}>
             {link.label}
-          </Link>
+          </ScrambleLink>
         ))}
       </nav>
     </>
