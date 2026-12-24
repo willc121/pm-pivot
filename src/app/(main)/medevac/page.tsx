@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CSSProperties } from "react";
 import Arrow from "@/components/site/Arrow";
 import { FillText } from "@/components/site/Fill";
 import Headline from "@/components/site/Headline";
-import Reveal from "@/components/site/Reveal";
+import Next from "@/components/site/Next";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import { missionHeight } from "@/components/site/stage/journey";
 import { patientWith, steps, times, zulu } from "@/components/site/stage/mission";
 import MissionText from "@/components/site/stage/MissionText";
 import StepMap from "@/components/site/stage/StepMap";
-import Picture from "@/components/site/work/pictures";
 import { medevac, projects } from "@/content/projects";
 
 const title = "MEDEVAC C2 | Will Chung";
@@ -31,9 +29,6 @@ export const metadata: Metadata = {
 
 const why =
   "When I flew Army DUSTOFF missions, we called in over the radio and operations logged the time. A landing report alone couldn’t tell a commander who had the patient or whether we could fly again.";
-
-const place = projects.indexOf(medevac);
-const after = [...projects.slice(place + 1), ...projects.slice(0, place)].find((project) => project.link);
 
 export default function Medevac() {
   return (
@@ -108,18 +103,7 @@ export default function Medevac() {
         </div>
       </section>
 
-      {after?.link && (
-        <section className="next" data-scene="night" data-cover>
-          <Reveal>
-            <Picture of={after.picture} />
-          </Reveal>
-          <Link className="next-link" href={after.link.href}>
-            <span className="caption">Next</span>
-            <strong>{after.name}</strong>
-            <Arrow />
-          </Link>
-        </section>
-      )}
+      <Next after={medevac} />
     </main>
   );
 }

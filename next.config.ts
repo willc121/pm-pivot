@@ -1,10 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  // The cache once put an old stylesheet in a new build. Building from scratch takes about a second longer.
-  experimental: { turbopackFileSystemCacheForBuild: false },
+  experimental: {
+    // The cache once put an old stylesheet in a new build. Building from scratch takes about a second longer.
+    turbopackFileSystemCacheForBuild: false,
+    // Stops Next from asking the npm registry about its own updates on every build.
+    agentUpgrade: false,
+  },
   async redirects() {
-    return [{ source: "/projects", destination: "/#work", permanent: false }];
+    return [
+      { source: "/projects", destination: "/#work", permanent: false },
+      // The link in his Garmin README.
+      { source: "/garmin", destination: "/garmin_mcp", permanent: false },
+    ];
   },
   async headers() {
     return [

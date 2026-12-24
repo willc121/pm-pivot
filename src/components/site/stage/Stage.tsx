@@ -61,9 +61,14 @@ function Light({ at }: { at: (typeof photo.lights)[number] }) {
   );
 }
 
-/** The photo and the map behind every page. It lives in the layout, so moving between pages keeps the same map on screen. */
+const pages: Record<string, Page> = { "/": "home", "/medevac": "medevac" };
+
+/**
+ * The photo and the map behind the homepage and the mission. It lives in the layout, so moving between the two keeps
+ * the same map on screen. Other pages leave it empty, and pay nothing for it.
+ */
 export default function Stage() {
-  const page: Page = usePathname() === "/medevac" ? "medevac" : "home";
+  const page = pages[usePathname()];
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const map = useRef<HTMLDivElement>(null);
@@ -73,14 +78,7 @@ export default function Stage() {
     const giveUp = () => document.documentElement.setAttribute("data-still", "");
     const small = window.matchMedia("(max-width: 640px)").matches;
     const wideScreen = window.matchMedia(PINNED);
-    let terrain: ReturnType<typeof createTerrain> = null;
-    try {
-      terrain = createTerrain(canvas.current!, small ? phone : desktop);
-    } catch (error) {
-      console.error(error);
-    }
-    if (!terrain) return giveUp();
-    const engine = terrain;
+    let engine: ReturnType<typeof createTerrain> = null;
 
     const find = (selector: string) => map.current!.querySelector<HTMLElement>(selector)!;
     const nodes = names.map((name) => find(`[data-node=${name}]`));
@@ -140,7 +138,8 @@ export default function Stage() {
     }
 
     let main: HTMLElement | null = null;
-    let current: Page = "home";
+    /** Empty on pages that don't use the stage. */
+    let current: Page | undefined;
     let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night", HTMLElement | null>;
     let take: ReturnType<typeof home> | ReturnType<typeof mission> | null = null;
     let shape = "";
@@ -155,7 +154,7 @@ export default function Stage() {
     let density = Math.min(window.devicePixelRatio || 1, 2);
     let slow = 0;
 
-    async function prepare(next: Page) {
+    async function prepare(next: Page, map: NonNullable<typeof engine>) {
       // The opening comes first, then the rest of its evening, then the map. Someone who arrives further down gets all of it at once.
       const [opening, ...later] = root.current!.querySelectorAll<HTMLImageElement>("[data-light]");
       const top = window.scrollY < window.innerHeight * 0.3;
@@ -169,7 +168,7 @@ export default function Stage() {
       const evening = Promise.all(later.map(painted));
       if (top) await evening;
       try {
-        for (const group of [1, 2]) await engine.load(next, group);
+        for (const group of [1, 2]) await map.load(next, group);
       } catch (error) {
         if ((error as Error)?.name === "AbortError") return;
         console.error(error);
@@ -192,7 +191,24 @@ export default function Stage() {
     function enter(now: number) {
       main = document.querySelector<HTMLElement>("main[data-page]");
       if (!main) return;
-      current = main.dataset.page as Page;
+      current = Object.values(pages).find((name) => name === main!.dataset.page);
+      if (!current) {
+        // If the map was in view, it fades out behind the next page.
+        canvas.current!.style.transition = last && !hiddenAt ? "opacity 0.35s linear" : "";
+        last = null;
+        canvas.current!.style.opacity = "0";
+        map.current!.style.visibility = "hidden";
+        root.current!.removeAttribute("data-map");
+        document.documentElement.removeAttribute("data-paper");
+        return;
+      }
+      canvas.current!.style.transition = "";
+      try {
+        engine ??= createTerrain(canvas.current!, small ? phone : desktop);
+      } catch (error) {
+        console.error(error);
+      }
+      if (!engine) return;
       parts = {
         window: main.querySelector("[data-map-window]"),
         contact: main.querySelector("#contact"),
@@ -205,7 +221,7 @@ export default function Stage() {
       shape = "";
       progress = -1;
       shared.covered = false;
-      prepare(current);
+      prepare(current, engine);
     }
 
     /** Where the route has to fit, measured from the top of the pinned pane or of the screen. */
@@ -218,9 +234,12 @@ export default function Stage() {
     }
 
     const stop = onFrame(({ now, dt, scroll, width, height, toolbar }) => {
-      if (engine.lost) return giveUp();
       if (!main?.isConnected) enter(now);
-      if (!main) return;
+      if (!main || !current) return;
+      if (!engine || engine.lost) {
+        stop();
+        return giveUp();
+      }
       const view = viewport(width, height);
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
@@ -296,7 +315,7 @@ export default function Stage() {
 
     return () => {
       stop();
-      engine.dispose();
+      engine?.dispose();
       document.documentElement.removeAttribute("data-paper");
     };
   }, []);
@@ -305,12 +324,13 @@ export default function Stage() {
   const [wide, tall] = [crop(photo.wide), crop(photo.tall)];
   return (
     <div ref={root} className="stage" data-page={page}>
-      {page === "medevac" ? (
+      {page === "medevac" && (
         <picture>
           <source media="(max-aspect-ratio: 4/5)" srcSet="/terrain/map-tall.avif" />
           <img className="stage-still" src="/terrain/map.avif" alt="" fetchPriority="high" />
         </picture>
-      ) : (
+      )}
+      {page === "home" && (
         <div
           data-photo
           className="stage-photo"

@@ -1,19 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { projects } from "@/content/projects";
 import Arrow from "../Arrow";
 import { isStill, onFrame, PINNED } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
-import Picture from "./pictures";
 
 /**
  * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one.
  * On phones, and without motion, each project is simply its own block.
  */
-export default function Work() {
+export default function Work({ pictures }: { pictures: ReactNode[] }) {
   const pane = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -137,7 +136,7 @@ export default function Work() {
         <ul className="projects">
           {projects.map(({ name, year, why, since, link, note, picture }, i) => (
             <li key={name} data-reveal data-picture={picture} style={{ "--i": i } as CSSProperties}>
-              <Picture of={picture} />
+              {pictures[i]}
               <div className="project-text">
                 <h3>
                   {link ? (

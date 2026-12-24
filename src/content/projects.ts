@@ -21,7 +21,7 @@ export const medevac: Project = {
   picture: "terrain",
 };
 
-const garmin: Project = {
+export const garmin: Project = {
   name: "Garmin MCP server",
   year: "2025",
   why: "After nine years of wearing a Garmin, I had all this data and no way to just ask, “Am I overtraining?” So I connected it to Claude.",
@@ -31,7 +31,7 @@ const garmin: Project = {
   picture: "activities",
 };
 
-const hotdog: Project = {
+export const hotdog: Project = {
   name: "Hot Dog or Not",
   year: "2025",
   why: "The app from HBO’s Silicon Valley, built in a weekend. Show it a photo and it tells you if it’s a hot dog.",

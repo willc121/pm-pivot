@@ -2,8 +2,10 @@ import type { CSSProperties } from "react";
 import Headline from "@/components/site/Headline";
 import MotionToggle from "@/components/site/MotionToggle";
 import SmoothScroll from "@/components/site/SmoothScroll";
+import Picture from "@/components/site/work/pictures";
 import Work from "@/components/site/work/Work";
 import { photo } from "@/content/photo";
+import { projects } from "@/content/projects";
 
 export default function Home() {
   return (
@@ -30,7 +32,11 @@ export default function Home() {
         </Headline>
       </section>
 
-      <Work />
+      <Work
+        pictures={projects.map(({ name, picture }) => (
+          <Picture key={name} of={picture} />
+        ))}
+      />
 
       <section id="about" className="about" data-scene="night" data-cover tabIndex={-1}>
         <h2>About</h2>

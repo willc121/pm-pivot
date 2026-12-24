@@ -550,9 +550,10 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
   stroke-width: 1.4;
 }
 
-/* The project list and the mission page share these, so the name stays put when one opens the other. */
+/* The project list and the project pages share these, so a name stays put when one opens the other. */
 .work,
-.lead {
+.lead,
+.garmin {
   /* The fewer the projects, the bigger the names, so the list always fills the same space. */
   --name: clamp(2.1rem, min(5.2vw, 27.6vh / var(--count)), 6.5rem);
   --line: calc(var(--name) * 1.12);
@@ -700,7 +701,8 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
     top: -44px;
   }
   .work,
-  .lead {
+  .lead,
+  .garmin {
     --name: clamp(2rem, 11vw, 3.6rem);
   }
   .work-title {
@@ -1061,8 +1063,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   text-decoration-thickness: 0.035em;
   text-underline-offset: 0.13em;
 }
-.next + .footer,
-main[data-page="medevac"] ~ .footer {
+main:not([data-page="home"]) ~ .footer {
   background: var(--night);
 }
 @media (max-width: 860px) {
