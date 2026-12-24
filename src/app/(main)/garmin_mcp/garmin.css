@@ -117,12 +117,6 @@
 .garmin-step[data-when="next"] .garmin-words {
   transform: translateY(1.4rem);
 }
-.garmin h1 {
-  margin-left: -0.05em;
-  font-size: var(--name);
-  line-height: 1.12;
-  letter-spacing: -0.02em;
-}
 .garmin .lead-why {
   height: auto;
   margin-right: 0;
@@ -139,12 +133,6 @@
   font-family: var(--font-mono);
   font-size: 14px;
   line-height: 1.5;
-}
-.say {
-  font-size: clamp(1.125rem, min(1.75vw, 2.8vh), 2.3rem);
-  line-height: 1.34;
-  letter-spacing: -0.005em;
-  text-wrap: pretty;
 }
 .say > span {
   display: block;
@@ -247,18 +235,6 @@
 .suggestions button,
 .again button {
   padding-block: 6px;
-  cursor: pointer;
-  text-align: left;
-  text-decoration: underline;
-  text-decoration-color: rgb(244 244 241 / 0.45);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
-}
-@media (hover: hover) {
-  .suggestions button:hover,
-  .again button:hover {
-    text-decoration-color: currentColor;
-  }
 }
 .demo {
   margin-top: 12px;
@@ -380,9 +356,6 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   .tool {
     margin-bottom: 6px;
   }
-  .say {
-    font-size: 1.0625rem;
-  }
   .question,
   .field {
     --ask: 1.7rem;
@@ -455,10 +428,6 @@ html:not([data-still]) .garmin-step[data-step="ask"] :is(.question, .field, .say
   }
   .tool {
     font-size: 12px;
-  }
-  .say {
-    font-size: 1.0625rem;
-    line-height: 1.36;
   }
   .question,
   .field {

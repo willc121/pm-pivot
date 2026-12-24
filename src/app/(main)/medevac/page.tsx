@@ -9,6 +9,7 @@ import { missionHeight } from "@/components/site/stage/journey";
 import { patientWith, steps, times, zulu } from "@/components/site/stage/mission";
 import MissionText from "@/components/site/stage/MissionText";
 import StepMap from "@/components/site/stage/StepMap";
+import Why from "@/components/site/Why";
 import { medevac, projects } from "@/content/projects";
 
 const title = "MEDEVAC C2 | Will Chung";
@@ -43,13 +44,7 @@ export default function Medevac() {
               <StepMap now={times.overview} far />
             </div>
             <h1>{medevac.name}</h1>
-            <p className="lead-why">
-              {why.split(" ").map((word, i) => (
-                <span key={i} style={{ "--i": i } as CSSProperties}>
-                  {word}{" "}
-                </span>
-              ))}
-            </p>
+            <Why>{why}</Why>
             <div className="detail">
               <p className="caption">{medevac.year}</p>
               <p className="reason">

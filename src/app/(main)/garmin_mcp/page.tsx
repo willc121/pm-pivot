@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
 import Arrow from "@/components/site/Arrow";
 import { FillText } from "@/components/site/Fill";
 import Garmin from "@/components/site/garmin/Garmin";
 import Next from "@/components/site/Next";
 import SmoothScroll from "@/components/site/SmoothScroll";
+import Why from "@/components/site/Why";
 import { captions, fitness, focus, history, questions } from "@/content/garmin";
 import { garmin, projects } from "@/content/projects";
 import "./garmin.css";
@@ -54,13 +54,7 @@ export default function GarminPage() {
         <div className="garmin-words">
           <div>
             <h1>{garmin.name}</h1>
-            <p className="lead-why">
-              {why.split(" ").map((word, i) => (
-                <span key={i} style={{ "--i": i } as CSSProperties}>
-                  {word}{" "}
-                </span>
-              ))}
-            </p>
+            <Why>{why}</Why>
           </div>
           <div className="answer">
             <p className="caption">{garmin.year}</p>

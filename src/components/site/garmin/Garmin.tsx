@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { arrivedFrom, glide } from "../carry";
 import { clamp, isStill, onFrame } from "../frame";
 import Ask, { type Asked } from "./Ask";
 import { dayOf, readActivities, yearsIn, yearsOf, type Fitness, type Focus, type History } from "./chart";
 import { createChart, type Box, type View } from "./draw";
 import Key from "./Key";
 import Plot from "./Plot";
-import { arrivedFrom } from "./shared";
 import { drawnAt, fitnessAt, pinned, sceneAt, stepAt, steps as order, type Step } from "./timeline";
 
 type Question = { question: string; tool: string; answer: string };
@@ -180,23 +180,15 @@ export default function Garmin({ children, history, fitness, captions, questions
     resized = measure;
 
     const arrive = () => {
-      const before = arrivedFrom();
+      const before = arrivedFrom("activities");
       if (!before) return;
-      if (before.visible) carry = { from: boxOf(before.chart, root.getBoundingClientRect()), at: 0 };
+      if (before.visible) carry = { from: boxOf(before.picture, root.getBoundingClientRect()), at: 0 };
       else surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 });
       // Phones leave from further down the page, so the chart comes in past the key. The key waits for it.
       const legend = root.querySelector(".garmin-key")!;
-      if (before.visible && before.chart.top < legend.getBoundingClientRect().top)
+      if (before.visible && before.picture.top < legend.getBoundingClientRect().top)
         legend.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 1000 });
-      // The name glides from its place in the list.
-      const name = root.querySelector("h1")!;
-      if (before.name) {
-        const [x, y] = [before.name.left - name.getBoundingClientRect().left, before.name.top - name.getBoundingClientRect().top];
-        name.animate([{ transform: `translate(${x}px, ${y}px)` }, { transform: "none" }], {
-          duration: 800,
-          easing: "cubic-bezier(0.2, 0.7, 0.2, 1)",
-        });
-      }
+      glide(root.querySelector("h1")!, before.name);
     };
 
     const stop = onFrame(({ now, dt, scroll, height }) => {

@@ -1,8 +1,8 @@
 "use client";
 
 import { useLayoutEffect, useMemo, useRef, type CSSProperties } from "react";
+import { leave } from "../carry";
 import { dayOf, kinds, readActivities, spanOf, yearsOf, type History } from "./chart";
-import { leave } from "./shared";
 
 const HEIGHT = 1600;
 
@@ -11,7 +11,7 @@ export default function Plot({ history }: { history: History }) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = ref.current!;
-    return () => leave(el);
+    return () => leave("activities", el);
   }, []);
 
   const [days, years] = useMemo(() => {

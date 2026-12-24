@@ -4,6 +4,7 @@ import Key from "../garmin/Key";
 import Plot from "../garmin/Plot";
 import { times } from "../stage/mission";
 import StepMap from "../stage/StepMap";
+import HotDogPhoto from "./HotDogPhoto";
 
 /** The live terrain shows through here. The still version draws its own map. */
 function Terrain() {
@@ -29,32 +30,25 @@ function Activities() {
   );
 }
 
-function HotDog() {
+function HotDog({ first }: { first?: boolean }) {
   return (
     <div className="picture hotdog">
-      {/* eslint-disable-next-line @next/next/no-img-element -- already sized, and next/image adds nothing here */}
-      <img
-        src="/work/hotdog.avif"
-        srcSet="/work/hotdog-m.avif 1100w, /work/hotdog.avif 2000w"
-        sizes="(max-width: 860px) 120vw, 72vw"
-        width={2000}
-        height={888}
-        alt="A hot dog with mustard, lit from above against black."
-        loading="lazy"
-        decoding="async"
-      />
+      <HotDogPhoto first={first} />
       <p className="picture-note caption">Photo: Renee Comet, National Cancer Institute</p>
     </div>
   );
 }
 
-const drawings: Record<string, ComponentType> = { terrain: Terrain, activities: Activities, hotdog: HotDog };
+const drawings: Record<string, ComponentType<{ first?: boolean }>> = { terrain: Terrain, activities: Activities, hotdog: HotDog };
 
-/** A project's picture. Rendered on the server, so the Garmin file behind the chart never ships to the browser. */
-export default function Picture({ of }: { of?: string }) {
+/**
+ * A project's picture. Rendered on the server, so the Garmin file behind the chart never ships to the browser.
+ * `first` is for a page that opens on it.
+ */
+export default function Picture({ of, first }: { of?: string; first?: boolean }) {
   if (!of) return null;
   const Drawing = drawings[of];
-  if (Drawing) return <Drawing />;
+  if (Drawing) return <Drawing first={first} />;
   return (
     <div className="picture photo">
       {/* eslint-disable-next-line @next/next/no-img-element -- any image in /public */}

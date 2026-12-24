@@ -121,12 +121,13 @@ export default function Ask({ asked, onAsk }: { asked: Asked | null; onAsk: (ask
         {asked ? (
           <div className="again caption">
             {asked.retry && (
-              <button type="button" onClick={() => ask(asked.question)}>
+              <button type="button" className="text-button" onClick={() => ask(asked.question)}>
                 Try again
               </button>
             )}
             <button
               type="button"
+              className="text-button"
               onClick={() => {
                 latest.current++;
                 onAsk(null);
@@ -140,7 +141,7 @@ export default function Ask({ asked, onAsk }: { asked: Asked | null; onAsk: (ask
             <ul className="suggestions">
               {suggestions.map((suggestion) => (
                 <li key={suggestion}>
-                  <button type="button" onClick={() => ask(suggestion)}>
+                  <button type="button" className="text-button" onClick={() => ask(suggestion)}>
                     {suggestion}
                   </button>
                 </li>

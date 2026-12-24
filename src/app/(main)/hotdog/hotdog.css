@@ -1,0 +1,390 @@
+/* One screen. It opens on the hot dog, then whatever it's shown takes over. */
+.checker {
+  --side: clamp(330px, 31.4vw, 640px);
+  --gutter: clamp(40px, 6vw, 130px);
+  /* How far above the words their shade begins. */
+  --ramp: 130px;
+}
+.checker > .anchor {
+  top: calc(var(--bar) + 1px);
+}
+.checker-pane {
+  position: relative;
+  height: 100svh;
+  padding: 0 var(--edge) var(--base);
+  display: grid;
+  grid-template: 1fr auto auto / minmax(0, 1fr);
+  overflow: clip;
+  background: var(--night);
+}
+/* Exactly where the homepage has it. */
+.checker .hotdog {
+  position: absolute;
+  inset: 0;
+}
+.checker .hotdog img {
+  position: absolute;
+  top: var(--dog-top);
+  right: 1.6vw;
+  width: var(--dog);
+  margin: 0;
+}
+.checker .picture-note {
+  position: absolute;
+  top: calc(var(--bar) + 26px);
+  left: var(--edge);
+  margin: 0;
+  padding: 0;
+}
+/* Gone once a photo has covered it. */
+.checker:not([data-at="start"]) .hotdog {
+  visibility: hidden;
+  transition: visibility 0s linear 0.5s;
+}
+.checker:not([data-at="start"]) .hotdog .picture-note {
+  opacity: 0;
+  transition: opacity 0.16s linear;
+}
+
+.checker-start,
+.checker-result {
+  grid-area: 3 / 1;
+  align-self: end;
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  gap: 0 var(--gutter);
+  align-items: end;
+}
+.checker-result {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.checker-start {
+  transition: opacity 0.36s linear 0.18s;
+}
+/* The old words are gone before the new ones start. */
+.checker:not([data-at="start"]) .checker-start {
+  position: absolute;
+  inset: auto 0 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.16s linear,
+    visibility 0s linear 0.16s;
+}
+.checker .lead-why {
+  height: auto;
+  margin-right: 0;
+}
+.checker .buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.checker-start .buttons {
+  margin: 24px 0 20px;
+}
+.checker-start .caption + .caption {
+  margin-top: 8px;
+  color: #aeb4bb;
+}
+.checker-start .caption span {
+  display: inline-block;
+}
+.checker-start .text-button {
+  text-underline-offset: 4px;
+}
+/* As tall as a button even without one, so the words above it hold still. */
+.checker-result .buttons {
+  min-height: 56px;
+  margin-bottom: 14px;
+}
+.checker-result .buttons .caption:not(:last-child) {
+  margin-right: 12px;
+}
+.button[aria-disabled="true"] {
+  opacity: 0.5;
+}
+
+/* The photo, or the live view. */
+.shot,
+.camera {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--night);
+}
+.shot img,
+.camera video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.shot[data-fit="fill"] img,
+.camera video {
+  object-fit: cover;
+}
+.camera video[data-mirrored] {
+  transform: scaleX(-1);
+}
+/* Shades for the header above it and the words below. A picture goes without wherever it touches neither. */
+.shot::after,
+.camera::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 220px;
+  background: linear-gradient(
+    rgb(7 9 13 / 0.7),
+    rgb(7 9 13 / 0.6) 24%,
+    rgb(7 9 13 / 0.32) 50%,
+    rgb(7 9 13 / 0.09) 78%,
+    rgb(7 9 13 / 0)
+  );
+  pointer-events: none;
+}
+.shot[data-fit="middle"]::after,
+.checker-result[data-clear]::before {
+  content: none;
+}
+.shot .picture-note {
+  z-index: 1;
+}
+.checker-result::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: calc(var(--ramp) * -1) calc(var(--edge) * -1) calc(var(--base) * -1);
+  background: linear-gradient(
+    rgb(7 9 13 / 0),
+    rgb(7 9 13 / 0.1) calc(var(--ramp) * 0.24),
+    rgb(7 9 13 / 0.34) calc(var(--ramp) * 0.5),
+    rgb(7 9 13 / 0.66) calc(var(--ramp) * 0.8),
+    rgb(7 9 13 / 0.8) var(--ramp)
+  );
+  pointer-events: none;
+}
+.shot[data-fit="fill"] ~ .checker-result {
+  --ramp: clamp(130px, 40vh, 420px);
+}
+.camera .checker-result {
+  position: absolute;
+  inset: auto var(--edge) var(--base);
+}
+.camera .checker-result > .caption {
+  align-self: center;
+  margin-bottom: 14px;
+}
+
+/* The question rolls up and the answer rolls in under it. */
+.verdict {
+  display: grid;
+  overflow: clip;
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.verdict span {
+  grid-area: 1 / 1;
+}
+.checker[data-at="checking"] .verdict,
+.verdict [data-leaving] {
+  color: rgb(244 244 241 / 0.72);
+}
+.checker .sentence {
+  max-width: 18em;
+}
+
+.robot {
+  grid-area: 2 / 1;
+  justify-self: end;
+  position: relative;
+  z-index: 3;
+  width: var(--side);
+}
+.robot[data-asking] {
+  margin-bottom: 20px;
+}
+/* It would stay to say it worked. */
+.robot:not([data-asking]) {
+  height: 0;
+  overflow: clip;
+}
+
+.checker[data-dropping] .checker-pane::after {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  background: rgb(7 9 13 / 0.5);
+  box-shadow: inset 0 0 0 3px var(--bone);
+  pointer-events: none;
+}
+
+html:not([data-still]) {
+  .checker[data-at="start"]:not([data-carried]) .hotdog img {
+    animation: lights 0.9s var(--ease) both;
+  }
+  .shot:not([data-frozen]) {
+    animation: show 0.5s linear both;
+  }
+  .shot[data-fit="fill"]:not([data-frozen]) img {
+    animation: settle 1.4s var(--ease) both;
+  }
+  /* It dims while it's being checked, and the verdict brings it back. */
+  .shot {
+    transition: filter 0.6s linear;
+  }
+  .checker[data-at="checking"] .shot {
+    filter: brightness(0.72);
+  }
+  .verdict span {
+    animation: arrive 0.6s var(--ease) both;
+  }
+  .checker[data-at="checking"] .verdict span {
+    animation-delay: 0.12s;
+  }
+  .verdict [data-leaving] {
+    animation: depart 0.6s var(--ease) both;
+  }
+  .checker-result .buttons,
+  .checker .sentence {
+    animation: show 0.36s linear 0.2s both;
+  }
+}
+[data-still] .verdict [data-leaving] {
+  display: none;
+}
+[data-still] .checker :is(.checker-start, .hotdog) {
+  transition: none;
+}
+@media (scripting: none) {
+  .checker-start :is(.buttons, .caption, .buttons + *) {
+    display: none;
+  }
+}
+@keyframes lights {
+  from {
+    filter: brightness(0.08);
+  }
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    transform: scale(1.05);
+  }
+}
+@keyframes depart {
+  to {
+    transform: translateY(-120%);
+  }
+}
+
+/* Phones on their side keep the wide layout, packed tighter. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .checker {
+    --name: 2.2rem;
+    --base: 16px;
+    --side: 46%;
+    --dog: min(46vw, 100vh);
+  }
+  /* The words need the space it has everywhere else, so it trades places with its credit. */
+  .checker .hotdog img {
+    right: 52%;
+  }
+  .checker .hotdog .picture-note {
+    left: auto;
+    right: var(--edge);
+  }
+  .verdict {
+    font-size: min(9.6vw, 21vh);
+  }
+  .checker .picture-note {
+    top: calc(var(--bar) + 2px);
+  }
+  .checker .lead-why {
+    margin-top: 4px;
+    padding: 0;
+    font-size: 1.125rem;
+  }
+  .checker .button {
+    padding: 12px 16px 13px;
+    font-size: 16px;
+  }
+  .checker-start .buttons {
+    margin: 12px 0;
+  }
+  .checker-result .buttons {
+    min-height: 44px;
+    margin-bottom: 8px;
+  }
+  .checker-start .caption + .caption {
+    margin-top: 4px;
+  }
+}
+
+@media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
+  .checker {
+    --base: 20px;
+    --side: 100%;
+  }
+  .checker-pane {
+    height: auto;
+    min-height: 100svh;
+  }
+  .checker:not([data-at="start"]) .checker-pane {
+    height: 100svh;
+  }
+  /* Between the header and the words, however tall the screen is. */
+  .checker .hotdog {
+    position: static;
+    grid-area: 1 / 1;
+    align-self: center;
+    margin-inline: calc(var(--edge) * -1);
+    padding: calc(var(--bar) + 30px) 0 16px;
+  }
+  .checker .hotdog img {
+    position: static;
+    width: 122%;
+    margin-left: -6%;
+  }
+  .checker .picture-note {
+    top: calc(var(--bar) + 6px);
+  }
+  .checker-start,
+  .checker-result {
+    display: block;
+  }
+  .checker .lead-why {
+    margin-top: 10px;
+  }
+  .checker .say {
+    margin-top: 12px;
+  }
+  .checker-start .buttons {
+    margin: 18px 0;
+  }
+  .checker-result .buttons {
+    margin: 18px 0 0;
+  }
+  .camera .checker-result > .caption {
+    margin: 0;
+  }
+  /* "Not hot dog." on one line, whatever the phone. */
+  .verdict {
+    font-size: min(max(4.25rem, 11.5vw), calc((100vw - 2 * var(--edge)) / 4.75));
+  }
+  .checker .sentence {
+    padding: 0;
+  }
+  .robot {
+    justify-self: stretch;
+  }
+}
