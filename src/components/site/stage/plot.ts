@@ -1,6 +1,6 @@
 // Turns the mission clock into positions on screen. The live map and the static maps share it.
 import { flights, fly, patientAt, sites, type Site } from "./mission";
-import type { Vec3 } from "./terrain/camera";
+import type { Spot } from "./terrain/camera";
 
 export type Point = { x: number; y: number };
 export type Craft = Point & { angle: number; moving: boolean };
@@ -8,7 +8,7 @@ export type Route = { from: Point; to: Point; at: Point; moving: boolean; starte
 
 const SPREAD = 15;
 
-export function plot(now: number, project: (at: Vec3) => Point) {
+export function plot(now: number, project: (at: Spot) => Point) {
   const site = {} as Record<Site, Point>;
   for (const name of Object.keys(sites) as Site[]) site[name] = project(sites[name].at);
 

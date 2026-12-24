@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { clamp, isStill, onFrame } from "./frame";
 import { headlineOut } from "./stage/journey";
 
-/** Holds a page's opening words in place while the camera starts to move, then lets them go. */
+/** Holds a page's opening words in place while the scene behind them starts to change, then lets them go. */
 export default function Headline({ children, className }: { children: ReactNode; className: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

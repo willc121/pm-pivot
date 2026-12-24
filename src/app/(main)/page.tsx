@@ -2,8 +2,8 @@ import type { CSSProperties } from "react";
 import Headline from "@/components/site/Headline";
 import MotionToggle from "@/components/site/MotionToggle";
 import SmoothScroll from "@/components/site/SmoothScroll";
-import { place } from "@/components/site/stage/places/place";
 import Work from "@/components/site/work/Work";
+import { photo } from "@/content/photo";
 
 export default function Home() {
   return (
@@ -23,7 +23,9 @@ export default function Home() {
           <p>Will Chung, Microsoft</p>
           <div className="opening-foot">
             <MotionToggle />
-            <p className="caption">{place.caption}</p>
+            <p className="caption">
+              <span>{photo.subject}.</span> <span>Photo by {photo.by}.</span>
+            </p>
           </div>
         </Headline>
       </section>
@@ -45,9 +47,8 @@ export default function Home() {
         tabIndex={-1}
         style={
           {
-            "--dusk": `url(${place.stills}/closing.avif)`,
-            "--dusk-tall": `url(${place.stills}/closing-tall.avif)`,
-            "--focus": `${place.focus[0] * 100}% ${place.focus[1] * 100}%`,
+            "--dusk": `url(${photo.file("dusk", "wide", photo.wide.widths[1])}) ${photo.wide.peak.join("% ")}% / cover`,
+            "--dusk-tall": `url(${photo.file("dusk", "tall", photo.tall.widths[1])}) ${photo.tall.peak.join("% ")}% / cover`,
           } as CSSProperties
         }
       >

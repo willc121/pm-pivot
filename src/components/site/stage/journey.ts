@@ -1,14 +1,14 @@
-// Where the camera is and what the map shows at every scroll position, for both pages.
+// What is on screen at every scroll position, for both pages.
 // Positions are in screen heights from the top of the page.
 import { mix, sites, times } from "./mission";
-import { place } from "./places/place";
-import type { Camera, Vec3, Viewport } from "./terrain/camera";
+import type { Camera, Spot, Viewport } from "./terrain/camera";
 import type { Look } from "./terrain/engine";
 import { curve, flightPath, type Key } from "./terrain/path";
 
-type View = { camera: Camera; look: Look };
 /** The mission map, with what its labels show. */
-export type Shot = View & {
+export type Shot = {
+  camera: Camera;
+  look: Look;
   map: {
     /** Mission clock, in minutes. */
     now: number;
@@ -18,43 +18,37 @@ export type Shot = View & {
     wide: number;
   };
 };
-/** What is on screen: the opening's place, the map, or one dissolving into the other. */
+/** The photo, seen from the side the whole time. Only its light changes, and it moves slightly closer. */
+export type Picture = {
+  /** 0 is sunset, 1 is dusk, 2 is night, 3 is gone. */
+  hour: number;
+  /** How much it is enlarged, on top of filling the screen. */
+  push: number;
+  /** How far down it sits, in percent of the screen. */
+  drop: number;
+};
 export type Scene = {
-  place?: View;
+  photo?: Picture;
   chart?: Shot;
-  /** 0 shows only the place, 1 shows only the map. */
+  /** 0 shows only the photo, 1 shows only the map. */
   mix: number;
 };
 /** The part of the screen the route has to fit in. */
 export type Frame = { x: number; y: number; width: number; height: number };
 
-/** Opening words hold still while the camera moves, then they are gone. The idle drift stops with them. */
+/** Opening words hold still at first, then they are gone. The idle drift stops with them. */
 export const headlineOut = [0.05, 0.34] as const;
 
 export const isPortrait = (width: number, height: number) => width / height < 0.8;
 
-/** Sizes the reference frame like `object-fit: cover`, so the still and the live view line up. */
+/** Sizes the reference frame like `object-fit: cover`, so the map's loading picture and the live view line up. */
 export function viewport(width: number, height: number): Viewport {
   const [w, h] = isPortrait(width, height) ? [390, 844] : [1440, 900];
   return { width, height, unit: Math.max(width / w, height / h) * w };
 }
 
-/** Where an anchor chosen on the reference frame lands once this window has cropped that frame. */
-function cropped([x, y]: [number, number], { width, height, unit }: Viewport): [number, number] {
-  const [fx, fy] = place.focus;
-  const tall = isPortrait(width, height) ? 844 / 390 : 900 / 1440;
-  return [fx + ((x - fx) * unit) / width, fy + ((y - fy) * tall * unit) / height];
-}
-
-function framed(at: "opening" | "closing", view: Viewport): Camera {
-  const framing = place[at][isPortrait(view.width, view.height) ? "tall" : "wide"];
-  return { ...framing, anchor: cropped(framing.anchor, view), pitch: 0, curve: 1 };
-}
-
-const flat = { pitch: 90, curve: 0 };
-
 /** Straight down on `at`, at a given number of pixels per kilometer. */
-function overhead(at: Vec3, scale: number, anchor: [number, number], view: Viewport) {
+function overhead(at: Spot, scale: number, anchor: [number, number], view: Viewport) {
   const focal = isPortrait(view.width, view.height) ? 2.8 : 1.68;
   return { target: at, distance: (focal * view.unit) / scale, focal, anchor };
 }
@@ -74,7 +68,7 @@ const footing = (text: number, height: number) => [1 - (text * 1.5) / height, 1 
 
 // Homepage
 
-/** The project list pins at `pin`, the camera lands at `land`, and each project after the first gets `each`. */
+/** The project list pins at `pin`, the map settles at `land`, and each project after the first gets `each`. */
 export const list = { pin: 0.75, shown: 0.8, land: 0.95, first: 0.6, each: 0.5 };
 const turn = (index: number) => list.pin + list.first + list.each * (index - 1);
 export const projectAt = (s: number, count: number) =>
@@ -83,115 +77,47 @@ export const projectAt = (s: number, count: number) =>
 export const showing = (index: number) => (index ? turn(index) + list.each * 0.4 : list.land + 0.07);
 export const listLength = (count: number) => turn(count) - list.pin;
 
-/**
- * How the opening's place gives way to the map, in fractions of the way down. Night falls on one, they trade places in
- * the dark, and day comes up on the other, so they never look like the same mountains. Both shrink and spin at the same
- * rate throughout, which makes it one camera move.
- */
-const HANDOVER = { sunset: 0.3, from: 0.6, to: 0.7, day: 0.88, spin: 15 };
-
+/** The sun sets on the photo until it is night. The map comes up out of the dark, and then its day begins. */
 export function home(view: Viewport, frame: Frame, pinned: boolean) {
-  const start = framed("opening", view);
-  const land = pinned ? list.land : 0.8;
-  const [sunset, from, to, day] = [HANDOVER.sunset, HANDOVER.from, HANDOVER.to, HANDOVER.day].map((at) => at * land);
-  // Close enough that the map fills the screen when it appears, whatever the shape of its window.
-  const zoom = pinned ? 1.7 : 3.2;
-  // How far the shared move has to go at a given point: 1 at the start of the dissolve, 0 once the map has landed.
-  const left = curve([[0, 1], [from, 1], [land, 0]]);
-  const rise = flightPath([
-    { ...start, at: 0 },
-    { at: from * 0.42, pitch: 11, distance: start.distance * 1.3, heading: start.heading - 5 },
-    { at: from, pitch: 76, distance: start.distance * 2.5, heading: start.heading - 24, curve: 0.3 },
-    { at: to, pitch: 90, curve: 0 },
-  ]);
-  const map = flightPath([
-    { at: 0, ...overview(view, frame), ...flat, heading: 0 },
+  const land = pinned ? list.land : 1;
+  const at = (...points: [number, number][]) => curve(points.map(([s, value]) => [s * land, value]));
+  const camera = flightPath([
+    { at: 0, ...overview(view, frame, 0.94), heading: 0 },
+    { at: land * 0.5, ...overview(view, frame, 0.94) },
     { at: land, ...overview(view, frame) },
     { at: land + 0.6, ...overview(view, frame, 1.045) },
   ]);
-
-  const { look } = place.opening;
-  const [top, bottom] = footing(view.height - frame.y - frame.height, view.height);
-  // Eyes adjust to the dark: night is lifted enough to stay a picture.
-  const exposure = curve([[0, look.exposure], [sunset, look.exposure], [from, look.exposure * 2.3], [to, look.exposure * 1.6]]);
-  const foot = curve([[0, look.foot], [from * 0.7, 0]]);
-  const head = curve([[0, look.head], [from * 0.6, 0.55]]);
-  const dusk = curve([[0, 0], [sunset, 0], [from * 0.85, 1], [from, 2]]);
-  const chartDusk = curve([[from, 2], [to, 1.6], [day, 0]]);
-  const chartCool = curve([[to, 0], [day, 1]]);
-  const chartExposure = curve([[from, 3.6], [to, 3], [day, 1.55]]);
-  const chartFoot = curve([[from, 0], [pinned ? list.shown : day, pinned ? 0.96 : 0]]);
-  const chartHead = curve([[from, 0.55], [land, 0.6]]);
+  const footRange = footing(view.height - frame.y - frame.height, view.height);
+  // On phones the title scrolls up over the night sky, so that stays until the title has passed.
+  const hour = at([0, 0], [0.05, 0], [0.36, 1], [0.57, 2], [pinned ? 0.8 : 0.94, 2], [pinned ? 1 : 1.18, 3]);
+  const push = at([0, 0], [1, 0.09]);
+  const mixed = at([0, 0], [0.53, 0], [0.7, 1]);
+  const night = at([0, 1], [0.65, 1], [0.93, 0]);
+  const exposure = at([0, 2.6], [0.65, 2.6], [0.93, 1.55]);
+  const foot = at([0, 0], [0.54, 0], [pinned ? 0.84 : 1, pinned ? 0.96 : 0]);
   const shown = curve([[land - 0.1, 0], [land + 0.04, 1]]);
   const now = curve([[land - 0.2, times.nextLaunch + 7], [land + 0.5, times.overview + 6]]);
-  const dissolve = curve([[from, 0], [to, 1]]);
-  const centered = curve([[0, 0], [from, 1]]);
 
-  /** `windowTop` is where the map's window starts right now. It only moves when the list scrolls with the page. */
-  return (s: number, windowTop: number): Scene => {
-    const [over, under] = [map(s), rise(s)];
-    // On phones the window is still on its way up the screen, so the map waits in the middle and meets it there.
-    const y = between((windowTop + frame.height / 2) / view.height, 0.5, pinned ? 0 : left(s));
-    // The part of the zoom and turn still to come. Going past the start of the dissolve, the place keeps moving with it.
-    const rest = left(s);
-    const gone = 1 - rest;
+  /** `top` is where the map's window starts right now. It only moves when the list scrolls with the page. */
+  return (s: number, top: number): Scene => {
+    const shot = camera(s);
     return {
-      mix: dissolve(s),
-      place: {
-        camera: {
-          ...under,
-          distance: under.distance * zoom ** gone,
-          heading: under.heading - HANDOVER.spin * gone,
-          anchor: pair(start.anchor, [(frame.x + frame.width / 2) / view.width, y], centered(s)),
-        },
-        look: {
-          exposure: exposure(s),
-          foot: foot(s),
-          head: head(s),
-          footRange: look.footRange,
-          paper: 0,
-          dusk: dusk(s),
-          cool: 0,
-        },
-      },
+      mix: mixed(s),
+      photo: { hour: hour(s), push: push(s), drop: 0 },
       chart: {
-        camera: {
-          ...over,
-          distance: over.distance / zoom ** rest,
-          heading: HANDOVER.spin * rest,
-          anchor: [over.anchor[0], y],
-        },
-        look: {
-          exposure: chartExposure(s),
-          foot: chartFoot(s),
-          head: chartHead(s),
-          footRange: [top, bottom],
-          paper: 0,
-          dusk: chartDusk(s),
-          cool: chartCool(s),
-        },
+        camera: { ...shot, anchor: [shot.anchor[0], (top + frame.height / 2) / view.height] },
+        look: { exposure: exposure(s), foot: foot(s), head: 0.6, footRange, paper: 0, night: night(s), cool: 1, clear: 1 },
         map: { now: now(s), shown: shown(s), wide: 1 },
       },
     };
   };
 }
 
-/** The same place after sunset. `rise` goes 0 to 1 as the last screen scrolls in. */
-export function closing(view: Viewport, rise: number): Scene {
-  const camera = framed("closing", view);
-  const { look } = place.closing;
-  return {
-    mix: 0,
-    place: {
-      camera: {
-        ...camera,
-        heading: camera.heading + (1 - rise) * 3,
-        anchor: [camera.anchor[0], camera.anchor[1] + (1 - rise) * 0.56],
-      },
-      look: { ...look, head: 0, paper: 0, dusk: 1, cool: 0 },
-    },
-  };
-}
+/** The same mountain after sunset. `rise` goes 0 to 1 as the last screen scrolls in. */
+export const closing = (rise: number): Scene => ({
+  mix: 0,
+  photo: { hour: 1, push: 0.12 * (1 - rise), drop: 5 * (1 - rise) },
+});
 
 // Mission page
 
@@ -234,7 +160,7 @@ export function mission(view: Viewport, frame: Frame, toolbar: number): (s: numb
   const { width: w, height: h } = view;
   const portrait = isPortrait(w, h);
   const { pickup, maymana, bagram } = sites;
-  const down = (at: Vec3, scale: number, x: number, y: number) => overhead(at, scale, [x, y], view);
+  const down = (at: Spot, scale: number, x: number, y: number) => overhead(at, scale, [x, y], view);
 
   // Phones turn the map so the flight runs down the screen, in the direction of the scroll.
   const heading = portrait ? -80 : 0;
@@ -249,7 +175,7 @@ export function mission(view: Viewport, frame: Frame, toolbar: number): (s: numb
   const last: [number, number] = [portrait ? 0.46 : 0.62, middle + (portrait ? 0.08 : 0.03)];
 
   const keys: Key[] = [
-    { at: 0, ...overview(view, frame), ...flat, heading: 0 },
+    { at: 0, ...overview(view, frame), heading: 0 },
     { at: 0.22, ...overview(view, frame, 1.03), heading: 0 },
     { at: 0.95, ...down(mix(pickup.at, maymana.at, 0.5), near, 0.5, middle), heading },
     { at: 1.35, ...down(mix(pickup.at, maymana.at, 0.5), near * 1.04, 0.5, middle) },
@@ -258,7 +184,7 @@ export function mission(view: Viewport, frame: Frame, toolbar: number): (s: numb
     { at: 3.09, ...down(mix(pickup.at, maymana.at, 0.7), near * 1.17, 0.5, middle) },
     { at: 3.65, ...down(mix(west, bagram.at, 0.5), far, 0.5 - shift, middle) },
     { at: 4.75, ...down(mix(west, bagram.at, 0.48), far * 1.05, 0.5 - shift, middle) },
-    { at: 5.6, ...down(bagram.at, far * 1.75, ...last), ...flat, heading },
+    { at: 5.6, ...down(bagram.at, far * 1.75, ...last), heading },
     { at: 7.1, ...down(bagram.at, far * 2.1, ...last) },
   ];
   const camera = flightPath(keys);
@@ -286,8 +212,9 @@ export function mission(view: Viewport, frame: Frame, toolbar: number): (s: numb
         head: head(s),
         footRange: [footTop(s), footBottom(s)],
         paper: paper(s),
-        dusk: 0,
+        night: 0,
         cool: cool(s),
+        clear: 0,
       },
       // The lead shows the whole route. The clock only starts once the camera has left it.
       map: { now: s < 0.54 ? times.overview : clockAt(s), shown: shown(s), wide: wide(s) },
@@ -314,43 +241,36 @@ const pair = (a: readonly [number, number], b: readonly [number, number], t: num
   between(a[1], b[1], t),
 ];
 
-function blendView<V extends View>(a: V, b: V, t: number): View {
-  const [c, d] = [a.camera, b.camera];
-  return {
-    camera: {
-      target: mix(c.target, d.target, t),
-      distance: Math.exp(between(Math.log(c.distance), Math.log(d.distance), t)),
-      pitch: between(c.pitch, d.pitch, t),
-      heading: between(c.heading, d.heading, t),
-      focal: between(c.focal, d.focal, t),
-      anchor: pair(c.anchor, d.anchor, t),
-      curve: between(c.curve, d.curve, t),
-    },
-    look: {
-      exposure: between(a.look.exposure, b.look.exposure, t),
-      foot: between(a.look.foot, b.look.foot, t),
-      head: between(a.look.head, b.look.head, t),
-      footRange: pair(a.look.footRange, b.look.footRange, t),
-      paper: between(a.look.paper, b.look.paper, t),
-      dusk: between(a.look.dusk, b.look.dusk, t),
-      cool: between(a.look.cool, b.look.cool, t),
-    },
-  };
-}
-
-/** Eases from one scene to another when the page changes. The same ground glides. Different grounds dissolve. */
+/** Eases from one scene to another when the page changes. The map glides. A photo and the map dissolve. */
 export function blend(a: Scene, b: Scene, t: number): Scene {
-  const chart = a.chart && b.chart && {
-    ...blendView(a.chart, b.chart, t),
-    map: {
-      now: between(a.chart.map.now, b.chart.map.now, t),
-      shown: between(a.chart.map.shown, b.chart.map.shown, t),
-      wide: between(a.chart.map.wide, b.chart.map.wide, t),
-    },
-  };
+  const scene = { mix: between(a.mix, b.mix, t), photo: b.photo ?? a.photo };
+  if (!a.chart || !b.chart) return { ...scene, chart: b.chart ?? a.chart };
+  const [c, d, from, to, before, after] = [a.chart.camera, b.chart.camera, a.chart.look, b.chart.look, a.chart.map, b.chart.map];
   return {
-    mix: between(a.mix, b.mix, t),
-    place: a.place && b.place ? blendView(a.place, b.place, t) : (b.place ?? a.place),
-    chart: chart ?? b.chart ?? a.chart,
+    ...scene,
+    chart: {
+      camera: {
+        target: mix(c.target, d.target, t),
+        distance: Math.exp(between(Math.log(c.distance), Math.log(d.distance), t)),
+        heading: between(c.heading, d.heading, t),
+        focal: between(c.focal, d.focal, t),
+        anchor: pair(c.anchor, d.anchor, t),
+      },
+      look: {
+        exposure: between(from.exposure, to.exposure, t),
+        foot: between(from.foot, to.foot, t),
+        head: between(from.head, to.head, t),
+        footRange: pair(from.footRange, to.footRange, t),
+        paper: between(from.paper, to.paper, t),
+        night: between(from.night, to.night, t),
+        cool: between(from.cool, to.cool, t),
+        clear: between(from.clear, to.clear, t),
+      },
+      map: {
+        now: between(before.now, after.now, t),
+        shown: between(before.shown, after.shown, t),
+        wide: between(before.wide, after.wide, t),
+      },
+    },
   };
 }

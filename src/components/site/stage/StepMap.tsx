@@ -5,13 +5,11 @@ import { projection, toScreen, type Camera } from "./terrain/camera";
 export const FRAME = { width: 1200, height: 750, unit: 1200 };
 
 const overhead = (x: number, y: number, kmPerPixel: number): Camera => ({
-  target: [x, y, 1],
+  target: [x, y],
   distance: kmPerPixel * FRAME.unit * 1.68,
-  pitch: 90,
   heading: 0,
   focal: 1.68,
   anchor: [0.5, 0.5],
-  curve: 0,
 });
 export const stillViews = { near: overhead(77.5, 191.5, 0.112), far: overhead(281, 137, 0.5) };
 

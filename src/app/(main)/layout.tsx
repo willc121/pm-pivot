@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Special_Gothic } from "next/font/google";
 import Footer from "@/components/site/Footer";
 import Header from "@/components/site/Header";
-import { place } from "@/components/site/stage/places/place";
 import Stage from "@/components/site/stage/Stage";
+import { photo } from "@/content/photo";
 import "./main.css";
 
 const gothic = Special_Gothic({ subsets: ["latin"], variable: "--font-gothic" });
@@ -12,10 +12,10 @@ const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: "400", variable: "--fon
 const title = "Will Chung | Former Army aviator turned product manager";
 const description = "Former Army aviator turned product manager at Microsoft.";
 const image = {
-  url: "/og-image-2.png",
+  url: "/og-home.jpg",
   width: 1200,
   height: 630,
-  alt: `Former Army aviator turned product manager. Will Chung, Microsoft. ${place.alt}`,
+  alt: `Former Army aviator turned product manager. Will Chung, Microsoft. ${photo.subject} at sunset. Photo by ${photo.by}.`,
 };
 
 export const metadata: Metadata = {

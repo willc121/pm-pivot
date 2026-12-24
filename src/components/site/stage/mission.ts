@@ -1,10 +1,10 @@
 // The exercise is the public one in Hangar. Places, times and handoffs match
 // https://github.com/willc121/hangar/blob/main/projects/medevac/src/scenario.ts
-import type { Vec3 } from "./terrain/camera";
+import type { Spot } from "./terrain/camera";
 
 const KM_PER_LAT = 60 * 1.852;
 const KM_PER_LON = KM_PER_LAT * Math.cos((35.5 * Math.PI) / 180);
-const place = (lat: number, lon: number): Vec3 => [(lon - 63.5) * KM_PER_LON, (lat - 34.2) * KM_PER_LAT, 1];
+const place = (lat: number, lon: number): Spot => [(lon - 63.5) * KM_PER_LON, (lat - 34.2) * KM_PER_LAT];
 
 export const sites = {
   pickup: { name: "Pickup", at: place(35.92, 63.95) },
@@ -53,11 +53,7 @@ export const flights = [
   },
 ] as const;
 
-export const mix = (a: Vec3, b: Vec3, t: number): Vec3 => [
-  a[0] + (b[0] - a[0]) * t,
-  a[1] + (b[1] - a[1]) * t,
-  a[2] + (b[2] - a[2]) * t,
-];
+export const mix = (a: Spot, b: Spot, t: number): Spot => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
 /** Where a flight is, and which leg it is on. */
 export function fly(flight: (typeof flights)[number], now: number) {
@@ -80,7 +76,7 @@ const custody = [
 ];
 export const patientWith = (now: number) => custody.findLast((c) => c.from <= now + 1e-6)!.with;
 
-export function patientAt(now: number): Vec3 {
+export function patientAt(now: number): Spot {
   const flight = flights.findLast((f) => now >= f.leave);
   return flight ? fly(flight, now).at : sites.pickup.at;
 }

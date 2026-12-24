@@ -1,4 +1,4 @@
-import type { Camera, Vec3 } from "./camera";
+import type { Camera, Spot } from "./camera";
 
 export type Key = Partial<Camera> & { at: number };
 
@@ -46,20 +46,16 @@ export function curve(points: [number, number][]) {
 export function flightPath(keys: Key[]) {
   const pick = (get: (k: Key) => number | undefined) =>
     channel(keys.flatMap((k) => (get(k) === undefined ? [] : [[k.at, get(k)!] as [number, number]])));
-  const target = [0, 1, 2].map((i) => pick((k) => k.target?.[i]));
+  const target = [0, 1].map((i) => pick((k) => k.target?.[i]));
   const anchor = [0, 1].map((i) => pick((k) => k.anchor?.[i]));
   const distance = pick((k) => (k.distance === undefined ? undefined : Math.log(k.distance)));
-  const pitch = pick((k) => k.pitch);
   const heading = pick((k) => k.heading);
   const focal = pick((k) => k.focal);
-  const curve = pick((k) => k.curve);
   return (t: number): Camera => ({
-    target: target.map((c) => read(c, t)) as Vec3,
+    target: target.map((c) => read(c, t)) as Spot,
     anchor: anchor.map((c) => read(c, t)) as [number, number],
     distance: Math.exp(read(distance, t)),
-    pitch: read(pitch, t),
     heading: read(heading, t),
     focal: read(focal, t),
-    curve: read(curve, t),
   });
 }
