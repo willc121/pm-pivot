@@ -164,7 +164,8 @@
     rgb(7 9 13 / 0.1) calc(var(--ramp) * 0.24),
     rgb(7 9 13 / 0.34) calc(var(--ramp) * 0.5),
     rgb(7 9 13 / 0.66) calc(var(--ramp) * 0.8),
-    rgb(7 9 13 / 0.8) var(--ramp)
+    rgb(7 9 13 / 0.8) var(--ramp),
+    rgb(7 9 13 / 0.96)
   );
   pointer-events: none;
 }
