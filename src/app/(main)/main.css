@@ -363,9 +363,6 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
 .opening-foot p {
   text-align: right;
 }
-.opening-foot p span {
-  white-space: nowrap;
-}
 /* These screens crop off the photo's dark foothills, so the small text at the bottom brings its own shade. */
 @media (min-aspect-ratio: 17/10), (max-width: 640px) {
   .opening-foot::before,

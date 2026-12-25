@@ -1,12 +1,13 @@
 /**
  * The photo behind the opening and the ending. To use another one, change this file and the pictures it names,
  * and the homepage's share image, public/og-home.jpg.
+ *
+ * Caleb Riston took this one and released it as CC0, so it's free to use without a credit:
+ * https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg
+ * Only its light and color are changed here.
  */
 export const photo = {
   subject: "Mount Rainier",
-  by: "Caleb Riston",
-  /** Released as CC0. Only its light and color are changed here. */
-  source: "https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg",
   alt: "Mount Rainier at sunset, the last light on its summit and dark foothills below.",
   /** The same photo as the light goes, in order. They share their crops, so each one can fade into the next. */
   lights: ["opening", "dusk", "night"],

@@ -4,7 +4,7 @@ export type Shot = {
   /** What fills the screen. */
   src: string;
   alt: string;
-  credit?: string;
+  caption?: string;
   /** Width over height. */
   ratio: number;
   /** The same picture, small enough to send. */
@@ -84,7 +84,7 @@ export function mountain({ width, height }: { width: number; height: number }): 
   return {
     src,
     alt: photo.alt,
-    credit: `${photo.subject}. Photo by ${photo.by}.`,
+    caption: photo.subject,
     ratio,
     peak: `${crop.peak[0]}% ${crop.peak[1]}%`,
     preview: crop.preview,

@@ -214,7 +214,7 @@ export default function Checker({ picture, children, count }: Props) {
                 background: shot.preview && `url(${shot.preview}) ${placed.position} / cover`,
               }}
             />
-            {shot.credit && <p className="picture-note caption">{shot.credit}</p>}
+            {shot.caption && <p className="picture-note caption">{shot.caption}</p>}
           </div>
         )}
         {at === "camera" && <Camera onTake={check} onClose={(note) => show({ at: "start", note })} />}

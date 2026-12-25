@@ -15,7 +15,7 @@ const image = {
   url: "/og-home.jpg",
   width: 1200,
   height: 630,
-  alt: `Former Army aviator turned product manager. Will Chung, Microsoft. ${photo.subject} at sunset. Photo by ${photo.by}.`,
+  alt: `Former Army aviator turned product manager. Will Chung, Microsoft. ${photo.subject} at sunset.`,
 };
 
 export const metadata: Metadata = {
