@@ -31,7 +31,10 @@ export const parts = {
 } as const;
 export type Part = keyof typeof parts;
 
-/** Qubits, and when each estimate arrives and leaves. */
+/**
+ * Qubits, and when each estimate arrives and leaves. They're for breaking RSA-2048, except the first, which is for a
+ * 2,000-bit number. The designs from 2026 assume other hardware than the earlier ones, and some would take much longer.
+ */
 export const machines = [
   { qubits: 1e9, year: 2012, arrives: 4.6, leaves: 4.8 },
   { qubits: 2e7, year: 2019, arrives: 5.2, leaves: 5.42 },

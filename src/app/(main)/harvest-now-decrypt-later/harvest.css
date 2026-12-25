@@ -65,6 +65,10 @@
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
+  /* The end counts as a stop too. Otherwise rounding can put it just outside the big one, and the page jumps back up. */
+  body:has(.harvest) .footer {
+    scroll-snap-align: end;
+  }
 }
 
 .harvest-demo {
@@ -662,7 +666,6 @@
 .harvest-notes {
   z-index: 2;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  min-height: 100svh;
   margin-top: -100lvh;
   padding: clamp(96px, 16vh, 160px) var(--edge) clamp(40px, 9vh, 96px);
   background: var(--night);
@@ -674,6 +677,9 @@
   height: 22vh;
   background: linear-gradient(rgb(7 9 13 / 0), var(--night));
   pointer-events: none;
+}
+.harvest-notes .harvest-stop {
+  top: 0;
 }
 .harvest-prose {
   display: grid;
@@ -693,6 +699,17 @@
 }
 .harvest-prose a:hover {
   text-decoration-color: currentColor;
+}
+.harvest-sources {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  color: rgb(244 244 241 / 0.62);
+}
+.harvest-sources a {
+  padding-block: 4px;
+  text-underline-offset: 4px;
 }
 .harvest-prose table {
   width: 100%;
