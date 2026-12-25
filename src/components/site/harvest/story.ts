@@ -477,8 +477,6 @@ export function createStory(root: HTMLElement) {
     measure,
     update,
     draw,
-    /** How far the wall has come apart. */
-    gone: () => ramp(progress, 0.08, 0.66),
     /** Where on the screen each square starts, once that's known. */
     get from() {
       return from;

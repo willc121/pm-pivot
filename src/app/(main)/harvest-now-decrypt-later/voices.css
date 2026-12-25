@@ -1,0 +1,407 @@
+/*
+ * What real people have said, as the things they said it in. The sizes are for the wall seen up close, and `--u` shrinks them
+ * for smaller screens. Everything inside a piece is measured in its own type size, `--f`.
+ */
+.voice {
+  --paper: #0c0f14;
+  --ink: #f4f4f1;
+  --faint: rgb(244 244 241 / 0.62);
+  --rule: rgb(244 244 241 / 0.2);
+  width: calc(var(--w) * var(--u));
+  color: var(--ink);
+  font-size: calc(var(--f) * var(--u));
+}
+.voice[data-paper] {
+  --paper: #efeee9;
+  --ink: #0c0e12;
+  --faint: rgb(12 14 18 / 0.66);
+  --rule: rgb(12 14 18 / 0.24);
+}
+.voice[data-size="s"] {
+  --f: 20px;
+  --w: 330px;
+}
+.voice[data-size="m"] {
+  --f: 26px;
+  --w: 430px;
+}
+.voice[data-size="l"] {
+  --f: 34px;
+  --w: 550px;
+}
+.voice[data-size="xl"] {
+  --f: 46px;
+  --w: 710px;
+}
+.voice > a {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 0.8em 0.85em 0.75em;
+  background: var(--paper);
+  box-shadow: inset 0 0 0 0.04em var(--rule);
+}
+.voice[data-paper] > a {
+  box-shadow: none;
+}
+.voice-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.65em;
+  font-size: 0.58em;
+  line-height: 1.32;
+}
+.voice-who b {
+  font-weight: 600;
+}
+.voice-who span,
+.voice-from,
+.voice-more {
+  color: var(--faint);
+}
+.voice-text {
+  margin: 0.36em 0 0.5em;
+  line-height: 1.18;
+  letter-spacing: -0.012em;
+  text-wrap: pretty;
+}
+.voice-more {
+  margin-bottom: 0.7em;
+  font-size: 0.6em;
+  line-height: 1.3;
+}
+.voice-from {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  margin-top: auto;
+  font-size: 0.5em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+/* A post. */
+.voice[data-kind="post"] {
+  --paper: #050609;
+}
+.voice[data-kind="post"][data-paper] {
+  --paper: #fff;
+}
+.voice[data-kind="post"] .voice-who {
+  font-size: 0.66em;
+}
+
+/* A headline, under the paper's name. */
+.voice[data-kind="headline"] > a {
+  padding-top: 0.62em;
+}
+.voice[data-kind="headline"] .voice-who {
+  padding-bottom: 0.5em;
+  border-bottom: 0.07em solid var(--rule);
+  font-size: 0.62em;
+}
+.voice[data-kind="headline"] .voice-text {
+  margin-top: 0.45em;
+  font-size: 1.12em;
+  font-weight: 640;
+  line-height: 1.04;
+  letter-spacing: -0.024em;
+  text-wrap: balance;
+}
+.voice[data-serif] .voice-text {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+}
+.voice[data-kind="headline"][data-serif] .voice-who {
+  justify-content: center;
+  padding-bottom: 0.4em;
+  border-bottom: 0.2em double var(--ink);
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.74em;
+}
+.voice[data-kind="headline"][data-serif] .voice-text {
+  text-align: center;
+}
+
+/* A web page, under its address. */
+.voice[data-kind="page"] > a {
+  padding-top: 0;
+}
+.voice[data-kind="page"] .voice-from {
+  order: -1;
+  margin: 0 -1.7em 1.3em;
+  padding: 0.7em 1.7em 0.7em 6.4em;
+  background:
+    radial-gradient(circle at 1.9em 50%, var(--faint) 0.34em, transparent 0.38em),
+    radial-gradient(circle at 3.2em 50%, var(--faint) 0.34em, transparent 0.38em),
+    radial-gradient(circle at 4.5em 50%, var(--faint) 0.34em, transparent 0.38em),
+    color-mix(in srgb, var(--ink) 11%, transparent);
+}
+.voice[data-kind="page"] .voice-text {
+  font-weight: 500;
+}
+
+/* A press release or a statement, on letter paper. */
+.voice:is([data-kind="release"], [data-kind="statement"]) {
+  --paper: #fff;
+}
+.voice:is([data-kind="release"], [data-kind="statement"]) > a {
+  padding: 1em 1.1em 0.9em;
+}
+.voice:is([data-kind="release"], [data-kind="statement"]) .voice-who {
+  justify-content: space-between;
+  padding-bottom: 0.9em;
+  border-bottom: 0.07em solid var(--ink);
+}
+.voice:is([data-kind="release"], [data-kind="statement"]) .voice-text {
+  margin-block: 0.62em 0.75em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+}
+
+/* A caption on a video. The bar under it is how far in it is. */
+.voice[data-kind="video"] > a {
+  min-height: 8.4em;
+  padding-bottom: 0.6em;
+  background: radial-gradient(130% 100% at 50% 8%, #333a44, #14171c 62%, #08090c);
+  box-shadow: none;
+}
+.voice[data-kind="video"] .voice-text {
+  margin-block: auto 0.62em;
+  padding-top: 0.9em;
+  text-align: center;
+  text-wrap: balance;
+}
+.voice[data-kind="video"] .voice-from {
+  margin-top: 0;
+  padding-top: 1em;
+  background: linear-gradient(90deg, var(--ink) 41%, rgb(244 244 241 / 0.28) 0) 0 0 / 100% 0.26em no-repeat;
+}
+
+/* Said out loud, and written down. */
+.voice[data-kind="interview"] .voice-text {
+  font-size: 1.08em;
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.022em;
+}
+
+/* A warning in a terminal, with the cursor after it. */
+.voice[data-kind="terminal"] {
+  --f: 27px;
+  --w: 800px;
+  --paper: #14171c;
+}
+.voice[data-kind="terminal"] .voice-text {
+  font-family: var(--font-mono);
+  line-height: 1.42;
+  letter-spacing: 0;
+}
+.voice[data-kind="terminal"] .voice-text::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1.05em;
+  margin-left: 0.35em;
+  background: var(--ink);
+  vertical-align: -0.18em;
+}
+
+/* This one has always been printed on pink paper. */
+.voice[data-id="ft"] {
+  --paper: #fbe8da;
+}
+
+/* The words that go with them. */
+.voices-lines {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: var(--base);
+  padding: 0;
+  text-shadow: var(--halo-night);
+}
+.voices-told {
+  position: absolute;
+  z-index: 2;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: clamp(16px, 2.6vh, 28px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 60px;
+}
+.voices-told .say {
+  max-width: 46em;
+}
+.voices-hint {
+  flex: none;
+  color: var(--quiet);
+}
+
+@media (max-width: 860px) {
+  .voices-told {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .voices-told .say {
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+}
+@media (min-aspect-ratio: 95/100) and (max-height: 499px) {
+  .voices-told {
+    bottom: 8px;
+    flex-direction: row;
+    align-items: flex-end;
+  }
+  .voices-told .say {
+    font-size: 0.875rem;
+  }
+}
+.voices-hint span:last-child {
+  display: none;
+}
+@media (hover: none) {
+  .voices-hint span {
+    display: none;
+  }
+  .voices-hint span:last-child {
+    display: inline;
+  }
+}
+
+/* In motion: everything is placed by collage.ts. */
+html:not([data-still]) {
+  .voices {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    transform-origin: 0 0;
+  }
+  .voice {
+    position: absolute;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    transform-origin: 0 0;
+  }
+  .voice[data-gliding] {
+    transition: transform 0.3s var(--ease);
+  }
+  .harvest-voices[data-up] .voices {
+    pointer-events: auto;
+  }
+  .voices-lines p,
+  .voices-told {
+    opacity: 0;
+    transition: opacity 0.18s linear;
+  }
+  .voices-lines p[data-on],
+  .voices-told[data-on] {
+    opacity: 1;
+    transition: opacity 0.4s linear;
+  }
+  .harvest-voices[data-used] .voices-hint {
+    opacity: 0;
+    transition: opacity 0.4s linear;
+  }
+  /* Paper passes behind the header, which has to stay readable. */
+  .harvest-voices .harvest-pane::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: 0 0 auto;
+    height: calc(var(--bar) + 24px);
+    background: linear-gradient(rgb(7 9 13 / 0.95) 45%, rgb(7 9 13 / 0));
+    pointer-events: none;
+  }
+}
+.voices-shade {
+  position: absolute;
+  z-index: 3;
+  top: 0;
+  left: 0;
+  background: var(--night);
+  opacity: 0;
+  pointer-events: none;
+}
+.voices[data-picked] .voices-shade {
+  transition: opacity 0.25s linear;
+}
+
+/* Without motion: columns of them, every one big enough to read. */
+[data-still] {
+  .harvest-voices {
+    padding: calc(var(--bar) + 6vh) var(--edge) 12vh;
+  }
+  .voices {
+    --u: 0.62;
+    columns: 4 290px;
+    column-gap: 10px;
+  }
+  .voice {
+    width: auto;
+    margin-bottom: 10px;
+    break-inside: avoid;
+    font-size: max(16px, calc(var(--f) * var(--u)));
+  }
+  .voice-who {
+    font-size: max(0.6em, 13px);
+  }
+  .voice-more {
+    font-size: max(0.6em, 13px);
+  }
+  .voice-from {
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-size: max(0.5em, 12px);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .voice[data-kind="page"] > a {
+    padding-inline: 14px;
+  }
+  .voice[data-kind="page"] .voice-from {
+    margin-inline: -14px;
+    padding-inline: 5.8em 14px;
+  }
+  .voices-lines,
+  .voices-told {
+    position: static;
+    margin: 0 0 40px;
+  }
+  .voices-told {
+    margin: 40px 0 0;
+  }
+  .voices-hint {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  [data-still] .voices {
+    --u: 0.5;
+    columns: 2;
+  }
+  [data-still] .voice {
+    font-size: max(15px, calc(var(--f) * var(--u)));
+  }
+  [data-still] .voice:is([data-size="xl"], [data-kind="terminal"]) {
+    column-span: all;
+  }
+}
+/* Without scripts the page around it already has its margins. */
+@media (scripting: none) {
+  [data-still] .harvest-voices {
+    padding-inline: 0;
+  }
+}

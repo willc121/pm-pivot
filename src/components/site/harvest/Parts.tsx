@@ -50,8 +50,7 @@ export default function Parts() {
         <Figure column={1}>{share(network)}</Figure>
         <h2 className="say">
           Most of these websites use a company like Cloudflare, which sits between them and their visitors. Cloudflare turned
-          on quantum-safe encryption for its customers, all at once. The rest usually have to do it themselves, and most
-          haven’t.
+          on quantum-safe encryption for its customers, all at once. The rest usually have to do it themselves. Most haven’t.
         </h2>
       </div>
 

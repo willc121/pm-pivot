@@ -4,7 +4,10 @@
   --quiet: rgb(244 244 241 / 0.62);
   /* How much of the screen a phone's keyboard covers. */
   --keyboard: 0px;
-  height: calc(var(--screens) * 100lvh);
+  /* How long the quotes take, and the data after them. */
+  --flight: var(--flight-wheel);
+  --screens: var(--screens-wheel);
+  height: calc((var(--flight) + var(--screens)) * 100lvh);
 }
 .harvest-canvas {
   position: fixed;
@@ -17,11 +20,25 @@
   width: 100%;
   height: 100%;
 }
+.harvest-demo,
 .harvest-pane {
   position: sticky;
   top: 0;
   height: 100svh;
   overflow: clip;
+}
+/* The quotes come in over the demo, and hand over to the data. */
+.harvest-voices {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc((var(--flight) + 1.3) * 100lvh);
+  pointer-events: none;
+}
+.harvest-data {
+  position: absolute;
+  inset: calc(var(--flight) * 100lvh) 0 auto;
+  height: calc(var(--screens) * 100lvh);
+  pointer-events: none;
 }
 .harvest-stop {
   position: absolute;
@@ -40,7 +57,8 @@
     scroll-snap-align: start;
   }
   .harvest {
-    height: calc(var(--screens-touch) * 100lvh);
+    --flight: var(--flight-touch);
+    --screens: var(--screens-touch);
   }
   .harvest-stop {
     top: calc(var(--at-touch) * 100lvh);
@@ -50,8 +68,6 @@
 }
 
 .harvest-demo {
-  position: absolute;
-  inset: 0;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -1003,6 +1019,28 @@
   }
 }
 
+/* Without motion the quotes are a wall on the page, with the demo above them and the data below. */
+[data-still] .harvest {
+  height: auto;
+}
+[data-still] .harvest-voices {
+  position: relative;
+  height: auto;
+  background: var(--night);
+  pointer-events: auto;
+}
+[data-still] .harvest-voices .harvest-pane {
+  position: static;
+  height: auto;
+  overflow: visible;
+}
+[data-still] .harvest-voices .harvest-stop {
+  top: 0;
+}
+[data-still] .harvest-data {
+  position: relative;
+  inset: auto;
+}
 [data-still] .harvest *,
 [data-still] .harvest *::before,
 [data-still] .bar:has(~ main .harvest) {
@@ -1011,12 +1049,14 @@
 }
 /* Without scripts there's nothing to play, but the words still make sense. */
 @media (scripting: none) {
+  .bar:has(~ main .harvest) {
+    background: var(--night);
+  }
   .harvest {
-    height: auto;
     padding: calc(var(--bar) + 10vh) var(--edge) 0;
     background: var(--night);
   }
-  .harvest :is(.harvest-pane, .harvest-demo, .harvest-start, .harvest-intro, .harvest-part, .harvest-part > *) {
+  .harvest :is(.harvest-pane, .harvest-demo, .harvest-data, .harvest-start, .harvest-intro, .harvest-part, .harvest-part > *) {
     position: static;
     height: auto;
     padding: 0;

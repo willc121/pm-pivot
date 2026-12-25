@@ -1,8 +1,10 @@
+import { flight, moments } from "./flight";
+
 /** The years on the slider. */
 export const [FIRST, LAST] = [2026, 2045];
 
 /**
- * The story, in screens of scrolling. Each picture stands finished between `from` and `to`. In between, one turns into the
+ * The data's story, in screens of scrolling. Each picture stands finished between `from` and `to`. In between, one turns into the
  * next.
  */
 const holds = [
@@ -37,8 +39,8 @@ export const machines = [
   { qubits: 1e5, year: 2026, arrives: 6.3, leaves: 6.8 },
 ];
 
-/** Gives every picture at least `least` screens of scrolling. */
-function pace(least: number) {
+/** Gives every picture at least `least` screens of scrolling. `end` is where the page goes on to something else. */
+function pace(holds: { from: number; to: number }[], end: number, least: number) {
   const spare = holds.map(({ from, to }) => Math.max(0, least - (to - from)));
   let late = 0;
   const stops = holds.map(({ from }, i) => {
@@ -47,7 +49,8 @@ function pace(least: number) {
     return at;
   });
   return {
-    screens: END + 1 + late,
+    /** How much scrolling it takes. */
+    length: end + late,
     /** Where to scroll to see each picture finished. */
     stops,
     /** Where the story is at a scroll position. */
@@ -66,9 +69,11 @@ function pace(least: number) {
 }
 
 /** On touch screens one hard swipe covers several screens, so every picture gets more room. harvest.css also stops the swipe. */
-export const paces = { wheel: pace(0), touch: pace(0.9) };
+export const paces = { wheel: pace(holds, END, 0), touch: pace(holds, END, 0.9) };
+/** The quotes, which come before the data. */
+export const flights = { wheel: pace(moments, flight.end, 0), touch: pace(moments, flight.end, 0.72) };
 
-const pictures = [0, ...holds.map(({ from, to }) => (from + to) / 2)];
+const pictures = holds.map(({ from, to }) => (from + to) / 2);
 /** Without motion, the page goes from one finished picture straight to the next. */
 export const nearestPicture = (at: number) =>
   pictures.reduce((best, picture) => (Math.abs(picture - at) < Math.abs(best - at) ? picture : best));

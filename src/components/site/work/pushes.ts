@@ -40,8 +40,11 @@ export function createPushes() {
   let peak = 0;
   /** The slowest it has been since its peak. */
   let low = 0;
-  /** How many events in a row came quickly. */
+  /** How many events in a row came quickly, and how many of those were faster than what's left of a flick can be. */
   let often = 0;
+  let rising = 0;
+  /** The clicks of a mouse wheel never come that quickly. */
+  let trackpad = false;
   let past: { at: number; speed: number }[] = [];
   let used = false;
   /** Until then, fingers that never stop are still the same push. */
@@ -53,9 +56,13 @@ export function createPushes() {
       const distance = Math.abs(delta);
       const since = at - last;
       const turned = Math.sign(delta) !== way;
-      const quiet = since > QUIET;
+      // The page can freeze in the middle of a push. Then one event has everything it missed, so it carries on at about the
+      // same speed. After real silence, the first event only has a little.
+      const missed = trackpad && speed > SLOWEST && distance / since > speed * 0.25;
+      const quiet = since > QUIET && !missed;
       if (quiet || turned) {
         speed = peak = often = 0;
+        trackpad = false;
         past = [];
         // Slow clicks of a mouse wheel add up.
         if (used || turned || since > 1000) moved = 0;
@@ -66,10 +73,11 @@ export function createPushes() {
       // A busy page gets several events' worth of movement in one, so what counts is how far it went in how long.
       const took = quiet || turned ? 16 : Math.max(1, since);
       const pace = distance / took;
-      // Fingers coming down on a trackpad stop what was left of the last flick at once.
-      if (took > OFTEN && pace < speed * 0.25) speed = pace;
+      // Fingers coming down on a trackpad stop what was left of the last flick at once, and then they've barely moved.
+      if (took > OFTEN && distance < speed * 4) speed = pace;
       speed += (pace - speed) * (1 - Math.exp(-took / SMOOTH));
       often = took <= OFTEN ? often + 1 : 0;
+      trackpad ||= often > 1;
       moved += distance;
       last = at;
 
@@ -78,8 +86,9 @@ export function createPushes() {
       past.push({ at, speed });
       while (past.length > 1 && past[1].at <= at - LOOK_BACK) past.shift();
       if (used) {
-        // Leftover movement never speeds up, so this is another flick.
-        const again = often > 2 && speed > low * 1.6 + 0.25;
+        // Leftover movement never speeds up, so this is another flick. One event can be off, but not two in a row.
+        rising = often > 2 && speed > low * 1.6 + 0.25 ? rising + 1 : 0;
+        const again = rising > 1;
         const held = at - past[0].at >= LOOK_BACK && speed > SLOWEST && speed > past[0].speed * KEEPS;
         if (again || (held && at > busy)) {
           used = false;
@@ -93,6 +102,7 @@ export function createPushes() {
     use(at: number, lasts: number) {
       used = true;
       busy = at + lasts;
+      rising = 0;
       peak = low = speed;
     },
   };

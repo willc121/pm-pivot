@@ -9,12 +9,16 @@ const all = {
   other: add(groups.map(({ other }) => other)),
 };
 
-/** How the websites were checked, what that can and can't show, and where everything else came from. */
+/** How the quotes and the websites were checked, what that can and can't show, and where everything else came from. */
 export default function Notes() {
   return (
     <section className="harvest-notes" data-scene="night" aria-labelledby="harvest-notes">
       <h2 id="harvest-notes" className="statement">How this was checked</h2>
       <div className="harvest-prose">
+        <p>
+          Every quote was checked against its original on December 25, 2026. Trimmed ones show “…”. The people quoted have no
+          connection to this site.
+        </p>
         <p>
           Each website was checked on December 24, 2026, by connecting to it the way a browser does. It counts as ready if it
           agreed to use quantum-safe encryption.

@@ -23,19 +23,17 @@ export default function Real() {
           28 to 49% within 10 years, and 51 to 70% within 15.
         </p>
         <p>
-          The saving may not be pretend. In 2023,{" "}
-          <Source href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">
-            US agencies warned
+          The saving isn’t pretend. In December 2026, the{" "}
+          <Source href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/">
+            NSA said
           </Source>{" "}
-          that it could already be happening.
+          adversaries are already collecting encrypted information, to read once they can.
         </p>
         <p>
-          Quantum computers may not be the only threat. In December 2026,{" "}
-          <Source href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">
-            US agencies said
-          </Source>{" "}
-          AI companies had made discoveries that affect some of the encryption in use now. They didn’t say which kind, and
-          said it isn’t an immediate, widespread threat.
+          Quantum computers may not be the only threat. That same month,{" "}
+          <Source href="https://openai.com/index/joint-statement-recent-advances-cryptography/">OpenAI and Anthropic said</Source>{" "}
+          they had each found weaknesses in some of the encryption that protects the internet, while testing new AI models.
+          They say the weaknesses don’t affect the new quantum-safe standards, and aren’t an immediate threat to the public.
         </p>
         <p>
           The other messages are made up. A real quantum computer would have to break each one separately, not all at once.

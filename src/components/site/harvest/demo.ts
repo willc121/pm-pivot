@@ -1,12 +1,13 @@
 import { clamp, isStill, onFrame, TOUCH } from "../frame";
 import { COPY, END, LAND, lines, pose, READY, standOn, type Camera } from "./camera";
+import { createCollage } from "./collage";
 import { createReceiver, sealOlder, sealSafe } from "./crypto";
+import { flight } from "./flight";
 import { ADVANCE, ASPECT, LIFT, scrambled, symbol } from "./letters";
 import { ease, luck, mix, ramp } from "./math";
 import { attempt, createPlay, saveEveryoneElse, type Play } from "./play";
-import { scatter } from "./scatter";
 import { createStory, dots } from "./story";
-import { FIRST, LAST, nearestPicture, paces } from "./timeline";
+import { FIRST, flights, LAST, nearestPicture, paces } from "./timeline";
 import { createTyping } from "./typing";
 import { BONE, NIGHT, SIGNAL, type Point, type View } from "./view";
 import { createWall, type Wall } from "./wall";
@@ -16,12 +17,14 @@ const PRIVATE = "Nothing you type leaves this page.";
 const OPENS = 2.6;
 
 /**
- * Runs the whole page: the message, the wall it gets saved in, the years, and the data that the wall comes apart into.
+ * Runs the whole page: the message, the wall it gets saved in, the years, the real quotes that come after, and the data.
  * Nothing the visitor types is stored or sent anywhere. Returns a way to stop.
  */
 export function startDemo(root: HTMLElement) {
   const find = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
-  const [pane, layer, demo, ground] = [".harvest-pane", ".harvest-canvas", ".harvest-demo", ".harvest-ground"].map((name) => find(name));
+  const [layer, demo, ground, voices, data] = [".harvest-canvas", ".harvest-demo", ".harvest-ground", ".harvest-voices", ".harvest-data"].map(
+    (name) => find(name),
+  );
   const message = find<HTMLTextAreaElement>(".harvest-start textarea");
   const [ask, intro, hint] = [".harvest-ask", ".harvest-intro", "#harvest-private"].map((name) => find(name));
   const [line, yours, status] = [".harvest-line", ".harvest-yours", ".harvest-status"].map((name) => find(name));
@@ -46,6 +49,8 @@ export function startDemo(root: HTMLElement) {
   layer.append(surface, sheet);
   const words = sheet.getContext("2d")!;
   const typing = createTyping(message, mono, still);
+  /** Without motion the quotes are simply a wall on the page. */
+  const collage = still ? null : createCollage(voices, signal);
   const story = createStory(root);
   let wall: Wall | null = null;
   let play: Play | null = null;
@@ -54,7 +59,9 @@ export function startDemo(root: HTMLElement) {
   /** The size of screen that was done for. */
   let savedFor = "";
   let view: View;
-  let pace = paces.wheel;
+  let pace = { quotes: flights.wheel, data: paces.wheel };
+  /** Where the data starts, in screens. */
+  let dataAt = 0;
   let timer = 0;
 
   const state = {
@@ -81,7 +88,7 @@ export function startDemo(root: HTMLElement) {
 
   /** Where everything sits, in CSS pixels. */
   function measure() {
-    const [w, h, H] = [pane.clientWidth, pane.clientHeight, layer.clientHeight];
+    const [w, h, H] = [demo.clientWidth, demo.clientHeight, layer.clientHeight];
     const dpr = Math.min(devicePixelRatio || 1, w < 700 ? 3 : 2, sharpest);
     const snap = (length: number) => Math.round(length * dpr) / dpr;
     const short = h < 500;
@@ -115,12 +122,15 @@ export function startDemo(root: HTMLElement) {
     for (const canvas of [surface, sheet]) {
       if (canvas.width !== across || canvas.height !== down) [canvas.width, canvas.height] = [across, down];
     }
-    pace = touch.matches ? paces.touch : paces.wheel;
+    const kind = touch.matches ? "touch" : "wheel";
+    pace = { quotes: flights[kind], data: paces[kind] };
+    dataAt = data.offsetTop / H;
     wall?.sharpen(Math.round(cell * dpr), Math.round(row * dpr));
     typing.measure(type);
     if (play) settle(play);
     story.from = null;
     story.measure(view);
+    collage?.measure({ w, h, bar });
     redraw();
   }
 
@@ -187,6 +197,8 @@ export function startDemo(root: HTMLElement) {
     setYear(FIRST);
     settle(play);
     demo.dataset.at = "shot";
+    // Now they've seen some made-up messages.
+    voices.querySelectorAll<HTMLElement>("[data-line]").forEach((line) => (line.hidden = !("played" in line.dataset)));
     message.blur();
     say(lines.slice(0, 3).map(({ words }) => words).join(" "));
     redraw();
@@ -367,8 +379,7 @@ export function startDemo(root: HTMLElement) {
   /** Whether the wall has already been wiped. */
   let wiped = false;
 
-  /** `gone` is how far the wall has come apart. */
-  function drawDemo(gone: number) {
+  function drawDemo() {
     if (!play) {
       typing.draw(words, view, state.now);
       wall?.clear();
@@ -418,11 +429,12 @@ export function startDemo(root: HTMLElement) {
     yours.style.transform = `translate(${e / dpr}px, ${f / dpr - 13}px) translate(-50%, -100%)`;
   }
 
+  /** How far the demo's letters have gone. */
+  let gone = 0;
   function draw() {
     words.setTransform(1, 0, 0, 1, 0, 0);
     words.clearRect(0, 0, sheet.width, sheet.height);
-    const gone = story.gone();
-    if (gone < 1) drawDemo(gone);
+    if (gone < 1) drawDemo();
     else if (!wiped) wall?.clear();
     wiped = gone === 1;
     if (gone > 0 && gone < 1) {
@@ -493,19 +505,25 @@ export function startDemo(root: HTMLElement) {
     const goal = scroll / view.H;
     progress = still || Math.abs(goal - progress) > 1.6 ? goal : goal + (progress - goal) * Math.exp(-dt / 0.075);
     if (Math.abs(goal - progress) < 2e-4) progress = goal;
-    const at = still ? nearestPicture(pace.storyAt(progress)) : pace.storyAt(progress);
+    const into = progress - dataAt;
+    // The data shows from under the quotes, so it has to be there already.
+    const at = !still ? pace.data.storyAt(into) : into < -1.1 ? 0 : nearestPicture(pace.data.storyAt(into));
+    const t = still ? 0 : pace.quotes.storyAt(progress);
+    gone = still ? Number(at > 0) : ramp(t, flight.gone.from, flight.gone.to);
+    collage?.draw(t);
     if (at <= 0.02) story.from = null;
-    else story.from ??= scatter(dots.length, view, sheet, state.at === "waiting" ? play : null);
+    else story.from ??= collage?.scatter(dots.length) ?? null;
     story.update(at, still);
-    demo.style.opacity = at > 0 ? clamp(1 - (at - 0.04) / 0.3).toFixed(3) : "";
-    demo.toggleAttribute("data-full", view.full && at < 0.1);
-    if (at > 0.36 !== away) {
+    const past = still ? progress > 0.98 : t > 0.22;
+    demo.style.opacity = past ? "0" : t > 0 ? clamp(1 - (t - 0.03) / 0.17).toFixed(3) : "";
+    demo.toggleAttribute("data-full", view.full && t < 0.08);
+    if (past !== away) {
       away = !away;
       // Out of sight is also out of reach, so the arrow keys go back to scrolling.
       demo.style.visibility = away ? "hidden" : "";
     }
     // Nothing to draw once the notes cover it.
-    const covered = progress > pace.screens - 1.02;
+    const covered = into > pace.data.length - 0.02;
     layer.style.visibility = covered ? "hidden" : "";
     return covered;
   }
@@ -667,6 +685,12 @@ export function startDemo(root: HTMLElement) {
     const { public: to } = createReceiver();
     for (const seal of [sealOlder, sealSafe]) seal(new Uint8Array(64), to);
     listen();
+    collage?.listen(() => {
+      // The keyboard goes through the quotes on the finished wall.
+      const [low, high] = [flight.back.to, flight.told.to];
+      const t = pace.quotes.storyAt(progress);
+      if (t < low || t >= high) window.scrollTo({ top: pace.quotes.stops[1] * view.H, behavior: "instant" });
+    });
     // They may have started before this was ready.
     if (message.value) takeInput();
     const top = window.scrollY < view.h * 0.2;
@@ -675,6 +699,8 @@ export function startDemo(root: HTMLElement) {
     stop = onFrame(({ now, dt, scroll }) => {
       state.now = now / 1000;
       const passed = Math.min(dt, 0.05);
+      // A little at a time, while there's nothing else to do.
+      if (state.at !== "shot") collage?.build(2);
       if (follow(scroll, passed)) return;
       if (!away) {
         keepUp(passed);
@@ -690,6 +716,7 @@ export function startDemo(root: HTMLElement) {
   return () => {
     listening.abort();
     stop();
+    collage?.stop();
     window.clearTimeout(timer);
     wall?.release();
     surface.remove();

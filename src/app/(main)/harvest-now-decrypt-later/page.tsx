@@ -3,10 +3,12 @@ import Harvest from "@/components/site/harvest/Harvest";
 import Notes from "@/components/site/harvest/Notes";
 import Parts from "@/components/site/harvest/Parts";
 import Real from "@/components/site/harvest/Real";
+import Voices from "@/components/site/harvest/Voices";
 import Next from "@/components/site/Next";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import { harvest, projects } from "@/content/projects";
 import "./harvest.css";
+import "./voices.css";
 
 const title = "Harvest Now, Decrypt Later | Will Chung";
 const description = harvest.why;
@@ -36,7 +38,7 @@ export default function HarvestPage() {
   return (
     <main data-page="harvest">
       <SmoothScroll />
-      <Harvest parts={<Parts />} real={<Real />} count={projects.length}>
+      <Harvest voices={<Voices />} parts={<Parts />} real={<Real />} count={projects.length}>
         <h1>{harvest.name}</h1>
         <p className="say">{harvest.why}</p>
       </Harvest>
