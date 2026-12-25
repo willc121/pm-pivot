@@ -4,7 +4,13 @@
  *
  * Caleb Riston took this one and released it as CC0, so it's free to use without a credit:
  * https://commons.wikimedia.org/wiki/File:Rainier20200906.jpg
- * Only its light and color are changed here.
+ * Only its light and color are changed. On the homepage two Black Hawks fly across it, and the camera grain that compression
+ * wiped out is laid back over it.
+ *
+ * Those come from a CC0 model by mgg8, which needs no credit either:
+ * https://sketchfab.com/3d-models/sikorsky-uh-60a-black-hawk-82-23755-31fcf39a55124c239c8cc3bf55581317
+ * That one is an older UH-60A, so it's reshaped here into an HH-60M: upturned exhausts, a longer nose with a camera ball,
+ * the rescue hoist and wider rotor blades. Its crosses are redrawn too.
  */
 export const photo = {
   subject: "Mount Rainier",
@@ -13,12 +19,25 @@ export const photo = {
   lights: ["opening", "dusk", "night"],
   file: (light: "opening" | "dusk" | "night", crop: "wide" | "tall", width: number) =>
     `/rainier/${light}-${crop}-${width}.avif`,
+  /** The two Black Hawks. The pictures are for the version without animation, and line up with each crop. */
+  pair: {
+    alt: "Two MEDEVAC Black Hawks fly past the mountain.",
+    model: "/rainier/black-hawk.bin",
+    wide: "/rainier/pair-wide.avif",
+    tall: "/rainier/pair-tall.avif",
+  },
+  /** The camera behind the whole photo, in its pixels and degrees. It comes from lining the ridges up with a real elevation map. */
+  camera: { focal: 11082.7, center: [2805.5, 1870.5], pitch: 5.361 },
+  /** How much each light was turned down. The Black Hawks go through the same steps. */
+  grade: { opening: [0.8, 0.765, 0.8], dusk: [0.215, 0.235, 0.335], night: [0.036, 0.05, 0.088] },
   /**
    * Widths each crop comes in, its width over its height, and its peak in percent from the top left.
    * `preview` is a tiny copy of the opening that shows until the real one arrives.
    */
   wide: {
     widths: [1600, 2880, 3840],
+    /** Where it was cut from the whole photo: left, top, width, height. */
+    box: [0, 170, 4520, 2825],
     ratio: 1.6,
     peak: [60, 46],
     preview:
@@ -27,6 +46,7 @@ export const photo = {
   /** For screens at least as tall as 4:5. */
   tall: {
     widths: [780, 1170],
+    box: [1816, 0, 1729, 3741],
     ratio: 0.462,
     peak: [52, 39],
     preview:

@@ -5,6 +5,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { photo } from "@/content/photo";
 import { clamp, isStill, onFrame, opened, PINNED } from "../frame";
 import { isPaused } from "../motion";
+import type { Pair } from "./flight";
 import {
   blend,
   closing,
@@ -71,6 +72,7 @@ export default function Stage() {
   const page = pages[usePathname()];
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sky = useRef<HTMLCanvasElement>(null);
   const map = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -79,6 +81,9 @@ export default function Stage() {
     const small = window.matchMedia("(max-width: 640px)").matches;
     const wideScreen = window.matchMedia(PINNED);
     let engine: ReturnType<typeof createTerrain> = null;
+    let pair: Pair | null = null;
+    let calling: Promise<void> | undefined;
+    const leaving = new AbortController();
 
     const find = (selector: string) => map.current!.querySelector<HTMLElement>(selector)!;
     const nodes = names.map((name) => find(`[data-node=${name}]`));
@@ -140,7 +145,7 @@ export default function Stage() {
     let main: HTMLElement | null = null;
     /** Empty on pages that don't use the stage. */
     let current: Page | undefined;
-    let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night", HTMLElement | null>;
+    let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night" | "grain", HTMLElement | null>;
     let take: ReturnType<typeof home> | ReturnType<typeof mission> | null = null;
     let shape = "";
     let progress = -1;
@@ -155,8 +160,15 @@ export default function Stage() {
     let density = Math.min(window.devicePixelRatio || 1, 2);
     let slow = 0;
 
+    /** Brings in the two Black Hawks. The page is complete without them, so nothing waits for them. */
+    const callPair = () =>
+      (calling ??= import("./flight")
+        .then(({ loadPair }) => loadPair(sky.current!, leaving.signal))
+        .then((ready) => void (pair = ready))
+        .catch((error) => void (leaving.signal.aborted || console.error(error))));
+
     async function prepare(next: Page, map: NonNullable<typeof engine>) {
-      // The opening comes first, then the rest of its evening, then the map. Someone who arrives further down gets all of it at once.
+      // The opening comes first, then the Black Hawks and the rest of its evening, then the map. Someone who arrives further down gets all of it at once.
       const [opening, ...later] = root.current!.querySelectorAll<HTMLImageElement>("[data-light]");
       const top = window.scrollY < window.innerHeight * 0.3;
       const painted = (image: HTMLImageElement) =>
@@ -164,12 +176,16 @@ export default function Stage() {
           () => image.setAttribute("data-here", ""),
           () => {},
         );
-      if (top && opening) await painted(opening);
+      if (top && opening) {
+        await painted(opening);
+        callPair();
+      }
       for (const image of later) image.hidden = false;
       const evening = Promise.all(later.map(painted));
       if (top) await evening;
       try {
         for (const group of [1, 2]) await map.load(next, group);
+        if (opening) callPair();
       } catch (error) {
         if ((error as Error)?.name === "AbortError") return;
         console.error(error);
@@ -192,6 +208,8 @@ export default function Stage() {
     function enter(now: number) {
       main = document.querySelector<HTMLElement>("main[data-page]");
       if (!main) return;
+      sky.current!.hidden = true;
+      pair?.startOver();
       current = Object.values(pages).find((name) => name === main!.dataset.page);
       if (!current) {
         // If the map was in view, it fades out behind the next page.
@@ -217,6 +235,7 @@ export default function Stage() {
         photo: root.current!.querySelector("[data-photo]"),
         dusk: root.current!.querySelector("[data-light=dusk]"),
         night: root.current!.querySelector("[data-light=night]"),
+        grain: root.current!.querySelector("[data-grain]"),
       };
       carry = last && !hiddenAt ? { from: last, at: now } : null;
       shape = "";
@@ -250,6 +269,7 @@ export default function Stage() {
         started = opened.at;
         progress = -1;
         shared.covered = false;
+        pair?.startOver();
       }
       const before = progress;
       // A short glide hides wheel steps and page jumps. Long jumps cut straight there.
@@ -283,7 +303,11 @@ export default function Stage() {
 
       const drifting = current === "home" && progress < headlineOut[1] && !isPaused();
       if (drifting) drift += dt;
-      if (progress !== before || drifting || carry || engine.busy || ready < 1) awake = 3;
+      // The pair stays with the photo until the map covers it. It isn't there at the end of the page.
+      const open = current === "home" && end >= 1 && scene.mix * ready < 1;
+      if (!open) sky.current!.hidden = true;
+      const flying = open && !isPaused() && pair?.fly(dt);
+      if (progress !== before || drifting || flying || carry || engine.busy || ready < 1) awake = 3;
       if (awake-- <= 0) return;
 
       // On a direct visit, start exactly on top of the loading picture. Settle once it has faded out.
@@ -298,10 +322,13 @@ export default function Stage() {
       if (scene.photo) {
         // Moves in over half a minute, then back out just as slowly. If the map is late, it stays night.
         const closer = end < 1 ? 0 : 0.035 * (1 - Math.cos((drift * Math.PI) / 34));
-        light({ ...scene.photo, hour: Math.min(scene.photo.hour, 2 + ready) }, closer);
+        const hour = Math.min(scene.photo.hour, 2 + ready);
+        light({ ...scene.photo, hour }, closer);
+        if (open && parts.photo) pair?.draw(parts.photo, width, height, scene.photo.push + closer, hour);
       }
       const visible = scene.mix * ready;
       canvas.current!.style.opacity = visible.toFixed(3);
+      if (parts.grain) parts.grain.hidden = visible >= 1 || end < 1;
       root.current!.toggleAttribute("data-map", visible > 0.1);
       document.documentElement.toggleAttribute("data-paper", visible > 0 && (scene.chart?.look.paper ?? 0) > 0.15);
       if (!scene.chart || !visible) return void (map.current!.style.visibility = "hidden");
@@ -322,6 +349,8 @@ export default function Stage() {
 
     return () => {
       stop();
+      leaving.abort();
+      pair?.dispose();
       engine?.dispose();
       document.documentElement.removeAttribute("data-paper");
     };
@@ -346,8 +375,14 @@ export default function Stage() {
           {photo.lights.map((at) => (
             <Light key={at} at={at} />
           ))}
+          <picture>
+            <source media="(max-aspect-ratio: 4/5)" srcSet={photo.pair.tall} />
+            <img className="pair-still" src={photo.pair.wide} alt={photo.pair.alt} loading="lazy" />
+          </picture>
         </div>
       )}
+      <canvas ref={sky} className="pair" role="img" aria-label={photo.pair.alt} hidden />
+      {page === "home" && <i data-grain className="grain" />}
       <canvas ref={canvas} aria-hidden="true" />
       <div ref={map} className="map" aria-hidden="true">
         <svg>

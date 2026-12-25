@@ -201,6 +201,49 @@ body:has(.stage-photo):not(:has(.stage[data-map])) .bar[data-on="terrain"] {
     height: max(100%, 846px);
   }
 }
+/* The Black Hawks cross on a canvas of their own that moves with them. */
+.stage .pair {
+  inset: 0 auto auto 0;
+  width: auto;
+  height: auto;
+  will-change: transform;
+}
+/* Compression wiped the camera's grain off the photo and left faint bands in the sky. This puts it back over the photo
+   and the Black Hawks alike, one dot per screen pixel. It waits for the photo. */
+.grain {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: soft-light;
+  background-size: 192px;
+  image-rendering: pixelated;
+}
+.grain[hidden] {
+  display: none;
+}
+:is([data-still] .grain, .stage-photo:has([data-here]) ~ .grain) {
+  background-image: url(/rainier/grain.png);
+}
+@media (min-resolution: 1.5dppx) {
+  .grain {
+    background-size: 128px;
+  }
+}
+@media (min-resolution: 2dppx) {
+  .grain {
+    background-size: 96px;
+  }
+}
+@media (min-resolution: 3dppx) {
+  .grain {
+    background-size: 64px;
+  }
+}
+.pair-still {
+  display: none;
+}
+[data-still] .pair-still {
+  display: block;
+}
 /* On a slow connection the mission can start before the live view does. */
 body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still {
   opacity: 0.25;
