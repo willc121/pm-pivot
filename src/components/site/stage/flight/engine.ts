@@ -1,7 +1,7 @@
 // Draws the two Black Hawks on a small clear canvas that travels with them.
 import { photo } from "@/content/photo";
 import { blades, STRIDE, type Model } from "./model";
-import { onScreen, REACH, type Craft, type Fit, type Vector } from "./path";
+import { onScreen, REACH, type Craft, type Crossing, type Fit, type Vector } from "./path";
 import { bladeFragment, bladeVertex, bodyFragment, bodyVertex, cover, finish } from "./shader";
 
 const RAD = Math.PI / 180;
@@ -125,9 +125,13 @@ export function createFlight(canvas: HTMLCanvasElement, model: Model) {
   const [bodies, blurs] = [0, 1].map(() => gl.createTexture());
   const buffers = [0, 1, 2].map(() => gl.createRenderbuffer());
   let pixels = 1;
-  /** Sets the canvas up for one window. Sizes are in CSS pixels, each drawn with `density` of its own. */
-  function resize(width: number, height: number, density: number) {
-    pixels = density;
+  let small = false;
+  /** Sets the canvas up for one window. Sizes are in CSS pixels, each drawn with `pixels` of its own. */
+  function resize({ width, height, meter, ...room }: Crossing["room"]) {
+    pixels = room.pixels;
+    // Where the marking is only a few pixels wide, it gets thicker arms and sits on whole pixels, or the cross would blur.
+    // It's settled here, so the cross never changes on the way across.
+    small = MARKING.size * meter * pixels < 6.5;
     canvas.width = Math.ceil(width * pixels);
     canvas.height = Math.ceil(height * pixels);
     canvas.style.width = `${canvas.width / pixels}px`;
@@ -197,8 +201,6 @@ export function createFlight(canvas: HTMLCanvasElement, model: Model) {
       gl.uniform3fv(body.at("uLow"), model.low);
       gl.uniform3fv(body.at("uSize"), model.size);
       gl.uniform1f(body.at("uSun"), sun);
-      // Where the marking is only a few pixels wide, it gets thicker arms and sits on whole pixels, or the cross would blur.
-      const small = MARKING.size * spots[0].meter * pixels < 5.5;
       gl.uniform2fv(body.at("uArms"), small ? [0.45, 0.17] : [0.4, 0.135]);
       for (const at of poses) {
         const [x, y, , w] = times(times(eye, at), MARKING.at);

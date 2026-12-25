@@ -32,15 +32,15 @@ export async function loadPair(canvas: HTMLCanvasElement, signal: AbortSignal) {
       if (clock > path.seconds + BREAK) clock = 0;
       return clock > 0 && clock < path.seconds;
     },
-    /** Draws them over `picture`, which has grown by `push`. */
-    draw(picture: HTMLElement, width: number, height: number, push: number, hour: number) {
+    /** Draws them over `picture`, which has grown by `push`, and above the words in `foot`. */
+    draw(picture: HTMLElement, foot: HTMLElement | null, width: number, height: number, push: number, hour: number) {
       const now = [width, height, window.devicePixelRatio].join();
       if (now !== shape || !path) {
         shape = now;
         crop = window.matchMedia("(max-aspect-ratio: 4/5)").matches ? "tall" : "wide";
         box = [picture.offsetWidth, picture.offsetHeight];
-        path = crossing(crop, ...box, height);
-        flight.resize(path.room.width, path.room.height, path.room.pixels);
+        path = crossing(crop, ...box, height, foot?.offsetTop ?? height);
+        flight.resize(path.room);
       }
       const shown = !flight.lost && clock > 0 && clock < path.seconds;
       canvas.hidden = false;

@@ -45,9 +45,9 @@ const CRAB = 14;
 const BANK = -4;
 const track = { x: Math.sin(HEADING * RAD), z: -Math.cos(HEADING * RAD) };
 /** The middle of the crossing. */
-const MIDDLE: Vector = [-26, 32.4, -600];
-/** The most the photo grows while they are in view, from the scroll and its own slow drift. */
-const GROWTH = 1.17;
+const MIDDLE: Vector = [-20.8, 25.9, -480];
+/** The most the photo grows on its own, and the most it grows while they are in view, scrolling included. */
+const [DRIFT, GROWTH] = [0.07, 1.17];
 /** The second one is behind the first, on the far side and slightly higher. A little over three rotors away. */
 const TRAIL = { back: 35, aside: 38, up: 4.5 };
 /** How far each one reaches from its center of gravity, rotors included. */
@@ -69,14 +69,21 @@ function edge(u: number) {
 /**
  * Works out the crossing for one window. It always starts and ends just off screen.
  * `width` and `height` are the photo's own box. On short phones that runs past the bottom of the `screen`.
+ * `floor` is where the small text at the bottom starts, with the space it keeps around itself.
  */
-export function crossing(crop: "wide" | "tall", width: number, height: number, screen: number) {
+export function crossing(crop: "wide" | "tall", width: number, height: number, screen: number, floor: number) {
   const still = fit(crop, width, height, 0);
   const from = edge(-still.x / still.scale) - REACH.nose - 4;
   const to = edge((width - still.x) / still.scale) + REACH.tail + 4;
-  // Some screens cut off the photo's lower half. There they fly higher, so they stay clear of the small text.
-  const low = onScreen(MIDDLE, still);
-  const lift = Math.max(0, low.y - screen * 0.8) / low.meter;
+  // Some screens cut off the photo's lower half. There they fly higher, so they stay clear of the small text even once the
+  // photo has grown. Each of these is how many meters too low they'd be.
+  const middle = onScreen(MIDDLE, still);
+  const ends = [from, to].map((along) => onScreen(place(along), fit(crop, width, height, DRIFT)));
+  const lift = Math.max(
+    0,
+    (middle.y - screen * 0.8) / middle.meter,
+    ...ends.map(({ y, meter }) => (y - floor) / meter + REACH.down),
+  );
   // The photo's plane flies the same way, so they pass more slowly than their real 120 knots.
   const seconds = crop === "tall" ? 14 : 14.5;
   const speed = (to + TRAIL.back + TRAIL.aside * 0.25 - from) / seconds;
@@ -84,7 +91,7 @@ export function crossing(crop: "wide" | "tall", width: number, height: number, s
   const { meter } = onScreen(place(from), still);
   const { widths, box } = photo[crop];
   const pixels = Math.min(window.devicePixelRatio || 1, 3, widths[widths.length - 1] / box[2] / still.scale);
-  const room = { width: 68 * meter * GROWTH, height: 19 * meter * GROWTH, pixels };
+  const room = { width: 68 * meter * GROWTH, height: 19 * meter * GROWTH, pixels, meter: middle.meter };
   return { from, speed, lift, seconds, room };
 }
 export type Crossing = ReturnType<typeof crossing>;

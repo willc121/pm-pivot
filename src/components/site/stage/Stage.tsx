@@ -145,7 +145,7 @@ export default function Stage() {
     let main: HTMLElement | null = null;
     /** Empty on pages that don't use the stage. */
     let current: Page | undefined;
-    let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night" | "grain", HTMLElement | null>;
+    let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night" | "grain" | "foot", HTMLElement | null>;
     let take: ReturnType<typeof home> | ReturnType<typeof mission> | null = null;
     let shape = "";
     let progress = -1;
@@ -236,6 +236,7 @@ export default function Stage() {
         dusk: root.current!.querySelector("[data-light=dusk]"),
         night: root.current!.querySelector("[data-light=night]"),
         grain: root.current!.querySelector("[data-grain]"),
+        foot: main.querySelector("[data-foot]"),
       };
       carry = last && !hiddenAt ? { from: last, at: now } : null;
       shape = "";
@@ -324,7 +325,7 @@ export default function Stage() {
         const closer = end < 1 ? 0 : 0.035 * (1 - Math.cos((drift * Math.PI) / 34));
         const hour = Math.min(scene.photo.hour, 2 + ready);
         light({ ...scene.photo, hour }, closer);
-        if (open && parts.photo) pair?.draw(parts.photo, width, height, scene.photo.push + closer, hour);
+        if (open && parts.photo) pair?.draw(parts.photo, parts.foot, width, height, scene.photo.push + closer, hour);
       }
       const visible = scene.mix * ready;
       canvas.current!.style.opacity = visible.toFixed(3);

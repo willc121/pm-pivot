@@ -24,7 +24,7 @@ export default function Home() {
             </span>
           </h1>
           <p>Will Chung, Microsoft</p>
-          <div className="opening-foot">
+          <div className="opening-foot" data-foot>
             <MotionToggle />
             <p className="caption">{photo.subject}</p>
           </div>
