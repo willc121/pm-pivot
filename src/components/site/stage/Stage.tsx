@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { photo } from "@/content/photo";
-import { clamp, isStill, onFrame, opened, PINNED } from "../frame";
+import { clamp, isStill, onFrame, opened, PINNED, TOUCH } from "../frame";
 import { isPaused } from "../motion";
 import type { Pair } from "./flight";
 import {
@@ -13,6 +13,7 @@ import {
   home,
   isPortrait,
   mission,
+  missionAt,
   pictured,
   textHeight,
   viewport,
@@ -80,6 +81,7 @@ export default function Stage() {
     const giveUp = () => document.documentElement.setAttribute("data-still", "");
     const small = window.matchMedia("(max-width: 640px)").matches;
     const wideScreen = window.matchMedia(PINNED);
+    const touch = window.matchMedia(TOUCH);
     let engine: ReturnType<typeof createTerrain> = null;
     let pair: Pair | null = null;
     let calling: Promise<void> | undefined;
@@ -254,7 +256,8 @@ export default function Stage() {
       return { x: r.left, y: r.top - top, width: r.width, height: r.height };
     }
 
-    const stop = onFrame(({ now, dt, scroll, width, height, toolbar }) => {
+    const stop = onFrame((tick) => {
+      const { now, dt, scroll, width, height, toolbar } = tick;
       if (!main?.isConnected) enter(now);
       if (!main || !current) return;
       if (!engine || engine.lost) {
@@ -264,7 +267,7 @@ export default function Stage() {
       const view = viewport(width, height);
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
-      const goal = scroll / height;
+      const goal = current === "medevac" ? missionAt(tick, touch.matches) : scroll / height;
       if (started !== opened.at) {
         // Starting over cuts straight to the opening, whatever was on screen.
         started = opened.at;

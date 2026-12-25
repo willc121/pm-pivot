@@ -1,5 +1,7 @@
 // What is on screen at every scroll position, for both pages.
 // Positions are in screen heights from the top of the page.
+import type { Frame as Tick } from "../frame";
+import { createPlayer, createTimeline } from "../scroll/timeline";
 import { mix, sites, times } from "./mission";
 import type { Camera, Spot, Viewport } from "./terrain/camera";
 import type { Look } from "./terrain/engine";
@@ -128,15 +130,33 @@ export const closing = (rise: number): Scene => ({
 
 // Mission page
 
-/** Where each sentence of the mission takes over. */
-export const stepStarts = [0.8, 1.4, 2.05, 2.7, 3.3, 4.15, 4.75, 5.45] as const;
-export const stepAt = (s: number) => stepStarts.findLastIndex((start) => s >= start - 0.02);
+/**
+ * The mission, one sentence at a time. Each takes over at `starts`. Everything has arrived by `from`, and nothing leaves
+ * again before `to`. The page stops at `at`, just before the next thing happens, and getting there takes that many seconds.
+ */
+const stepTimes = [
+  { starts: 0.8, from: 0.95, at: 1.2, to: 1.25, takes: 1.6 },
+  { starts: 1.4, from: 1.42, at: 1.46, to: 1.48, takes: 1 },
+  { starts: 2.05, from: 2.06, at: 2.24, to: 2.27, takes: 1.8 },
+  { starts: 2.7, from: 2.75, at: 3.06, to: 3.09, takes: 1.8 },
+  { starts: 3.3, from: 3.55, at: 3.62, to: 3.7, takes: 1.6 },
+  { starts: 4.15, from: 4.16, at: 4.34, to: 4.37, takes: 1.8 },
+  { starts: 4.75, from: 4.76, at: 4.82, to: 4.86, takes: 1.2 },
+  { starts: 5.45, from: 5.55, at: 5.86, to: 5.9, takes: 2 },
+];
+export const stepAt = (s: number) => stepTimes.findLastIndex(({ starts }) => s >= starts - 0.02);
 /** The clock and sentences are on screen between these two. */
 export const missionShown = [0.68, 5.91] as const;
 /** Paper starts, the relief reads as plaster, paper is blank. */
 export const paperTurn = [5.95, 6.35, 7.1] as const;
+/** Where the page goes on from the mission. */
+const missionEnd = 7.3;
+export const missionTimeline = createTimeline([{ at: 0, from: 0, to: 0.05, takes: 0 }, ...stepTimes], missionEnd);
+const play = createPlayer(missionTimeline);
+/** Where the mission is. On a touch screen it plays at its own pace. */
+export const missionAt = (tick: Tick, touch: boolean) => (touch ? play(tick) : tick.scroll / tick.height);
 /** How tall the mission section is. It starts half a screen down the page. */
-export const missionHeight = 6.8;
+export const missionHeight = { wheel: missionTimeline.end.wheel - 0.5, touch: missionTimeline.end.touch - 0.5 };
 
 export const clockAt = curve([
   [0.8, times.request],

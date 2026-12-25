@@ -1080,6 +1080,72 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
 }
 
+/*
+ * A project's page stops at every moment of its story, and at the start of every part after it. These mark the places for
+ * the browser, which does the stopping on a touch screen. scroll/stops.ts does the same for trackpads and mice.
+ */
+.mark {
+  position: absolute;
+  top: calc(var(--at, 0) * 100lvh);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.mark[data-part="end"] {
+  top: auto;
+  bottom: 0;
+}
+/* Without motion only Harvest still has a story to scroll through. */
+[data-still] main:not([data-page="harvest"]) .mark {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) and (scripting: enabled) {
+  html:is(:not([data-still]), :has(.harvest)):not(.lenis-smooth):has(.mark:not([data-part])) {
+    scroll-snap-type: y mandatory;
+  }
+  .mark:not([data-part="end"]) {
+    top: calc(var(--at-touch, 0) * 100lvh);
+    /* They're more than a screen apart. This tall, there's always one on screen, so the page can't rest in between. */
+    height: 30lvh;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  [data-ends] > .mark {
+    scroll-snap-align: none !important;
+  }
+  /* Any shorter, and one hard swipe could pass it. */
+  main > [data-takes]:not(:last-child) {
+    min-height: 100lvh;
+  }
+  /* A part that's taller than the screen can rest anywhere in between its two ends. */
+  [data-tall] {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  [data-tall] > .mark[data-part="end"] {
+    scroll-snap-align: end;
+    scroll-snap-stop: always;
+  }
+  main:has(.mark) ~ .footer {
+    scroll-snap-align: end;
+  }
+  /* Without motion the quotes are a wall to read, so the page can rest wherever none of the marks are on screen. */
+  [data-still] body:has(.mark) {
+    scroll-snap-align: start;
+  }
+  [data-still] .mark {
+    height: 1px !important;
+  }
+  .mission,
+  .garmin {
+    --screens: var(--screens-touch) !important;
+  }
+  /* A swipe brings the paper in fast, so the last sentence leaves before it's there. */
+  .mission-pane[data-shown="false"] > * {
+    transition-duration: 0.12s;
+  }
+}
+
 /* Without motion on a wide screen, each project is a row. */
 @media (min-width: 861px) {
   [data-still] {

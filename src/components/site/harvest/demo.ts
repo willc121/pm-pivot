@@ -1,4 +1,5 @@
 import { clamp, isStill, onFrame, TOUCH } from "../frame";
+import { createPlayer } from "../scroll/timeline";
 import { COPY, END, LAND, lines, pose, READY, standOn, type Camera } from "./camera";
 import { createCollage } from "./collage";
 import { createReceiver, sealOlder, sealSafe } from "./crypto";
@@ -7,7 +8,7 @@ import { ADVANCE, ASPECT, LIFT, scrambled, symbol } from "./letters";
 import { ease, luck, mix, ramp } from "./math";
 import { attempt, createPlay, saveEveryoneElse, type Play } from "./play";
 import { createStory, dots } from "./story";
-import { FIRST, flights, LAST, nearestPicture, paces } from "./timeline";
+import { FIRST, LAST, nearestPicture, timeline } from "./timeline";
 import { createTyping } from "./typing";
 import { BONE, NIGHT, SIGNAL, type Point, type View } from "./view";
 import { createWall, type Wall } from "./wall";
@@ -59,9 +60,10 @@ export function startDemo(root: HTMLElement) {
   /** The size of screen that was done for. */
   let savedFor = "";
   let view: View;
-  let pace = { quotes: flights.wheel, data: paces.wheel };
   /** Where the data starts, in screens. */
   let dataAt = 0;
+  /** Where the page is in the timeline. On a touch screen it plays at its own pace. */
+  const player = createPlayer(timeline);
   let timer = 0;
 
   const state = {
@@ -122,8 +124,6 @@ export function startDemo(root: HTMLElement) {
     for (const canvas of [surface, sheet]) {
       if (canvas.width !== across || canvas.height !== down) [canvas.width, canvas.height] = [across, down];
     }
-    const kind = touch.matches ? "touch" : "wheel";
-    pace = { quotes: flights[kind], data: paces[kind] };
     dataAt = data.offsetTop / H;
     wall?.sharpen(Math.round(cell * dpr), Math.round(row * dpr));
     typing.measure(type);
@@ -498,23 +498,26 @@ export function startDemo(root: HTMLElement) {
     thumb.style.transform = `translateX(${(along * (slider.clientWidth - 16)).toFixed(2)}px)`;
   }
 
-  /** How far the page has scrolled, in screens. It eases, so a mouse wheel's steps don't show. */
+  /** How far the story has come. It eases, so a mouse wheel's steps don't show. */
   let progress = 0;
   let away = false;
-  function follow(scroll: number, dt: number) {
-    const goal = scroll / view.H;
+  /** `place` is where the story should be by now. */
+  function follow(scroll: number, place = NaN, dt = 0) {
+    // Without motion only the data is a story. The quotes are a wall on the page above it, as tall as they need.
+    const starts = touch.matches ? timeline.find(flight.end) : flight.end;
+    const into = scroll / view.H - dataAt;
+    const goal = still ? (touch.matches ? timeline.read(starts + into) : starts + into) : place;
     progress = still || Math.abs(goal - progress) > 1.6 ? goal : goal + (progress - goal) * Math.exp(-dt / 0.075);
     if (Math.abs(goal - progress) < 2e-4) progress = goal;
-    const into = progress - dataAt;
     // The data shows from under the quotes, so it has to be there already.
-    const at = !still ? pace.data.storyAt(into) : into < -1.1 ? 0 : nearestPicture(pace.data.storyAt(into));
-    const t = still ? 0 : pace.quotes.storyAt(progress);
+    const at = !still ? progress - flight.end : into < -1.1 ? 0 : nearestPicture(progress - flight.end);
+    const t = still ? 0 : progress;
     gone = still ? Number(at > 0) : ramp(t, flight.gone.from, flight.gone.to);
     collage?.draw(t);
     if (at <= 0.02) story.from = null;
     else story.from ??= collage?.scatter(dots.length) ?? null;
     story.update(at, still);
-    const past = still ? progress > 0.98 : t > 0.22;
+    const past = still ? scroll > 0.98 * view.H : t > 0.22;
     demo.style.opacity = past ? "0" : t > 0 ? clamp(1 - (t - 0.03) / 0.17).toFixed(3) : "";
     demo.toggleAttribute("data-full", view.full && t < 0.08);
     if (past !== away) {
@@ -523,7 +526,7 @@ export function startDemo(root: HTMLElement) {
       demo.style.visibility = away ? "hidden" : "";
     }
     // Nothing to draw once the notes cover it.
-    const covered = into > pace.data.length - 0.02;
+    const covered = into > timeline.end[touch.matches ? "touch" : "wheel"] - starts - 0.02;
     layer.style.visibility = covered ? "hidden" : "";
     return covered;
   }
@@ -563,7 +566,7 @@ export function startDemo(root: HTMLElement) {
       if (!state.past) state.opened = [null, null];
       cues();
       placeThumb();
-      if (!follow(window.scrollY, 0)) draw();
+      if (!follow(window.scrollY)) draw();
     });
   }
 
@@ -687,21 +690,21 @@ export function startDemo(root: HTMLElement) {
     listen();
     collage?.listen(() => {
       // The keyboard goes through the quotes on the finished wall.
-      const [low, high] = [flight.back.to, flight.told.to];
-      const t = pace.quotes.storyAt(progress);
-      if (t < low || t >= high) window.scrollTo({ top: pace.quotes.stops[1] * view.H, behavior: "instant" });
+      if (progress >= flight.back.to && progress < flight.told.to) return;
+      window.scrollTo({ top: timeline.where(2, touch.matches) * view.H, behavior: "instant" });
     });
     // They may have started before this was ready.
     if (message.value) takeInput();
     const top = window.scrollY < view.h * 0.2;
     if (top && hovers.matches && document.activeElement === document.body) message.focus({ preventScroll: true });
     if (still) return redraw();
-    stop = onFrame(({ now, dt, scroll }) => {
+    stop = onFrame((tick) => {
+      const { now, dt, scroll } = tick;
       state.now = now / 1000;
       const passed = Math.min(dt, 0.05);
       // A little at a time, while there's nothing else to do.
       if (state.at !== "shot") collage?.build(2);
-      if (follow(scroll, passed)) return;
+      if (follow(scroll, touch.matches ? player(tick) : scroll / view.H, passed)) return;
       if (!away) {
         keepUp(passed);
         step(passed);

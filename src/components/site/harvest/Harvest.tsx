@@ -5,8 +5,11 @@ import { groups } from "@/content/readiness";
 import Arrow from "../Arrow";
 import { arrivedFrom, glide } from "../carry";
 import { isStill } from "../frame";
+import { Marks } from "../scroll/Marks";
+import { useStops } from "../scroll/useStops";
+import { flight } from "./flight";
 import Ruler from "./Ruler";
-import { FIRST, flights, LAST, paces } from "./timeline";
+import { FIRST, LAST, QUOTES, timeline } from "./timeline";
 
 type Props = {
   /** The name and the reason. */
@@ -21,18 +24,8 @@ type Props = {
   count: number;
 };
 
-/** Where the page can stop, with a wheel and on a touch screen. The first is where a link lands. */
-function Stops({ id, wheel, touch }: { id: string; wheel: number[]; touch: number[] }) {
-  return wheel.map((at, i) => (
-    <span
-      key={at}
-      id={i ? undefined : id}
-      className="harvest-stop"
-      tabIndex={i ? undefined : -1}
-      style={{ "--at": at, "--at-touch": touch[i] } as CSSProperties}
-    />
-  ));
-}
+/** How long the quotes take on a touch screen. */
+const quotes = timeline.find(flight.end);
 
 /**
  * One long shot. The visitor's message is saved and, years later, read. Then real people talk about it, until their words fill
@@ -40,6 +33,7 @@ function Stops({ id, wheel, touch }: { id: string; wheel: number[]; touch: numbe
  */
 export default function Harvest({ children, voices, parts, real, count }: Props) {
   const root = useRef<HTMLElement>(null);
+  useStops(timeline);
 
   // The name carries on from the homepage.
   useLayoutEffect(() => {
@@ -71,10 +65,10 @@ export default function Harvest({ children, voices, parts, real, count }: Props)
       style={
         {
           "--count": count,
-          "--flight-wheel": flights.wheel.length,
-          "--flight-touch": flights.touch.length,
-          "--screens-wheel": paces.wheel.length + 1,
-          "--screens-touch": paces.touch.length + 1,
+          "--flight-wheel": flight.end,
+          "--flight-touch": quotes,
+          "--screens-wheel": timeline.end.wheel - flight.end + 1,
+          "--screens-touch": timeline.end.touch - quotes + 1,
         } as CSSProperties
       }
     >
@@ -173,12 +167,12 @@ export default function Harvest({ children, voices, parts, real, count }: Props)
 
       {/* Without motion this is an ordinary part of the page, with paper in it, so the header turns solid. */}
       <div className="harvest-voices" data-scene="night" data-when="still">
-        <Stops id="voices" wheel={flights.wheel.stops} touch={flights.touch.stops} />
+        <Marks timeline={timeline} last={QUOTES} links={{ 1: "voices" }} />
         <div className="harvest-pane">{voices}</div>
       </div>
 
       <div className="harvest-data" data-scene="terrain" data-when="still">
-        <Stops id="data" wheel={paces.wheel.stops} touch={paces.touch.stops} />
+        <Marks timeline={timeline} first={QUOTES + 1} since={flight.end} links={{ [QUOTES + 1]: "data" }} />
         <div className="harvest-pane">
           {parts}
           <div className="harvest-kinds" aria-hidden="true">

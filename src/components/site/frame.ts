@@ -61,13 +61,29 @@ export function setDriver(next: typeof driver) {
 /** The smooth scroller, for whoever moves the page. In pixels. */
 export type Page = {
   readonly scroll: number;
-  /** Where it's headed. */
+  /** Where slow scrolling is headed. During a glide it's simply where the page is. */
   readonly targetScroll: number;
   readonly isScrolling: boolean | string;
   scrollTo: (to: number, how: { duration: number; easing: (t: number) => number } | { immediate: true }) => void;
 };
-/** Part of a page can handle the wheel itself. Then it returns true, and the page doesn't scroll. */
-export const wheel: { take: ((delta: number, at: number, page: Page) => boolean) | null } = { take: null };
+/** How a page with stops handles the wheel, the keyboard and links to its own places. */
+export type Steering = {
+  /** Takes one wheel event, and returns how much of it is left for the page to scroll. */
+  wheel: (delta: number, at: number, page: Page) => number;
+  /** Page Down, Page Up or Space, which way it goes, and whether the key is held down. False leaves it to the browser. */
+  step: (way: number, page: Page, held: boolean) => boolean;
+  /** Goes to a place a link points to, in pixels from the top. False leaves it to the page. */
+  reach?: (top: number, page: Page) => boolean;
+};
+let steering: Steering | null = null;
+export const steeredBy = () => steering;
+/** Hands the scrolling over to part of a page, and returns a way to give it back. */
+export function steer(next: Steering) {
+  steering = next;
+  return () => {
+    if (steering === next) steering = null;
+  };
+}
 
 /** When the page opened, or last started over. */
 export const opened = { at: 0 };

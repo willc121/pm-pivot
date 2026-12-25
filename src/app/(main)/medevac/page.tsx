@@ -4,8 +4,9 @@ import Arrow from "@/components/site/Arrow";
 import { FillText } from "@/components/site/Fill";
 import Headline from "@/components/site/Headline";
 import Next from "@/components/site/Next";
+import { Marks, PartMarks } from "@/components/site/scroll/Marks";
 import SmoothScroll from "@/components/site/SmoothScroll";
-import { missionHeight } from "@/components/site/stage/journey";
+import { missionHeight, missionTimeline } from "@/components/site/stage/journey";
 import { patientWith, steps, times, zulu } from "@/components/site/stage/mission";
 import MissionText from "@/components/site/stage/MissionText";
 import StepMap from "@/components/site/stage/StepMap";
@@ -37,9 +38,10 @@ export default function Medevac() {
       <SmoothScroll />
 
       <div className="exercise">
+        <Marks timeline={missionTimeline} />
         <p className="exercise-note caption">Simulated exercise</p>
         <section className="lead" data-scene="terrain" style={{ "--count": projects.length } as CSSProperties}>
-          <Headline className="lead-pane">
+          <Headline className="lead-pane" mission>
             <div className="map-window" data-map-window>
               <StepMap now={times.overview} far />
             </div>
@@ -60,7 +62,7 @@ export default function Medevac() {
           className="mission"
           data-scene="night"
           data-when="still"
-          style={{ "--screens": missionHeight } as CSSProperties}
+          style={{ "--screens": missionHeight.wheel, "--screens-touch": missionHeight.touch } as CSSProperties}
           aria-label="The mission"
         >
           <MissionText>
@@ -84,7 +86,8 @@ export default function Medevac() {
         </section>
       </div>
 
-      <section className="paper" data-scene="paper">
+      <section className="paper" data-scene="paper" data-takes="1.8">
+        <PartMarks />
         <FillText className="statement" to={0.62}>
           The aircraft lands at 1130Z. The medical crew accepts care at 1150Z. Treating those as one event would put
           the wrong team on the record for 20 minutes.

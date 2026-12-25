@@ -2,13 +2,16 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { arrivedFrom, glide } from "../carry";
-import { isStill, onFrame } from "../frame";
+import { isStill, onFrame, TOUCH } from "../frame";
+import { Marks } from "../scroll/Marks";
+import { createPlayer } from "../scroll/timeline";
+import { useStops } from "../scroll/useStops";
 import Ask, { type Asked } from "./Ask";
 import { dayOf, readActivities, yearsIn, yearsOf, type Fitness, type History, type Story } from "./chart";
 import { between, createChart, ramp, type Box, type View } from "./draw";
 import Key, { FitnessKey, LoadKey } from "./Key";
 import Plot from "./Plot";
-import { layers, pinned, sceneAt, stepAt, steps as order, type Step } from "./timeline";
+import { layers, pinned, sceneAt, stepAt, steps as order, timeline, type Step } from "./timeline";
 
 /** What Will asked, and what came back. With `strava`, both answers are shown side by side. */
 type Answer = { question: string; mine: string; tool?: string; note?: string; strava?: string };
@@ -43,6 +46,7 @@ export default function Garmin({ children, history, fitness, story, captions, an
   const canvas = useRef<HTMLCanvasElement>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const activities = useMemo(() => readActivities(history), [history]);
+  useStops(timeline);
 
   const question = asked?.question ?? "";
   const named = useMemo(() => yearsIn(question, history), [question, history]);
@@ -71,6 +75,9 @@ export default function Garmin({ children, history, fitness, story, captions, an
     const windows = steps.map((step) => step.querySelector<HTMLElement>(".activities-plot, .garmin-window")!);
     const across = window.matchMedia(ACROSS);
     const touch = window.matchMedia("(pointer: coarse)");
+    const swiped = window.matchMedia(TOUCH);
+    /** Where the story is. On a touch screen it plays at its own pace. */
+    const play = createPlayer(timeline);
     const fonts = {
       sans: getComputedStyle(root).fontFamily,
       mono: getComputedStyle(root.querySelector(".caption")!).fontFamily,
@@ -200,8 +207,9 @@ export default function Garmin({ children, history, fitness, story, captions, an
       glide(root.querySelector("h1")!, before.name);
     };
 
-    const stop = onFrame(({ now, dt, scroll, height }) => {
-      const goal = scroll / height;
+    const stop = onFrame((tick) => {
+      const { now, dt, scroll, height } = tick;
+      const goal = swiped.matches ? play(tick) : scroll / height;
       const was = progress;
       // Not before the first frame, because the page is still being scrolled to its top until then.
       if (was < 0) {
@@ -269,10 +277,9 @@ export default function Garmin({ children, history, fitness, story, captions, an
 
     // The question box can be reached with the keyboard from anywhere. Bring the page to it.
     const reach = (event: FocusEvent) => {
-      const inside = steps[ask].contains(event.target as HTMLElement);
-      const height = root.parentElement!.offsetHeight / (pinned + 1);
-      if (inside && stepAt(window.scrollY / height) !== ask)
-        window.scrollTo({ top: ((order[ask].settled + pinned) / 2) * height, behavior: "instant" });
+      if (step === ask || !steps[ask].contains(event.target as HTMLElement)) return;
+      const height = root.parentElement!.offsetHeight / timeline.end[swiped.matches ? "touch" : "wheel"];
+      window.scrollTo({ top: timeline.where(ask, swiped.matches) * height, behavior: "instant" });
     };
     root.addEventListener("focusin", reach);
     return () => {
@@ -284,7 +291,14 @@ export default function Garmin({ children, history, fitness, story, captions, an
   }, [history, fitness, story]);
 
   return (
-    <section className="garmin" data-scene="night" style={{ "--screens": pinned + 1, "--count": count } as CSSProperties}>
+    <section
+      className="garmin"
+      data-scene="night"
+      style={
+        { "--screens": timeline.end.wheel, "--screens-touch": timeline.end.touch, "--count": count } as CSSProperties
+      }
+    >
+      <Marks timeline={timeline} />
       <div
         ref={pane}
         className="garmin-pane"

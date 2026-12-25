@@ -1,22 +1,23 @@
-import { flight, moments } from "./flight";
+import { createTimeline, type Moment } from "../scroll/timeline";
+import { flight, rests } from "./flight";
 
 /** The years on the slider. */
 export const [FIRST, LAST] = [2026, 2045];
 
 /**
- * The data's story, in screens of scrolling. Each picture stands finished between `from` and `to`. In between, one turns into the
- * next.
+ * The data's part of the story, in screens of scrolling. Each picture stands finished between `from` and `to`. In between,
+ * one turns into the next, and that takes `takes` seconds.
  */
-const holds = [
-  { from: 1.02, to: 1.3 },
-  { from: 2.04, to: 2.5 },
-  { from: 3.28, to: 3.9 },
+const pictures = [
+  { from: 1.02, to: 1.3, takes: 1.7 },
+  { from: 2.04, to: 2.5, takes: 1.4 },
+  { from: 3.28, to: 3.9, takes: 1.6 },
   // The machine, four times, smaller each time.
-  { from: 4.62, to: 4.8 },
-  { from: 5.22, to: 5.42 },
-  { from: 5.77, to: 5.95 },
-  { from: 6.5, to: 6.8 },
-  { from: 8.08, to: 8.5 },
+  { from: 4.62, to: 4.8, takes: 1.6 },
+  { from: 5.22, to: 5.42, takes: 1.1 },
+  { from: 5.77, to: 5.95, takes: 1.1 },
+  { from: 6.5, to: 6.8, takes: 1.2 },
+  { from: 8.08, to: 8.5, takes: 1.8 },
 ];
 /** The notes have covered the last picture. */
 const END = 9.5;
@@ -42,41 +43,27 @@ export const machines = [
   { qubits: 1e5, year: 2026, arrives: 6.3, leaves: 6.8 },
 ];
 
-/** Gives every picture at least `least` screens of scrolling. `end` is where the page goes on to something else. */
-function pace(holds: { from: number; to: number }[], end: number, least: number) {
-  const spare = holds.map(({ from, to }) => Math.max(0, least - (to - from)));
-  let late = 0;
-  const stops = holds.map(({ from }, i) => {
-    const at = from + late + 0.06;
-    late += spare[i];
-    return at;
-  });
-  return {
-    /** How much scrolling it takes. */
-    length: end + late,
-    /** Where to scroll to see each picture finished. */
-    stops,
-    /** Where the story is at a scroll position. */
-    storyAt(scroll: number) {
-      let late = 0;
-      for (const [i, { from, to }] of holds.entries()) {
-        const into = scroll - from - late;
-        if (into <= 0) break;
-        const length = to - from;
-        if (into < length + spare[i]) return from + (into * length) / (length + spare[i]);
-        late += spare[i];
-      }
-      return scroll - late;
-    },
-  };
-}
+/** The page stops at a finished picture, just before it starts turning into the next one. */
+const stopAt = ({ from, to, takes }: Omit<Moment, "at">, since = 0) => ({
+  at: since + to - 0.04,
+  from: since + from,
+  to: since + to,
+  takes,
+  still: true,
+});
+/** The demo, the quotes, and then the data, which starts where the quotes end. */
+export const timeline = createTimeline(
+  [
+    { at: 0, from: 0, to: 0.03, takes: 0 },
+    ...rests.map((rest) => stopAt(rest)),
+    ...pictures.map((picture) => stopAt(picture, flight.end)),
+  ],
+  flight.end + END,
+);
+/** Which moments are the quotes', counted from the top. The rest are the data's. */
+export const QUOTES = rests.length;
 
-/** On touch screens one hard swipe covers several screens, so every picture gets more room. harvest.css also stops the swipe. */
-export const paces = { wheel: pace(holds, END, 0), touch: pace(holds, END, 0.9) };
-/** The quotes, which come before the data. */
-export const flights = { wheel: pace(moments, flight.end, 0), touch: pace(moments, flight.end, 0.72) };
-
-const pictures = holds.map(({ from, to }) => (from + to) / 2);
+const middles = pictures.map(({ from, to }) => (from + to) / 2);
 /** Without motion, the page goes from one finished picture straight to the next. */
 export const nearestPicture = (at: number) =>
-  pictures.reduce((best, picture) => (Math.abs(picture - at) < Math.abs(best - at) ? picture : best));
+  middles.reduce((best, picture) => (Math.abs(picture - at) < Math.abs(best - at) ? picture : best));

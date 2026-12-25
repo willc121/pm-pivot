@@ -3,24 +3,47 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useLayoutEffect } from "react";
-import { setDriver, wheel } from "./frame";
+import { setDriver, steeredBy } from "./frame";
 
-/** Gives the wheel some weight. Touch, keyboard and reduced motion keep the browser's own scrolling. */
+/** Which way a key moves the page by a screen, or 0 if it does something else where the focus is. */
+function stepOf({ key, target, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent) {
+  const el = target as Element;
+  if (ctrlKey || metaKey || el.closest("dialog, select, [contenteditable]")) return 0;
+  const typing = !!el.closest("textarea, input:not([type=range])");
+  // Option with an arrow is Page Down or Page Up on a Mac.
+  if (altKey) return typing || !/Mac/.test(navigator.platform) ? 0 : key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;
+  if (key === " ") return typing || el.closest("button, summary") ? 0 : shiftKey ? -1 : 1;
+  return shiftKey ? 0 : key === "PageDown" ? 1 : key === "PageUp" ? -1 : 0;
+}
+
+/**
+ * Gives the wheel some weight. Touch, the keyboard and reduced motion keep the browser's own scrolling, except that the keys
+ * for a whole screen go to the next stop on pages that have them.
+ */
 export default function SmoothScroll() {
   // Layout effect, so it lets go of the old page before the next one sets its scroll position.
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lenis: Lenis = new Lenis({
       lerp: 0.1,
-      virtualScroll: ({ event, deltaX, deltaY }) => {
+      virtualScroll: (data) => {
+        const { event, deltaX, deltaY } = data;
         const scrolls = event.type === "wheel" && !event.ctrlKey && Math.abs(deltaY) > Math.abs(deltaX);
-        if (!scrolls || !wheel.take?.(deltaY, event.timeStamp, lenis)) return true;
+        const steering = steeredBy();
+        // An open dialog scrolls by itself.
+        if (!scrolls || !steering || (event.target as Element).closest?.("[data-lenis-prevent]")) return true;
+        data.deltaY = steering.wheel(deltaY, event.timeStamp, lenis);
+        if (data.deltaY) return true;
         event.preventDefault();
         return false;
       },
     });
     setDriver(lenis);
 
+    const press = (event: KeyboardEvent) => {
+      const way = event.defaultPrevented ? 0 : stepOf(event);
+      if (way && steeredBy()?.step(way, lenis, event.repeat)) event.preventDefault();
+    };
     const follow = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey) return;
       const link = (event.target as Element).closest?.("a");
@@ -28,15 +51,18 @@ export default function SmoothScroll() {
       const target = document.getElementById(link.hash.slice(1));
       if (!target) return;
       event.preventDefault();
-      const distance = Math.abs(target.getBoundingClientRect().top);
+      const { top } = target.getBoundingClientRect();
       // Nearby links glide. Far ones jump, so nobody waits through the whole page.
-      lenis.scrollTo(target, distance > window.innerHeight * 2.5 ? { immediate: true } : { duration: 1.4 });
+      if (!steeredBy()?.reach?.(top + window.scrollY, lenis))
+        lenis.scrollTo(target, Math.abs(top) > window.innerHeight * 2.5 ? { immediate: true } : { duration: 1.4 });
       history.pushState(null, "", link.hash);
       target.focus({ preventScroll: true });
     };
+    document.addEventListener("keydown", press);
     // Capture, so this runs before Next's own link handler jumps to the anchor.
     document.addEventListener("click", follow, true);
     return () => {
+      document.removeEventListener("keydown", press);
       document.removeEventListener("click", follow, true);
       setDriver(null);
       lenis.destroy();

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { projects } from "@/content/projects";
 import Arrow from "../Arrow";
-import { isStill, onFrame, opened, PINNED, TOUCH, wheel } from "../frame";
+import { isStill, onFrame, opened, PINNED, steer, TOUCH } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
 import { createStops } from "./stops";
@@ -13,8 +13,8 @@ import { createStops } from "./stops";
 const at = (place: (touch: boolean) => number) => ({ "--at": place(false), "--at-touch": place(true) }) as CSSProperties;
 
 /**
- * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one. Each push of the wheel
- * moves one project.
+ * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one. Each push of the wheel, or
+ * press of Page Down, moves one project.
  * On phones, and without motion, each project is simply its own block.
  */
 export default function Work({ pictures }: { pictures: ReactNode[] }) {
@@ -37,7 +37,11 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       shown: () => (picked < 0 ? byScroll : picked),
       pick: (index) => (picked = index),
     });
-    wheel.take = (delta, at, page) => wide.matches && !touch.matches && !isStill() && stops.take(delta, at, page);
+    const stopping = () => wide.matches && !touch.matches && !isStill();
+    const letGo = steer({
+      wheel: (delta, at, page) => (stopping() && stops.take(delta, at, page) ? 0 : delta),
+      step: (way, page, held) => stopping() && stops.step(way, page, held),
+    });
     const pointer = { x: -1, y: -1, travel: 0, over: -1, since: 0 };
     opened.at = performance.now();
 
@@ -121,7 +125,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     return () => {
       stop();
       stops.leave();
-      wheel.take = null;
+      letGo();
       stage.covered = false;
       el.removeEventListener("pointermove", hover);
       el.removeEventListener("wheel", rest);

@@ -40,34 +40,10 @@
   height: calc(var(--screens) * 100lvh);
   pointer-events: none;
 }
-.harvest-stop {
-  position: absolute;
-  top: calc(var(--at) * 100lvh);
-  width: 1px;
-  height: 1px;
-}
-/* One hard swipe covers several screens on a phone. So there's more to scroll through, and it stops at every picture. */
 @media (hover: none) and (pointer: coarse) {
-  /* Not "proximity", because Chrome lets a hard swipe past those. */
-  html:has(.harvest):not(.lenis-smooth) {
-    scroll-snap-type: y mandatory;
-  }
-  /* With the whole page as one big stop, it can also rest anywhere between the others, and the notes scroll as usual. */
-  body:has(.harvest) {
-    scroll-snap-align: start;
-  }
   .harvest {
     --flight: var(--flight-touch);
     --screens: var(--screens-touch);
-  }
-  .harvest-stop {
-    top: calc(var(--at-touch) * 100lvh);
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
-  }
-  /* The end counts as a stop too. Otherwise rounding can put it just outside the big one, and the page jumps back up. */
-  body:has(.harvest) .footer {
-    scroll-snap-align: end;
   }
 }
 
@@ -678,9 +654,6 @@
   background: linear-gradient(rgb(7 9 13 / 0), var(--night));
   pointer-events: none;
 }
-.harvest-notes .harvest-stop {
-  top: 0;
-}
 .harvest-prose {
   display: grid;
   gap: 20px;
@@ -1051,7 +1024,7 @@
   height: auto;
   overflow: visible;
 }
-[data-still] .harvest-voices .harvest-stop {
+[data-still] .harvest-voices .mark {
   top: 0;
 }
 [data-still] .harvest-data {
@@ -1079,7 +1052,7 @@
     padding: 0;
     opacity: 1;
   }
-  .harvest :is(.harvest-ask, textarea, .harvest-go, .harvest-wait, .harvest-note, .harvest-stop, .harvest-kinds, .ruler) {
+  .harvest :is(.harvest-ask, textarea, .harvest-go, .harvest-wait, .harvest-note, .harvest-kinds, .ruler) {
     display: none;
   }
   .harvest-part[data-part] {

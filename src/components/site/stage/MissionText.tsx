@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { isStill, onFrame } from "../frame";
-import { clockAt, missionShown, stepAt } from "./journey";
+import { isStill, onFrame, TOUCH } from "../frame";
+import { useStops } from "../scroll/useStops";
+import { clockAt, missionAt, missionShown, missionTimeline, stepAt } from "./journey";
 import { patientWith, times, zulu } from "./mission";
 
 /** Swaps the sentence, clock and patient line as the page scrolls. The sentences themselves are plain markup. */
@@ -10,15 +11,17 @@ export default function MissionText({ children }: { children: ReactNode }) {
   const pane = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLParagraphElement>(null);
   const holder = useRef<HTMLElement>(null);
+  useStops(missionTimeline);
 
   useEffect(() => {
     // Held here because the refs are already empty during the last frames before this page goes away.
     const [root, time, name] = [pane.current!, clock.current!, holder.current!];
     const steps = [...root.querySelectorAll<HTMLElement>("[data-step]")];
+    const touch = window.matchMedia(TOUCH);
     let active = -2;
-    const stop = onFrame(({ scroll, height }) => {
+    const stop = onFrame((tick) => {
       if (isStill()) return;
-      const s = scroll / height;
+      const s = missionAt(tick, touch.matches);
       const shown = s > missionShown[0] && s < missionShown[1];
       const step = shown ? Math.max(0, stepAt(s)) : s < missionShown[1] ? -1 : steps.length;
       if (step !== active) {

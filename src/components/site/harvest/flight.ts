@@ -22,9 +22,9 @@ export const flight = {
   end: 4.06,
 };
 
-/** The moments worth stopping at. */
-export const moments = [
-  { from: flight.lead.to, to: flight.few.from },
-  { from: flight.back.to, to: flight.told.to },
-  { from: flight.finale.to, to: flight.end },
+/** When it stands still: the first quote, the whole wall, and the last quote. Getting there takes that many seconds. */
+export const rests = [
+  { from: flight.lead.to, to: flight.few.from, takes: 1.6 },
+  { from: flight.back.to, to: flight.told.to, takes: 2.6 },
+  { from: flight.finale.to, to: flight.end, takes: 1.3 },
 ];

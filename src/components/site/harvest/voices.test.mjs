@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { voices } from "../../../content/voices.ts";
-import { flight, moments } from "./flight.ts";
+import { flight, rests } from "./flight.ts";
 
 test("there are 83 quotes, each its own, each linked to where it came from", () => {
   assert.equal(voices.length, 83);
@@ -33,7 +33,7 @@ test("the story goes in order", () => {
   };
   for (const [step, [before, after]] of Object.entries(steps)) assert.ok(before < after, step);
   for (const { from, to } of Object.values(flight)) assert.ok(from === undefined || from < to);
-  assert.deepEqual(moments, moments.toSorted((a, b) => a.from - b.from));
+  assert.deepEqual(rests, rests.toSorted((a, b) => a.from - b.from));
   // Three to four screens of scrolling, or close to it.
   assert.ok(end > 3 && end < 4.2);
 });

@@ -15,6 +15,8 @@ const KEEPS = 0.78;
 const SLOWEST = 0.1;
 /** Trackpads report at least this often. A mouse wheel's clicks are further apart, and too uneven to compare. */
 const OFTEN = 30;
+/** Events closer together than this are one movement. When something holds them up, several come at once. */
+const TOGETHER = 3;
 /** Less movement than this, in pixels, can be fingers coming to rest. */
 const MEANT = 30;
 
@@ -27,6 +29,8 @@ export type Push = {
   used: boolean;
   /** It has gone far enough to be on purpose. */
   meant: boolean;
+  /** It's certainly a trackpad. The clicks of a mouse wheel never come that quickly. */
+  trackpad: boolean;
   /** In pixels per millisecond. */
   speed: number;
 };
@@ -43,9 +47,10 @@ export function createPushes() {
   /** How many events in a row came quickly, and how many of those were faster than what's left of a flick can be. */
   let often = 0;
   let rising = 0;
-  /** The clicks of a mouse wheel never come that quickly. */
   let trackpad = false;
   let past: { at: number; speed: number }[] = [];
+  /** How things were before the latest movement, in case more of it comes. */
+  let before = { at: 0, distance: 0, speed, peak, low, often, rising };
   let used = false;
   /** Until then, fingers that never stop are still the same push. */
   let busy = 0;
@@ -53,32 +58,40 @@ export function createPushes() {
   return {
     /** Takes in one wheel event. */
     read(delta: number, at: number): Push {
-      const distance = Math.abs(delta);
-      const since = at - last;
       const turned = Math.sign(delta) !== way;
+      const more = !turned && at - last < TOGETHER;
+      let distance = Math.abs(delta);
+      moved += distance;
+      if (more) {
+        distance += before.distance;
+        ({ speed, peak, low, often, rising } = before);
+        past.pop();
+      }
+      const since = at - last;
       // The page can freeze in the middle of a push. Then one event has everything it missed, so it carries on at about the
       // same speed. After real silence, the first event only has a little.
       const missed = trackpad && speed > SLOWEST && distance / since > speed * 0.25;
-      const quiet = since > QUIET && !missed;
+      const quiet = !more && since > QUIET && !missed;
       if (quiet || turned) {
         speed = peak = often = 0;
         trackpad = false;
         past = [];
         // Slow clicks of a mouse wheel add up.
-        if (used || turned || since > 1000) moved = 0;
+        if (used || turned || since > 1000) moved = distance;
         used = false;
         id++;
       }
       way = Math.sign(delta);
       // A busy page gets several events' worth of movement in one, so what counts is how far it went in how long.
-      const took = quiet || turned ? 16 : Math.max(1, since);
+      const from = more ? before.at : quiet || turned ? at - 16 : last;
+      const took = Math.max(1, at - from);
       const pace = distance / took;
+      before = { at: from, distance, speed, peak, low, often, rising };
       // Fingers coming down on a trackpad stop what was left of the last flick at once, and then they've barely moved.
       if (took > OFTEN && distance < speed * 4) speed = pace;
       speed += (pace - speed) * (1 - Math.exp(-took / SMOOTH));
       often = took <= OFTEN ? often + 1 : 0;
       trackpad ||= often > 1;
-      moved += distance;
       last = at;
 
       if (speed > peak) peak = low = speed;
@@ -96,7 +109,7 @@ export function createPushes() {
           id++;
         }
       }
-      return { id, way, used, meant: moved >= MEANT, speed };
+      return { id, way, used, meant: moved >= MEANT, trackpad, speed };
     },
     /** The push that's going on has done something, which takes `lasts`. Speeding up from here on is still the same one. */
     use(at: number, lasts: number) {
@@ -104,6 +117,7 @@ export function createPushes() {
       busy = at + lasts;
       rising = 0;
       peak = low = speed;
+      Object.assign(before, { peak: before.speed, low: before.speed, rising: 0 });
     },
   };
 }

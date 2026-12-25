@@ -3,6 +3,7 @@ import Arrow from "@/components/site/Arrow";
 import { FillText } from "@/components/site/Fill";
 import Garmin from "@/components/site/garmin/Garmin";
 import Next from "@/components/site/Next";
+import { PartMarks } from "@/components/site/scroll/Marks";
 import SmoothScroll from "@/components/site/SmoothScroll";
 import Why from "@/components/site/Why";
 import { answers } from "@/content/answers";
@@ -66,7 +67,8 @@ export default function GarminPage() {
         </div>
       </Garmin>
 
-      <section className="paper how" data-scene="paper">
+      <section className="paper how" data-scene="paper" data-takes="1.3">
+        <PartMarks />
         <FillText className="statement" to={0.62}>
           Strava’s version knows my races better. Mine knows how I’m recovering, which is what I built it for.
         </FillText>

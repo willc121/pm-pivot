@@ -1,4 +1,5 @@
 import { groups } from "@/content/readiness";
+import { PartMarks } from "../scroll/Marks";
 import Source from "./Source";
 
 type Pair = [ready: number, not: number];
@@ -30,9 +31,8 @@ const others = [
 /** How the websites and the quotes were checked, and where everything else came from. */
 export default function Notes() {
   return (
-    <section className="harvest-notes" data-scene="night" aria-labelledby="harvest-notes">
-      {/* It's short, so on a phone one hard swipe would go past it. */}
-      <span className="harvest-stop" />
+    <section className="harvest-notes" data-scene="night" data-takes="1.3" aria-labelledby="harvest-notes">
+      <PartMarks />
       <h2 id="harvest-notes" className="statement">How this was checked</h2>
       <div className="harvest-prose">
         <p>
