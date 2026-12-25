@@ -20,16 +20,17 @@ export default function Notes() {
           agreed to use quantum-safe encryption.
         </p>
         <p>
-          That only checks the front door. For a site on a big network, it’s the network’s front door. It says nothing about
-          the site’s own servers, or how your data is stored.
+          This only checks the connection between you and the website. If a site uses a company like Cloudflare, it checks
+          the connection to that company, not the one from there to the site’s own servers. It also says nothing about how
+          your data is stored.
         </p>
         <p>
-          Off the big networks, the biggest banks, companies and contractors still did better. 24 of 32 were ready, against
-          61 of 223 others. The biggest universities did worst, at 2 of 41.
+          Among sites that don’t use a company like that, the biggest banks, companies and contractors still did better. 24 of
+          32 were ready, against 61 of 223 others. The biggest universities did worst, at 2 of 41.
         </p>
         <p>
-          On a big network, 12 sites weren’t ready. 11 of them still use an older version of secure connections, which can’t
-          do this.
+          Even with a company like that, 12 sites weren’t ready. 11 of them still use an older version of secure connections,
+          which can’t do this.
         </p>
         <table>
           <caption className="sr-only">Websites ready, by kind</caption>
@@ -37,8 +38,8 @@ export default function Notes() {
             <tr>
               <th scope="col">Ready</th>
               <th scope="col">All</th>
-              <th scope="col">On a big network</th>
-              <th scope="col">Not on one</th>
+              <th scope="col">With a company like Cloudflare</th>
+              <th scope="col">On their own</th>
             </tr>
           </thead>
           <tbody>
@@ -77,12 +78,13 @@ export default function Notes() {
           . They were held in place, not working as a computer.
         </p>
         <p>
-          The defaults are described by <Source href="https://blog.cloudflare.com/post-quantum-for-all/">Cloudflare</Source>,{" "}
+          <Source href="https://blog.cloudflare.com/post-quantum-for-all/">Cloudflare</Source>,{" "}
           <Source href="https://techdocs.akamai.com/property-mgr/docs/pqc-client-to-edge">Akamai</Source> and{" "}
           <Source href="https://aws.amazon.com/about-aws/whats-new/2025/09/amazon-cloudfront-TLS-policy-post-quantum-support/">
             Amazon
-          </Source>
-          . The digital IDs are called certificates. The first quantum-safe ones for public websites are planned for{" "}
+          </Source>{" "}
+          each explain how they turned on quantum-safe encryption for their customers. The digital IDs are called
+          certificates. The first quantum-safe ones for public websites are planned for{" "}
           <Source href="https://letsencrypt.org/2026/12/03/crypto-algorithms">early 2027</Source>.
         </p>
         <p>

@@ -35,22 +35,23 @@ export default function Parts() {
       <div className="harvest-part" data-part="ready">
         <Figure hidden>{share([...network, ...other])}</Figure>
         <h2 className="say">
-          Three in four of these offer quantum-safe encryption. An up-to-date browser uses it on its own.
+          Three in four already have quantum-safe encryption. Keep your browser up to date and it turns on by itself.
         </h2>
       </div>
 
       <div className="harvest-part" data-part="network">
         <p className="harvest-tag heading" data-column={0}>
-          Not on a big network
+          On their own
         </p>
         <Figure column={0}>{share(other)}</Figure>
         <p className="harvest-tag heading" data-column={1}>
-          On a big network
+          With a company like Cloudflare
         </p>
         <Figure column={1}>{share(network)}</Figure>
         <h2 className="say">
-          Many websites sit behind a big network that handles their traffic. Cloudflare, Akamai and Amazon CloudFront turned
-          on quantum-safe encryption by default, so at the front door, a small town can match a giant company.
+          Most of these websites use a company like Cloudflare, which sits between them and their visitors. Cloudflare turned
+          on quantum-safe encryption for its customers, all at once. The rest usually have to do it themselves, and most
+          haven’t.
         </h2>
       </div>
 
@@ -75,8 +76,8 @@ export default function Parts() {
       <div className="harvest-part" data-part="left">
         <Figure hidden>0</Figure>
         <h2 className="say">
-          Keeping messages secret is half the job. Proving a site is real is the other half. None of the {total} can do that
-          in a quantum-safe way, because the digital IDs for it aren’t out yet.
+          There’s one more problem. A website also has to prove it’s real, so nobody can pretend to be your bank. None of
+          the {total} can do that in a quantum-safe way yet, because the new digital IDs for it aren’t out.
         </h2>
       </div>
     </>
