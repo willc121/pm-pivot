@@ -1,0 +1,47 @@
+import type { Metadata } from "next";
+import Harvest from "@/components/site/harvest/Harvest";
+import Notes from "@/components/site/harvest/Notes";
+import Parts from "@/components/site/harvest/Parts";
+import Real from "@/components/site/harvest/Real";
+import Next from "@/components/site/Next";
+import SmoothScroll from "@/components/site/SmoothScroll";
+import { harvest, projects } from "@/content/projects";
+import "./harvest.css";
+
+const title = "Harvest Now, Decrypt Later | Will Chung";
+const description = harvest.why;
+const image = {
+  url: "/og-harvest.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Harvest Now, Decrypt Later. A wall of saved messages. One half can be read, and the other is still scrambled.",
+};
+
+export const metadata: Metadata = {
+  title,
+  description,
+  openGraph: {
+    title,
+    description,
+    url: "/harvest-now-decrypt-later",
+    siteName: "Will Chung",
+    images: [image],
+    locale: "en_US",
+    type: "article",
+  },
+  twitter: { card: "summary_large_image", title, description, images: [image] },
+};
+
+export default function HarvestPage() {
+  return (
+    <main data-page="harvest">
+      <SmoothScroll />
+      <Harvest parts={<Parts />} real={<Real />} count={projects.length}>
+        <h1>{harvest.name}</h1>
+        <p className="say">{harvest.why}</p>
+      </Harvest>
+      <Notes />
+      <Next after={harvest} />
+    </main>
+  );
+}

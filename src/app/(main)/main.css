@@ -592,10 +592,17 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
 /* The project list and the project pages share these, so a name stays put when one opens the other. */
 .work,
 .lead,
+.harvest,
 .garmin,
 .checker {
-  /* The fewer the projects, the bigger the names, so the list always fills the same space. */
-  --name: clamp(2.1rem, min(5.2vw, 27.6vh / var(--count)), 6.5rem);
+  --beside: clamp(400px, 31.4vw, 640px);
+  /* The fewer the projects, the bigger the names, so the list always fills the same space. The longest one is about 11 ems
+     wide, and it has to fit beside the reason. */
+  --name: clamp(
+    2.1rem,
+    min(5.2vw, 27.6vh / var(--count), (100vw - 2 * var(--edge) - var(--beside) - 24px) / 11.5),
+    6.5rem
+  );
   --line: calc(var(--name) * 1.12);
   --list: calc(var(--count) * (var(--line) + 4px) - 4px);
   --base: clamp(28px, 4.4vh, 48px);
@@ -626,6 +633,7 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
   line-height: 1.12;
   letter-spacing: -0.02em;
   text-align: left;
+  text-wrap: balance;
 }
 .name > span {
   display: block;
@@ -705,6 +713,18 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
   color: #aeb4bb;
 }
 
+.harvest-picture canvas {
+  width: 100%;
+  height: min(58svh, 520px);
+  /* What it draws with. */
+  font-family: var(--font-mono);
+}
+@media (scripting: none) {
+  .harvest-picture {
+    display: none;
+  }
+}
+
 .hotdog img {
   width: 122%;
   max-width: none;
@@ -745,6 +765,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
   .work,
   .lead,
+  .harvest,
   .garmin,
   .checker {
     --name: clamp(2rem, 11vw, 3.6rem);
@@ -909,7 +930,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
     }
     /* The old reason is gone before the new one starts. */
     .work .detail {
-      width: clamp(400px, 31.4vw, 640px);
+      width: var(--beside);
       transition:
         opacity 0.3s linear 0.17s,
         transform 0.6s var(--ease) 0.17s;
@@ -942,6 +963,10 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
       inset: calc(var(--bar) + 62px) var(--edge) calc(var(--room) + 40px);
       height: auto;
       margin: 0;
+    }
+    .work .harvest-picture canvas {
+      --top: var(--bar);
+      height: calc(100% - var(--room) + 24px);
     }
     .work .hotdog img {
       position: absolute;
@@ -1013,11 +1038,12 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   justify-content: flex-end;
   text-shadow: var(--halo-night);
 }
-:is(.lead, .garmin, .checker) h1 {
+:is(.lead, .harvest, .garmin, .checker) h1 {
   margin-left: -0.05em;
   font-size: var(--name);
   line-height: 1.12;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .lead-why {
   font-size: clamp(1.25rem, min(2.15vw, 3.45vh), 3rem);
@@ -1094,6 +1120,11 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
 .next .activities-plot {
   height: clamp(200px, calc(96svh - 432px), 720px);
 }
+.next .harvest-picture canvas {
+  width: calc(100% + 2 * var(--edge));
+  height: clamp(260px, calc(96svh - 404px), 720px);
+  margin-inline: calc(var(--edge) * -1);
+}
 .next .hotdog img {
   width: min(100%, 1100px);
   margin-inline: auto;
@@ -1132,6 +1163,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   font-weight: 400;
   line-height: 1.12;
   letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 .next-link .arrow {
   width: 0.9em;
@@ -1154,6 +1186,11 @@ main:not([data-page="home"]) ~ .footer {
   }
   .next .activities-plot {
     height: 420px;
+  }
+  .next .harvest-picture canvas {
+    width: 100%;
+    height: min(58svh, 520px);
+    margin: 0;
   }
   /* Wider than the screen, so the names at both ends fit on it. */
   .next .terrain-picture .map-window {

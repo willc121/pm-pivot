@@ -1,0 +1,57 @@
+import Source from "./Source";
+
+/** What the demo really does, and the one thing it pretends. Shown in a dialog. */
+export default function Real() {
+  return (
+    <div className="harvest-page">
+      <h2 id="harvest-real" className="statement" tabIndex={-1}>The encryption is real. The quantum computer is pretend.</h2>
+      <div className="harvest-prose">
+        <p>
+          Your message was really encrypted in this browser, twice. One copy used the older kind, which plenty of sites and
+          apps still use. The other added the quantum-safe kind, which browsers and many big sites have already switched to.
+          Once they settle, the scrambled letters come from your message’s real encrypted bytes.
+        </p>
+        <p>
+          No one has shown a quantum computer that can break either kind. So when the year came, this page handed over the
+          keys it would have to work out, for both copies. The older copy really opened. The quantum-safe copy really failed.
+          It needs one more secret, and there’s no known practical way to break that part.
+        </p>
+        <p>
+          The year is a guess. This page picks one at random from 2030 to 2040 each time you play. In a{" "}
+          <Source href="https://globalriskinstitute.org/publication/quantum-threat-timeline-report-2025b/">2025 survey</Source>,
+          26 experts were asked when a quantum computer could break a similar kind of older encryption. They put the odds at
+          28 to 49% within 10 years, and 51 to 70% within 15.
+        </p>
+        <p>
+          The saving may not be pretend. In 2023,{" "}
+          <Source href="https://www.cisa.gov/resources-tools/resources/quantum-readiness-migration-post-quantum-cryptography">
+            US agencies warned
+          </Source>{" "}
+          that it could already be happening.
+        </p>
+        <p>
+          Quantum computers may not be the only threat. In December 2026,{" "}
+          <Source href="https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities">
+            US agencies said
+          </Source>{" "}
+          AI companies had made discoveries that affect some of the encryption in use now. They didn’t say which kind, and
+          said it isn’t an immediate, widespread threat.
+        </p>
+        <p>
+          The other messages are made up. A real quantum computer would have to break each one separately, not all at once.
+          Yours never left this page.
+        </p>
+        <p className="caption">
+          Older: X25519, then AES-256-GCM.
+          <br />
+          Quantum-safe: X25519MLKEM768, then AES-256-GCM.
+        </p>
+        <form method="dialog">
+          <button type="submit" className="button">
+            Close
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}

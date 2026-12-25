@@ -1,0 +1,1049 @@
+/* One long shot. The pictures stay put behind everything, and the words come and go over them. */
+.harvest {
+  --side: clamp(min(400px, 48vw), 31.4vw, 640px);
+  --quiet: rgb(244 244 241 / 0.62);
+  /* How much of the screen a phone's keyboard covers. */
+  --keyboard: 0px;
+  height: calc(var(--screens) * 100lvh);
+}
+.harvest-canvas {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+}
+.harvest-canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.harvest-pane {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+.harvest-stop {
+  position: absolute;
+  top: calc(var(--at) * 100lvh);
+  width: 1px;
+  height: 1px;
+}
+/* One hard swipe covers several screens on a phone. So there's more to scroll through, and it stops at every picture. */
+@media (hover: none) and (pointer: coarse) {
+  /* Not "proximity", because Chrome lets a hard swipe past those. */
+  html:has(.harvest):not(.lenis-smooth) {
+    scroll-snap-type: y mandatory;
+  }
+  /* With the whole page as one big stop, it can also rest anywhere between the others, and the notes scroll as usual. */
+  body:has(.harvest) {
+    scroll-snap-align: start;
+  }
+  .harvest {
+    height: calc(var(--screens-touch) * 100lvh);
+  }
+  .harvest-stop {
+    top: calc(var(--at-touch) * 100lvh);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
+
+.harvest-demo {
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* Sideways drags move the year. Up and down still scrolls. */
+.harvest-ground {
+  position: absolute;
+  inset: 0;
+  cursor: text;
+  touch-action: pan-y pinch-zoom;
+}
+.harvest-demo[data-at="waiting"] .harvest-ground {
+  cursor: grab;
+}
+.harvest-demo:is([data-at="shot"], [data-at="rewind"]) .harvest-ground {
+  cursor: default;
+}
+.harvest-demo[data-dragging] :is(.harvest-ground, .harvest-slider) {
+  cursor: grabbing;
+}
+.harvest-tag {
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* Phones without much height give the wall the whole screen. The header comes back as soon as the visitor scrolls on. */
+.bar:has(~ main .harvest) {
+  transition:
+    opacity 0.3s linear,
+    text-shadow 0.25s linear;
+}
+.bar:not(:focus-within):has(~ main .harvest-demo[data-full]:not([data-at="typing"])) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Typing. */
+.harvest-start {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.harvest-start > * {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+}
+.harvest-start :is(label, textarea, .harvest-go) {
+  pointer-events: auto;
+}
+.harvest-demo[data-at="typing"] .harvest-start {
+  transition: opacity 0.6s linear 0.15s;
+}
+.harvest-demo:not([data-at="typing"]) .harvest-start {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.35s linear,
+    visibility 0s linear 0.35s;
+}
+/* It fades along with the rest, but screen readers keep the page's name. */
+.harvest h1 {
+  visibility: visible;
+}
+.harvest-ask {
+  top: 20vh;
+  right: auto;
+  font-size: clamp(1.125rem, min(1.75vw, 2.8vh), 2.3rem);
+  line-height: 1.34;
+  letter-spacing: -0.005em;
+  color: rgb(244 244 241 / 0.72);
+}
+/* The letters are drawn under it, so this only takes the typing. */
+.harvest-start textarea {
+  top: 26vh;
+  height: 30vh;
+  overflow: hidden;
+  outline: none;
+  resize: none;
+  color: transparent;
+  caret-color: transparent;
+  font: 64px / 1.35 var(--font-mono);
+  opacity: 0.01;
+}
+.harvest-start textarea::selection {
+  background: transparent;
+}
+.harvest-intro {
+  bottom: calc(var(--base) + var(--keyboard));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  gap: clamp(8px, 1.5vh, 16px) 60px;
+  align-items: end;
+}
+.harvest-intro h1 {
+  grid-column: 1 / -1;
+}
+.harvest-intro .say {
+  max-width: 29em;
+  font-size: clamp(1.0625rem, min(1.45vw, 2.4vh), 1.8rem);
+}
+.harvest-go {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+.harvest-buttons {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.harvest-go .caption {
+  color: var(--quiet);
+}
+/* There's no room for an introduction while a phone's keyboard is up. */
+.harvest-demo[data-tight] .harvest-intro > :is(h1, .say) {
+  display: none;
+}
+
+/* This reads the message back to screen readers. In the site's own typeface, an accent would send for another file, which
+   would say something about what was typed. */
+.harvest-status {
+  font-family: sans-serif;
+}
+
+/* The shot. */
+.harvest-line {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: var(--base);
+  padding: 0;
+  text-shadow: var(--halo-night);
+  opacity: 0;
+  transform: translateY(0.35em);
+  transition:
+    opacity 0.16s linear,
+    transform 0s linear 0.16s;
+}
+.harvest-line[data-on] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.36s linear,
+    transform 0.6s var(--ease);
+}
+.harvest-yours {
+  position: absolute;
+  top: 0;
+  left: 0;
+  text-shadow: var(--halo-night);
+  opacity: 0;
+  transition: opacity 0.25s linear;
+  will-change: transform;
+}
+.harvest-yours[data-on] {
+  opacity: 1;
+}
+.harvest-note {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+  pointer-events: none;
+}
+.harvest-note[data-on] {
+  opacity: 1;
+  transition: opacity 0.5s linear;
+}
+.harvest-fate {
+  font-size: 17px;
+  line-height: 1;
+  white-space: nowrap;
+  color: rgb(244 244 241 / 0.72);
+}
+.harvest-note[data-open] .harvest-fate {
+  color: var(--bone);
+}
+.harvest-note[data-said] .harvest-fate {
+  transition: opacity 0.3s linear;
+}
+.harvest-note:not([data-said]) .harvest-fate {
+  opacity: 0;
+}
+
+/* The years. */
+.harvest-wait {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0 var(--edge) max(22px, env(safe-area-inset-bottom));
+  display: grid;
+  grid-template: "year says" 1fr "year next" auto "slider slider" auto / 1fr var(--side);
+  align-items: end;
+  column-gap: 40px;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(26px);
+  transition:
+    opacity 0.25s linear,
+    transform 0s linear 0.25s;
+}
+.harvest-demo[data-ready] .harvest-wait {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.6s linear,
+    transform 1s var(--ease);
+}
+.harvest-wait :is(a, button),
+.harvest-slider {
+  pointer-events: auto;
+}
+.harvest-year,
+.harvest .figure {
+  margin: 0 0 -0.03em -0.045em;
+  font-size: clamp(6.4rem, min(19vw, 29vh), 23rem);
+  line-height: 0.8;
+  letter-spacing: -0.045em;
+}
+.harvest-year {
+  grid-area: year;
+  font-variant-numeric: tabular-nums;
+}
+.harvest-says {
+  grid-area: says;
+  display: grid;
+  align-items: end;
+  text-shadow: var(--halo-night);
+}
+.harvest-says > .say {
+  grid-area: 1 / 1;
+}
+.harvest-says .say > span {
+  display: inline;
+}
+.harvest-says b {
+  font-weight: 400;
+}
+.harvest-next {
+  grid-area: next;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 22px 0 4px;
+}
+.harvest-says .say,
+.harvest-says .say > span,
+.harvest-next {
+  transition:
+    opacity 0.4s linear 0.12s,
+    transform 0.6s var(--ease) 0.12s;
+}
+.harvest-wait [data-off] {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(12px);
+  transition:
+    opacity 0.14s linear,
+    transform 0s linear 0.14s,
+    visibility 0s linear 0.14s;
+}
+.harvest-next .button {
+  gap: 12px;
+  padding-inline: 17px;
+}
+.harvest-next .button[data-outline] {
+  background: rgb(7 9 13 / 0.6);
+}
+@media (hover: hover) {
+  .harvest-next .button[data-outline]:hover {
+    background: var(--ember);
+  }
+}
+.harvest-onward .arrow {
+  rotate: 90deg;
+}
+.harvest-open {
+  margin-left: 8px;
+  padding-block: 12px;
+  text-shadow: var(--halo-night);
+}
+
+/* Ticks, four to a year. */
+.harvest .ruler {
+  position: relative;
+  height: 68px;
+  margin: 14px 8px 0;
+}
+.harvest .ruler i {
+  position: absolute;
+  top: 14px;
+  left: calc(var(--at) * 100%);
+  width: 1px;
+  height: 9px;
+  background: rgb(244 244 241 / 0.3);
+}
+.harvest .ruler i[data-year] {
+  top: 6px;
+  height: 17px;
+}
+.harvest .ruler i[data-past] {
+  background: var(--bone);
+}
+.harvest .ruler i[data-found] {
+  top: 0;
+  width: 2px;
+  height: 23px;
+  margin-left: -0.5px;
+  background: var(--signal);
+}
+.harvest .ruler span {
+  position: absolute;
+  top: 42px;
+  left: calc(var(--at) * 100%);
+  transform: translateX(-50%);
+  color: var(--quiet);
+  font: 12px / 1.5 var(--font-mono);
+}
+.harvest .ruler span:first-of-type {
+  transform: translateX(-8px);
+}
+.harvest .ruler span:last-of-type {
+  transform: translateX(calc(-100% + 8px));
+}
+
+.harvest-slider {
+  grid-area: slider;
+  position: relative;
+  height: 82px;
+  margin-top: 30px;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
+}
+.harvest-slider .ruler {
+  pointer-events: none;
+}
+.harvest-slider .ruler i[data-year]:not([data-past]) {
+  background: rgb(244 244 241 / 0.5);
+}
+/* The real slider, for the keyboard and screen readers. */
+.harvest-slider input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  appearance: none;
+  opacity: 0.001;
+  pointer-events: none;
+}
+.harvest-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 82px;
+}
+.harvest-slider input::-moz-range-thumb {
+  width: 16px;
+  height: 82px;
+  border: 0;
+  border-radius: 0;
+}
+.harvest-thumb {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 16px;
+  height: 42px;
+  background: var(--bone);
+  pointer-events: none;
+  will-change: transform;
+}
+.harvest-demo[data-keyboard] .harvest-slider:focus-within .harvest-thumb {
+  outline: 2px solid var(--bone);
+  outline-offset: 4px;
+}
+.harvest-thumb p {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  translate: 0 -50%;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 4px 10px;
+  background: var(--night);
+  font-size: 17px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: opacity 0.2s linear;
+}
+.harvest-slider[data-moved] .harvest-thumb p {
+  opacity: 0;
+}
+.harvest-demo[data-ready] .harvest-slider:not([data-moved]) .harvest-thumb .arrow {
+  animation: harvest-nudge 1.6s var(--ease) infinite;
+}
+@keyframes harvest-nudge {
+  0%,
+  30%,
+  100% {
+    transform: none;
+  }
+  55% {
+    transform: translateX(9px);
+  }
+}
+
+/* The data: one big number and one short thought at a time. */
+.harvest-part {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template: "figure say" auto "foot foot" 112px / 1fr var(--side);
+  align-items: end;
+  column-gap: 40px;
+  padding: 0 var(--edge) 22px;
+  pointer-events: none;
+}
+.harvest-part > *,
+.harvest-part [data-size] {
+  opacity: 0;
+  transition: opacity 0.16s linear;
+}
+.harvest-part[data-on] > * {
+  opacity: 1;
+  transition: opacity 0.42s linear 0.08s;
+}
+.harvest-part .say {
+  grid-area: say;
+  padding-bottom: 4px;
+  text-shadow: var(--halo-night);
+}
+.harvest-part[data-on] .say {
+  animation: harvest-rise 0.7s var(--ease);
+}
+@keyframes harvest-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+.harvest .figure {
+  grid-area: figure;
+  position: relative;
+  z-index: 0;
+  width: fit-content;
+  word-spacing: 0.07em;
+  white-space: nowrap;
+}
+.harvest .symbols {
+  font-style: normal;
+}
+
+.harvest-part[data-part="network"] {
+  grid-template: "first second" auto "say say" 112px / var(--second, 50%) 1fr;
+  column-gap: 0;
+}
+.harvest-part .heading {
+  position: absolute;
+  top: 0;
+  left: 0;
+  text-shadow: var(--halo-night);
+}
+.harvest .figure[data-column="0"] {
+  grid-area: first;
+}
+.harvest .figure[data-column="1"] {
+  grid-area: second;
+}
+.harvest-part[data-part="network"] .say {
+  max-width: 56em;
+  padding-bottom: 6px;
+}
+
+.harvest-part[data-part="machine"] {
+  grid-template-areas: "figure say" ". ." "ruler ruler";
+  grid-template-rows: auto 30px 82px;
+}
+/* Quiets the grid behind the words while it fills the screen. */
+.harvest-part[data-part="machine"]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -90px 0 0;
+  background: linear-gradient(rgb(7 9 13 / 0), rgb(7 9 13 / 0.86) 46%);
+  opacity: 0;
+  transition: opacity 0.4s linear;
+}
+.harvest-part[data-part="machine"][data-on]::before {
+  opacity: 1;
+}
+.harvest-part[data-part="machine"] .figure {
+  margin-bottom: 0;
+  font-size: clamp(3.9rem, min(12.6vw, 23vh), 15rem);
+  text-shadow:
+    0 0 18px var(--night),
+    0 0 34px var(--night);
+}
+.harvest-part[data-part="machine"] .say {
+  display: grid;
+  align-items: end;
+}
+.harvest-part [data-size] {
+  grid-area: 1 / 1;
+}
+.harvest-part [data-size][data-on] {
+  opacity: 1;
+  transition: opacity 0.4s linear 0.14s;
+}
+.harvest-part .ruler {
+  grid-area: ruler;
+}
+
+/* The kinds of websites, beside their rows. */
+.harvest-kinds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+}
+.harvest-kinds[data-on] {
+  opacity: 1;
+  transition: opacity 0.5s linear;
+}
+.harvest-kinds .key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  transform: translate(var(--x), var(--y));
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.harvest-kinds .key i {
+  width: 11px;
+  height: 11px;
+  margin-right: 9px;
+  background: rgb(244 244 241 / 0.88);
+}
+.harvest-kinds .key i[data-hollow] {
+  margin-left: 18px;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+.harvest-kinds li {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  font-size: clamp(15px, 1.2vw, 19px);
+  line-height: 1.1;
+  text-shadow: var(--halo-night);
+}
+.harvest-kinds b {
+  font-weight: 500;
+}
+.harvest-kinds span {
+  color: var(--quiet);
+  font: 12px / 1 var(--font-mono);
+  transition: opacity 0.3s linear;
+}
+.harvest-kinds[data-split] span {
+  opacity: 0;
+}
+.harvest-kinds[data-split] .key {
+  transform: translate(var(--split-x), var(--split-y));
+}
+.harvest-kinds[data-squat] li {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+}
+
+/* Something to read: the notes, which slide over the last picture, and the dialog. */
+.harvest-notes,
+.harvest-page {
+  display: grid;
+  gap: 36px clamp(40px, 6vw, 128px);
+  align-items: start;
+}
+.harvest-notes {
+  z-index: 2;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  min-height: 100svh;
+  margin-top: -100lvh;
+  padding: clamp(96px, 16vh, 160px) var(--edge) clamp(40px, 9vh, 96px);
+  background: var(--night);
+}
+.harvest-notes::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: 22vh;
+  background: linear-gradient(rgb(7 9 13 / 0), var(--night));
+  pointer-events: none;
+}
+.harvest-prose {
+  display: grid;
+  gap: 20px;
+  max-width: 38em;
+  font-size: clamp(1.0625rem, min(1.35vw, 2.3vh), 1.6rem);
+  line-height: 1.42;
+}
+.harvest-prose p {
+  text-wrap: pretty;
+}
+.harvest-prose a {
+  text-decoration: underline;
+  text-decoration-color: rgb(244 244 241 / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.harvest-prose a:hover {
+  text-decoration-color: currentColor;
+}
+.harvest-prose table {
+  width: 100%;
+  margin: 10px 0;
+  border-collapse: collapse;
+  font-size: 0.94em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.harvest-prose :is(th, td) {
+  padding: 9px 12px 10px 0;
+  border-bottom: 1px solid rgb(244 244 241 / 0.2);
+  font-weight: 400;
+  text-align: left;
+  vertical-align: bottom;
+}
+.harvest-prose thead th {
+  color: rgb(244 244 241 / 0.62);
+}
+.harvest-prose tbody tr:last-child > * {
+  border-bottom: 0;
+  font-weight: 500;
+}
+
+.harvest-real {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: rgb(7 9 13 / 0.955);
+  color: var(--bone);
+}
+.harvest-real::backdrop {
+  background: none;
+}
+/* Only the wall shows through, so no words sit behind the words. */
+.harvest:has(.harvest-real[open]) :is(.harvest-wait, .harvest-note, .harvest-canvas canvas:last-child) {
+  visibility: hidden;
+  transition: none;
+}
+.harvest:has(.harvest-real[open]) .harvest-canvas {
+  opacity: 0.5;
+}
+.harvest-page {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-height: 100%;
+  padding: clamp(28px, 9vh, 96px) var(--edge) var(--base);
+}
+.harvest-page .caption {
+  color: rgb(244 244 241 / 0.72);
+}
+.harvest-page form {
+  position: sticky;
+  bottom: 0;
+  margin: -20px 0 calc(var(--base) * -1);
+  padding: 44px 0 clamp(20px, 4.4vh, 48px);
+  background: linear-gradient(rgb(7 9 13 / 0), var(--night) 36px);
+}
+
+@media (max-width: 860px) {
+  .harvest-notes,
+  .harvest-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .harvest-page {
+    align-content: start;
+  }
+}
+@media (max-width: 860px) and (min-height: 500px) {
+  .harvest-intro {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 10px;
+  }
+  .harvest-intro .say {
+    text-wrap: balance;
+  }
+  .harvest-go {
+    margin-top: 8px;
+    gap: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .harvest .button {
+    padding: 14px 17px 15px;
+  }
+  .harvest-ask {
+    font-size: 1.0625rem;
+  }
+  .harvest-prose table {
+    font-size: clamp(12.5px, 3.9vw, 14px);
+  }
+  .harvest-prose :is(th, td) {
+    padding-right: 8px;
+  }
+  .harvest-prose td {
+    white-space: nowrap;
+  }
+}
+
+/* Upright screens: one side above the other. Matches `stacked` in demo.ts. */
+@media (max-width: 699px) and (min-height: 500px), (max-aspect-ratio: 95/100) {
+  .harvest-tag,
+  .harvest-fate {
+    font-size: 16px;
+  }
+  /* The buttons sit beside the year, so the wall keeps most of the screen. */
+  .harvest-wait {
+    grid-template: "year next" auto "says says" auto "slider slider" auto / 1fr auto;
+    column-gap: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  /* As big as fits beside the buttons. */
+  .harvest-year {
+    font-size: min((100vw - 184px) / 2.16, max(96px, 12.5vh), 15rem);
+  }
+  .harvest-next {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    margin: 0;
+  }
+  .harvest-next .button {
+    justify-content: center;
+    gap: 9px;
+    padding: 10px 10px 11px;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+  .harvest-open {
+    margin: 0;
+    padding-block: 7px 4px;
+    font-size: 15px;
+    text-align: center;
+  }
+  .harvest-says {
+    margin-top: 12px;
+    align-items: start;
+  }
+  .harvest-slider {
+    height: 74px;
+    margin-top: 4px;
+  }
+
+  .harvest-part {
+    grid-template: "figure" auto "say" 122px / 1fr;
+    padding-bottom: 18px;
+  }
+  .harvest-part .say {
+    align-self: start;
+    padding: 12px 0 0;
+  }
+  .harvest .figure {
+    margin-bottom: -0.03em;
+    font-size: clamp(5.4rem, min(25vw, 13.5vh), 15rem);
+  }
+  .harvest-part[data-part="network"] {
+    grid-template: "first second" auto "say say" 122px / var(--second, 50%) 1fr;
+  }
+  .harvest-part[data-part="network"] .figure {
+    font-size: min(16vw, 12vh);
+  }
+  .harvest-part[data-part="network"] .say {
+    padding-bottom: 0;
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+  .harvest-part .heading {
+    font-size: 14px;
+    line-height: 1.12;
+    white-space: normal;
+  }
+  .harvest-part[data-part="machine"] {
+    grid-template: "figure" auto "say" 104px "ruler" 44px / 1fr;
+  }
+  .harvest-part[data-part="machine"] .figure {
+    font-size: min(17.4vw, 13.5vh);
+  }
+  .harvest-part[data-part="machine"] .say {
+    align-items: start;
+  }
+  .harvest-part .ruler {
+    align-self: end;
+    height: 44px;
+    margin-top: 0;
+  }
+  .harvest-part .ruler span {
+    top: 27px;
+  }
+
+  .harvest-kinds .key {
+    font-size: 13px;
+  }
+  .harvest-kinds[data-split] .key {
+    display: grid;
+    grid-template-columns: auto auto;
+    gap: 9px 0;
+    animation: harvest-appear 0.5s linear 0.7s both;
+  }
+  .harvest-kinds[data-split] .key i[data-hollow] {
+    margin-left: 0;
+  }
+  .harvest-kinds li {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+  }
+}
+/* The smallest phones. The message keeps two lines above the name, and the kinds keep clear of their squares. */
+@media (max-width: 640px) and (min-height: 500px) and (max-height: 620px) {
+  .harvest {
+    --base: 18px;
+  }
+  .harvest-intro .say,
+  .harvest-part .say {
+    font-size: 1rem;
+  }
+  .harvest-kinds li {
+    font-size: 12px;
+  }
+}
+/* On phones it sits at the end of the text instead, where the last line leaves room. */
+@media (min-width: 341px) and (max-width: 699px) and (min-height: 500px) {
+  .harvest-next[data-off] {
+    transform: none;
+  }
+  .harvest-open {
+    position: absolute;
+    right: var(--edge);
+    bottom: 86px;
+  }
+}
+@keyframes harvest-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Phones on their side. */
+@media (min-aspect-ratio: 95/100) and (max-height: 499px) {
+  .harvest {
+    --name: 2.2rem;
+    --base: 16px;
+  }
+  .harvest .button {
+    padding: 12px 16px 13px;
+  }
+  .harvest-tag,
+  .harvest-fate {
+    font-size: 14px;
+  }
+  .harvest-intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 40px;
+  }
+  .harvest-intro .say {
+    max-width: none;
+    font-size: 1rem;
+  }
+  .harvest-go {
+    gap: 10px;
+  }
+  .harvest-wait {
+    grid-template: "year says" 1fr "year next" auto "slider slider" auto / auto 1fr;
+    column-gap: 28px;
+    padding-bottom: 6px;
+  }
+  .harvest-year,
+  .harvest .figure,
+  .harvest-part[data-part="machine"] .figure {
+    font-size: 4.6rem;
+  }
+  .harvest-says .say,
+  .harvest-part .say {
+    font-size: 1rem;
+  }
+  .harvest-next {
+    flex-wrap: nowrap;
+    margin: 8px 0 2px;
+  }
+  .harvest-next .button {
+    padding-block: 8px 9px;
+    font-size: 16px;
+  }
+  .harvest-open {
+    padding-block: 6px;
+    white-space: nowrap;
+  }
+  .harvest-slider {
+    height: 66px;
+    margin-top: 6px;
+  }
+  .harvest-part,
+  .harvest-part[data-part="network"],
+  .harvest-part[data-part="machine"] {
+    grid-template-rows: auto 60px;
+    padding-bottom: 6px;
+  }
+  .harvest-part .ruler,
+  .harvest-kinds span {
+    display: none;
+  }
+  .harvest-kinds li {
+    font-size: 12px;
+  }
+  .harvest-page {
+    padding-top: 24px;
+  }
+}
+@media (min-aspect-ratio: 95/100) and (max-height: 359px) {
+  .harvest .figure,
+  .harvest-part[data-part="machine"] .figure {
+    font-size: 3.4rem;
+  }
+  .harvest-intro .say,
+  .harvest-says .say,
+  .harvest-part .say {
+    font-size: 0.875rem;
+  }
+  .harvest-part[data-part="network"] {
+    grid-template-rows: auto 66px;
+  }
+}
+
+[data-still] .harvest *,
+[data-still] .harvest *::before,
+[data-still] .bar:has(~ main .harvest) {
+  transition: none !important;
+  animation: none !important;
+}
+/* Without scripts there's nothing to play, but the words still make sense. */
+@media (scripting: none) {
+  .harvest {
+    height: auto;
+    padding: calc(var(--bar) + 10vh) var(--edge) 0;
+    background: var(--night);
+  }
+  .harvest :is(.harvest-pane, .harvest-demo, .harvest-start, .harvest-intro, .harvest-part, .harvest-part > *) {
+    position: static;
+    height: auto;
+    padding: 0;
+    opacity: 1;
+  }
+  .harvest :is(.harvest-ask, textarea, .harvest-go, .harvest-wait, .harvest-note, .harvest-stop, .harvest-kinds, .ruler) {
+    display: none;
+  }
+  .harvest-part[data-part] {
+    display: block;
+    margin-top: 72px;
+  }
+  .harvest-part[data-part] .say {
+    display: block;
+    max-width: 44em;
+    margin-top: 16px;
+  }
+  .harvest-part[data-part] .figure ~ .heading {
+    margin-top: 36px;
+  }
+  .harvest-part [data-size] {
+    opacity: 1;
+  }
+  .harvest-notes {
+    margin-top: 0;
+  }
+  .harvest-notes::before {
+    content: none;
+  }
+}

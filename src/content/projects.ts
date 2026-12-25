@@ -21,6 +21,14 @@ export const medevac: Project = {
   picture: "terrain",
 };
 
+export const harvest: Project = {
+  name: "Harvest Now, Decrypt Later",
+  year: "2026",
+  why: "Someone could save your encrypted messages today and read them years from now, once quantum computers catch up. I work on preventing that at Microsoft, so I built a way to see it.",
+  link: { href: "/harvest-now-decrypt-later", label: "See it happen" },
+  picture: "harvest",
+};
+
 export const garmin: Project = {
   name: "Garmin MCP server",
   year: "2025",
@@ -40,4 +48,4 @@ export const hotdog: Project = {
 };
 
 /** The homepage list, in order. Add, cut or move a project here and the page follows. */
-export const projects = [medevac, garmin, hotdog];
+export const projects = [medevac, harvest, garmin, hotdog];

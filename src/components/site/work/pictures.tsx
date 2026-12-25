@@ -2,8 +2,10 @@ import type { ComponentType } from "react";
 import { captions, history } from "@/content/garmin";
 import Key from "../garmin/Key";
 import Plot from "../garmin/Plot";
+import { sealPicture } from "../harvest/sealed";
 import { times } from "../stage/mission";
 import StepMap from "../stage/StepMap";
+import HarvestPicture from "./HarvestPicture";
 import HotDogPhoto from "./HotDogPhoto";
 
 /** The live terrain shows through here. The still version draws its own map. */
@@ -30,6 +32,16 @@ function Activities() {
   );
 }
 
+/** Encrypted here, on the server, so the browser gets a picture and not the code behind it. */
+const sealed = sealPicture();
+function Harvest() {
+  return (
+    <div className="picture harvest-picture">
+      <HarvestPicture {...sealed} />
+    </div>
+  );
+}
+
 function HotDog({ first }: { first?: boolean }) {
   return (
     <div className="picture hotdog">
@@ -39,7 +51,12 @@ function HotDog({ first }: { first?: boolean }) {
   );
 }
 
-const drawings: Record<string, ComponentType<{ first?: boolean }>> = { terrain: Terrain, activities: Activities, hotdog: HotDog };
+const drawings: Record<string, ComponentType<{ first?: boolean }>> = {
+  terrain: Terrain,
+  harvest: Harvest,
+  activities: Activities,
+  hotdog: HotDog,
+};
 
 /**
  * A project's picture. Rendered on the server, so the Garmin file behind the chart never ships to the browser.
