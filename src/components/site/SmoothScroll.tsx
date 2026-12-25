@@ -3,14 +3,22 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useLayoutEffect } from "react";
-import { setDriver } from "./frame";
+import { setDriver, wheel } from "./frame";
 
 /** Gives the wheel some weight. Touch, keyboard and reduced motion keep the browser's own scrolling. */
 export default function SmoothScroll() {
   // Layout effect, so it lets go of the old page before the next one sets its scroll position.
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const lenis = new Lenis({ lerp: 0.1 });
+    const lenis: Lenis = new Lenis({
+      lerp: 0.1,
+      virtualScroll: ({ event, deltaX, deltaY }) => {
+        const scrolls = event.type === "wheel" && !event.ctrlKey && Math.abs(deltaY) > Math.abs(deltaX);
+        if (!scrolls || !wheel.take?.(deltaY, event.timeStamp, lenis)) return true;
+        event.preventDefault();
+        return false;
+      },
+    });
     setDriver(lenis);
 
     const follow = (event: MouseEvent) => {

@@ -68,14 +68,21 @@ const footing = (text: number, height: number) => [1 - (text * 1.5) / height, 1 
 
 // Homepage
 
-/** The project list pins at `pin`, the map settles at `land`, and each project after the first gets `each`. */
-export const list = { pin: 0.75, shown: 0.8, land: 0.95, first: 0.6, each: 0.5 };
-const turn = (index: number) => list.pin + list.first + list.each * (index - 1);
-export const projectAt = (s: number, count: number) =>
-  Math.max(0, Math.min(count - 1, Math.floor((s - turn(1)) / list.each) + 1));
-/** A scroll position where a given project is selected. */
-export const showing = (index: number) => (index ? turn(index) + list.each * 0.4 : list.land + 0.07);
-export const listLength = (count: number) => turn(count) - list.pin;
+/** The project list pins at `pin`, and the map settles at `land`. */
+export const list = { pin: 0.75, shown: 0.8, land: 0.95 };
+/**
+ * The first project gets `first`, and each one after it gets `each`. A finger drags the page along with it, so on touch screens
+ * the projects are a whole screen apart. Otherwise one long swipe could pass two of them.
+ */
+const paces = { wheel: { first: 0.6, each: 0.5 }, touch: { first: 0.87, each: 1 } };
+const paceOf = (touch: boolean) => (touch ? paces.touch : paces.wheel);
+const turn = (index: number, touch: boolean) => list.pin + paceOf(touch).first + paceOf(touch).each * (index - 1);
+export const projectAt = (s: number, count: number, touch = false) =>
+  Math.max(0, Math.min(count - 1, Math.floor((s - turn(1, touch)) / paceOf(touch).each) + 1));
+/** Where a given project is up. The page stops there. */
+export const showing = (index: number, touch = false) =>
+  index ? turn(index, touch) + paceOf(touch).each * 0.4 : list.land + 0.07;
+export const listLength = (count: number, touch = false) => turn(count, touch) - list.pin;
 
 /** The sun sets on the photo until it is night. The map comes up out of the dark, and then its day begins. */
 export function home(view: Viewport, frame: Frame, pinned: boolean) {

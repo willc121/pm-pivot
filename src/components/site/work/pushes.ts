@@ -1,0 +1,99 @@
+/**
+ * Tells one push of a trackpad or a wheel from the next. After the fingers lift, a trackpad keeps sending movement for a
+ * second or more, and nothing in the event says so. It only ever slows down, though, so its speed gives it away. The
+ * numbers come from recordings of real trackpads and mice: github.com/xiel/wheel-gestures/tree/master/src/test/fixtures
+ */
+
+/** After this long with nothing, any movement is a new push. In milliseconds, like every time here. */
+const QUIET = 150;
+/** Single events jump around, so the speed is averaged over about this long. */
+const SMOOTH = 40;
+/** Leftover movement keeps less than two thirds of its speed over this long. Fingers that are still moving keep more. */
+const LOOK_BACK = 250;
+const KEEPS = 0.78;
+/** Slower than this, in pixels per millisecond, there's too little to tell. */
+const SLOWEST = 0.1;
+/** Trackpads report at least this often. A mouse wheel's clicks are further apart, and too uneven to compare. */
+const OFTEN = 30;
+/** Less movement than this, in pixels, can be fingers coming to rest. */
+const MEANT = 30;
+
+export type Push = {
+  /** Counts up. A new number means a new push. */
+  id: number;
+  /** Which way, 1 or -1. */
+  way: number;
+  /** It has done its one thing, so the rest of it doesn't count. */
+  used: boolean;
+  /** It has gone far enough to be on purpose. */
+  meant: boolean;
+  /** In pixels per millisecond. */
+  speed: number;
+};
+
+export function createPushes() {
+  let id = 0;
+  let way = 0;
+  let last = -Infinity;
+  let moved = 0;
+  let speed = 0;
+  let peak = 0;
+  /** The slowest it has been since its peak. */
+  let low = 0;
+  /** How many events in a row came quickly. */
+  let often = 0;
+  let past: { at: number; speed: number }[] = [];
+  let used = false;
+  /** Until then, fingers that never stop are still the same push. */
+  let busy = 0;
+
+  return {
+    /** Takes in one wheel event. */
+    read(delta: number, at: number): Push {
+      const distance = Math.abs(delta);
+      const since = at - last;
+      const turned = Math.sign(delta) !== way;
+      const quiet = since > QUIET;
+      if (quiet || turned) {
+        speed = peak = often = 0;
+        past = [];
+        // Slow clicks of a mouse wheel add up.
+        if (used || turned || since > 1000) moved = 0;
+        used = false;
+        id++;
+      }
+      way = Math.sign(delta);
+      // A busy page gets several events' worth of movement in one, so what counts is how far it went in how long.
+      const took = quiet || turned ? 16 : Math.max(1, since);
+      const pace = distance / took;
+      // Fingers coming down on a trackpad stop what was left of the last flick at once.
+      if (took > OFTEN && pace < speed * 0.25) speed = pace;
+      speed += (pace - speed) * (1 - Math.exp(-took / SMOOTH));
+      often = took <= OFTEN ? often + 1 : 0;
+      moved += distance;
+      last = at;
+
+      if (speed > peak) peak = low = speed;
+      low = Math.min(low, speed);
+      past.push({ at, speed });
+      while (past.length > 1 && past[1].at <= at - LOOK_BACK) past.shift();
+      if (used) {
+        // Leftover movement never speeds up, so this is another flick.
+        const again = often > 2 && speed > low * 1.6 + 0.25;
+        const held = at - past[0].at >= LOOK_BACK && speed > SLOWEST && speed > past[0].speed * KEEPS;
+        if (again || (held && at > busy)) {
+          used = false;
+          moved = MEANT;
+          id++;
+        }
+      }
+      return { id, way, used, meant: moved >= MEANT, speed };
+    },
+    /** The push that's going on has done something, which takes `lasts`. Speeding up from here on is still the same one. */
+    use(at: number, lasts: number) {
+      used = true;
+      busy = at + lasts;
+      peak = low = speed;
+    },
+  };
+}

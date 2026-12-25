@@ -65,8 +65,7 @@ function pace(least: number) {
   };
 }
 
-/** Phones and tablets, where one hard swipe covers several screens. Matches harvest.css, which also stops the swipe. */
-export const TOUCH = "(hover: none) and (pointer: coarse)";
+/** On touch screens one hard swipe covers several screens, so every picture gets more room. harvest.css also stops the swipe. */
 export const paces = { wheel: pace(0), touch: pace(0.9) };
 
 const pictures = [0, ...holds.map(({ from, to }) => (from + to) / 2)];

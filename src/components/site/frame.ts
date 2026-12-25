@@ -58,6 +58,17 @@ export function setDriver(next: typeof driver) {
   driver = next;
 }
 
+/** The smooth scroller, for whoever moves the page. In pixels. */
+export type Page = {
+  readonly scroll: number;
+  /** Where it's headed. */
+  readonly targetScroll: number;
+  readonly isScrolling: boolean | string;
+  scrollTo: (to: number, how: { duration: number; easing: (t: number) => number } | { immediate: true }) => void;
+};
+/** Part of a page can handle the wheel itself. Then it returns true, and the page doesn't scroll. */
+export const wheel: { take: ((delta: number, at: number, page: Page) => boolean) | null } = { take: null };
+
 /** When the page opened, or last started over. */
 export const opened = { at: 0 };
 
@@ -72,3 +83,5 @@ export const clamp = (x: number, low = 0, high = 1) => Math.max(low, Math.min(hi
 export const isStill = () => document.documentElement.hasAttribute("data-still");
 /** Wide enough to pin the project list. Matches the breakpoint in main.css. */
 export const PINNED = "(min-width: 861px)";
+/** Phones and tablets, where the browser does the scrolling and the stopping. Matches the stylesheets. */
+export const TOUCH = "(hover: none) and (pointer: coarse)";

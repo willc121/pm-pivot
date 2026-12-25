@@ -1,4 +1,4 @@
-import { clamp, isStill, onFrame } from "../frame";
+import { clamp, isStill, onFrame, TOUCH } from "../frame";
 import { COPY, END, LAND, lines, pose, READY, standOn, type Camera } from "./camera";
 import { createReceiver, sealOlder, sealSafe } from "./crypto";
 import { ADVANCE, ASPECT, LIFT, scrambled, symbol } from "./letters";
@@ -6,7 +6,7 @@ import { ease, luck, mix, ramp } from "./math";
 import { attempt, createPlay, saveEveryoneElse, type Play } from "./play";
 import { scatter } from "./scatter";
 import { createStory, dots } from "./story";
-import { FIRST, LAST, nearestPicture, paces, TOUCH } from "./timeline";
+import { FIRST, LAST, nearestPicture, paces } from "./timeline";
 import { createTyping } from "./typing";
 import { BONE, NIGHT, SIGNAL, type Point, type View } from "./view";
 import { createWall, type Wall } from "./wall";

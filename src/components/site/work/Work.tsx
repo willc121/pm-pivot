@@ -4,12 +4,17 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { projects } from "@/content/projects";
 import Arrow from "../Arrow";
-import { isStill, onFrame, opened, PINNED } from "../frame";
+import { isStill, onFrame, opened, PINNED, TOUCH, wheel } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
+import { createStops } from "./stops";
+
+/** The same place in the list with a wheel and on a touch screen. */
+const at = (place: (touch: boolean) => number) => ({ "--at": place(false), "--at-touch": place(true) }) as CSSProperties;
 
 /**
- * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one.
+ * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one. Each push of the wheel
+ * moves one project.
  * On phones, and without motion, each project is simply its own block.
  */
 export default function Work({ pictures }: { pictures: ReactNode[] }) {
@@ -19,10 +24,20 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     const el = pane.current!;
     const items = [...el.querySelectorAll<HTMLElement>("[data-reveal]")];
     const wide = window.matchMedia(PINNED);
+    const touch = window.matchMedia(TOUCH);
     let on = -1;
     let byScroll = -1;
     /** Picked by hand. Holds until scrolling moves on to another project. */
     let picked = -1;
+    /** One screen, in pixels. */
+    let tall = window.innerHeight;
+    const stops = createStops({
+      count: items.length,
+      height: () => tall,
+      shown: () => (picked < 0 ? byScroll : picked),
+      pick: (index) => (picked = index),
+    });
+    wheel.take = (delta, at, page) => wide.matches && !touch.matches && !isStill() && stops.take(delta, at, page);
     const pointer = { x: -1, y: -1, travel: 0, over: -1, since: 0 };
     opened.at = performance.now();
 
@@ -45,15 +60,16 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
         }
         return;
       }
+      tall = height;
       const s = scroll / height;
       const shown = s >= list.shown;
       // Coming back to the list, or straight to it, finds it already in place.
       el.toggleAttribute("data-instant", now - opened.at < 400);
       el.toggleAttribute("data-shown", shown);
-      const next = projectAt(s, items.length);
+      const next = projectAt(s, items.length, touch.matches);
       if (next !== byScroll) {
         byScroll = next;
-        picked = -1;
+        if (!stops.moving()) picked = -1;
       }
       if (pointer.over >= 0 && now - pointer.since > 60) {
         picked = pointer.over;
@@ -81,7 +97,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       if (index !== pointer.over || dx > Math.abs(dy)) pointer.since = performance.now();
       pointer.over = index;
     };
-    const wheel = () => {
+    const rest = () => {
       pointer.travel = 0;
       pointer.over = -1;
     };
@@ -94,19 +110,21 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       const index = items.findIndex((item) => item.contains(target));
       if (index < 0 || !wide.matches || isStill() || !target.matches(":focus-visible")) return;
       // Bring the scroll position along, so arrow keys carry on from here.
-      const height = el.closest<HTMLElement>(".work")!.offsetHeight / (listLength(items.length) + 1);
-      window.scrollTo({ top: showing(index) * height, behavior: "instant" });
+      const height = el.closest<HTMLElement>(".work")!.offsetHeight / (listLength(items.length, touch.matches) + 1);
+      window.scrollTo({ top: showing(index, touch.matches) * height, behavior: "instant" });
       picked = index;
     };
     el.addEventListener("pointermove", hover);
-    el.addEventListener("wheel", wheel, { passive: true });
+    el.addEventListener("wheel", rest, { passive: true });
     el.addEventListener("click", click);
     el.addEventListener("focusin", focus);
     return () => {
       stop();
+      stops.leave();
+      wheel.take = null;
       stage.covered = false;
       el.removeEventListener("pointermove", hover);
-      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("wheel", rest);
       el.removeEventListener("click", click);
       el.removeEventListener("focusin", focus);
     };
@@ -118,16 +136,26 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       data-scene="night"
       data-when="still flow"
       aria-labelledby="work-title"
-      style={{ "--length": listLength(projects.length), "--count": projects.length } as CSSProperties}
+      style={
+        {
+          "--length": listLength(projects.length),
+          "--length-touch": listLength(projects.length, true),
+          "--count": projects.length,
+        } as CSSProperties
+      }
     >
-      <span id="work" className="anchor" tabIndex={-1} style={{ "--at": showing(0) - list.pin } as CSSProperties} />
+      <span id="work" className="anchor" tabIndex={-1} style={at(() => showing(0) - list.pin)} />
       {/* The header turns solid here, as the pinned list starts to move under it. */}
       <span
         className="anchor"
         data-scene="night"
         data-when="pinned"
-        style={{ "--at": listLength(projects.length) } as CSSProperties}
+        style={at((touch) => listLength(projects.length, touch))}
       />
+      {/* Where a swipe stops on a wide touch screen. Phones stop at the projects themselves. */}
+      {projects.map(({ name }, i) => (
+        <span key={name} className="anchor work-stop" style={at((touch) => showing(i, touch) - list.pin)} />
+      ))}
       <div ref={pane} className="work-pane" data-pane data-list>
         <div className="work-ground" />
         <h2 id="work-title" className="work-title">

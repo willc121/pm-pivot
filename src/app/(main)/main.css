@@ -1036,6 +1036,50 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
 }
 
+/*
+ * On a touch screen the browser does the stopping, and one swipe moves one project, however hard it is. work/stops.ts does the
+ * same for trackpads and mice. Chrome only holds a hard swipe if this is "mandatory", so the page can only rest at these
+ * places, or anywhere inside one that's taller than the screen.
+ */
+.work-stop {
+  width: 1px;
+  height: 1px;
+}
+@media (hover: none) and (pointer: coarse) {
+  html:not([data-still], .lenis-smooth):has(.work) {
+    scroll-snap-type: y mandatory;
+  }
+  main[data-page="home"] > section:not(.work) {
+    scroll-snap-align: start;
+  }
+  /* Only the first screen of it, so the next swipe goes on to the projects. */
+  main[data-page="home"] > section:first-of-type {
+    scroll-margin-bottom: -50lvh;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (max-width: 860px) {
+  .projects > li {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  /* With the title above it. */
+  .projects > li:first-child {
+    scroll-margin-top: 96px;
+  }
+}
+@media (hover: none) and (pointer: coarse) and (min-width: 861px) {
+  .work {
+    --length: var(--length-touch) !important;
+  }
+  .work .anchor {
+    --at: var(--at-touch) !important;
+  }
+  .work-stop {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+}
+
 /* Without motion on a wide screen, each project is a row. */
 @media (min-width: 861px) {
   [data-still] {
