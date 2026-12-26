@@ -11,6 +11,8 @@ const FLICK = 1;
 const NIGHT = 0.6;
 /** This close to a part of the page, it's already there. */
 const NEAR = 0.03;
+/** Browsers round every position, so where the page rests can be off by this much. It's a few pixels. */
+const SLACK = 0.005;
 /** A mouse wheel that's still rolling clicks more often than this. In milliseconds. */
 const ROLL = 350;
 const easing = (t: number) => 1 - (1 - t) ** 3;
@@ -71,7 +73,7 @@ export function createStops({ count, height, shown, pick, after }: List) {
   }
   /** Nothing moves until the list lets go of the screen, so whatever leaves it starts from there. */
   function letGo() {
-    if (page!.scroll < end * height()) page!.scrollTo(end * height(), { immediate: true });
+    if (page!.targetScroll < (end - SLACK) * height()) page!.scrollTo(end * height(), { immediate: true });
   }
 
   const gliding = () => performance.now() < until && page!.isScrolling === "smooth";
@@ -94,7 +96,7 @@ export function createStops({ count, height, shown, pick, after }: List) {
       const flick = speed > FLICK;
       if (passing && (rolling || !flick)) return true;
 
-      const inside = from > first - 0.07 && from <= end + 0.001;
+      const inside = from > first - 0.07 && from <= end + SLACK;
       const next = shown() + way;
       if (inside && next >= 0 && next < count) {
         if (meant) pushes.use(at, open(next));
@@ -119,7 +121,8 @@ export function createStops({ count, height, shown, pick, after }: List) {
         pushes.use(at, open(0));
         return true;
       }
-      if (now <= first && way < 0) {
+      // From the first project, or from the opening.
+      if (way < 0) {
         if (flick) {
           pushes.use(at, glide(0));
           return true;
@@ -145,7 +148,7 @@ export function createStops({ count, height, shown, pick, after }: List) {
         else return false;
         return true;
       }
-      if (now > end + 0.001) return pass(way, now) > 0;
+      if (now > end + SLACK) return pass(way, now) > 0;
       const next = (busy ? aim : shown()) + way;
       if (next < 0) glide(0);
       else if (next < count) open(next);
