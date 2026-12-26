@@ -255,6 +255,7 @@ export default function Brain({ children, count }: Props) {
         </div>
 
         <div className="brain-web">
+          <div className="brain-shade" />
           <ul className="brain-names" data-for="explore" aria-label="Notes with titles I can show">
             {names.map(({ dot, name }) => (
               <li key={dot}>

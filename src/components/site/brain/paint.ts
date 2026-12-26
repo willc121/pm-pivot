@@ -34,6 +34,7 @@ layout(location = 1) in vec4 aColor;
 uniform float uWidth;
 uniform float uAlpha;
 uniform float uLit;
+uniform float uWhite;
 uniform float uQuiet;
 out vec4 vColor;
 out float vAcross;
@@ -53,7 +54,7 @@ void main() {
   float wide = mix(uWidth, uWidth * 1.35, lit) * 0.5;
   float reach = wide + 0.5 / uDpr;
   vAcross = (corner.y * 2.0 - 1.0) * reach * uDpr;
-  vColor = vec4(mix(aColor.rgb, mix(aColor.rgb, vec3(0.957, 0.957, 0.945), 0.35), lit), alpha);
+  vColor = vec4(mix(aColor.rgb, mix(aColor.rgb, vec3(0.957, 0.957, 0.945), uWhite), lit), alpha);
   gl_Position = place(mix(a.xy, b.xy, corner.x) + across * (corner.y * 2.0 - 1.0) * reach);
 }`,
   `${FRAGMENT}
@@ -166,6 +167,8 @@ export type Look = {
   width: number;
   links: number;
   lit: number;
+  /** How much of the lit ones' own color turns white. */
+  white: number;
   /** What's left of the other links while someone points at something, or the web goes dark. 0 to 1. */
   quiet: number;
   /** How far the specks have come. They're all in at 1. */
@@ -292,7 +295,7 @@ export function createPainter(canvas: HTMLCanvasElement, web: Web, extra: number
     lost: () => gl.isContextLost(),
     /** For each dot, `ends` has how much of it is there, and how lit it is. */
     ends,
-    draw(dots: Float32Array, inFront: Iterable<number>, glows: number[][], { w, h, dpr, width, links, lit, quiet, gather }: Look) {
+    draw(dots: Float32Array, inFront: Iterable<number>, glows: number[][], { w, h, dpr, width, links, lit, white, quiet, gather }: Look) {
       const [across, down] = [Math.round(w * dpr), Math.round(h * dpr)];
       if (canvas.width !== across || canvas.height !== down) [canvas.width, canvas.height] = [across, down];
       gl.viewport(0, 0, across, down);
@@ -320,6 +323,7 @@ export function createPainter(canvas: HTMLCanvasElement, web: Web, extra: number
         gl.uniform1f(at("uWidth"), width);
         gl.uniform1f(at("uAlpha"), plain);
         gl.uniform1f(at("uLit"), strong);
+        gl.uniform1f(at("uWhite"), white);
         gl.uniform1f(at("uQuiet"), quiet);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, web.links.length);
       };

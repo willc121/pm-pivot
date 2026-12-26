@@ -55,10 +55,11 @@
   cursor: grabbing;
 }
 
-/* Dark ground for the header and the words: all along the bottom at first, and then only in the corner they're in. */
+/* Dark ground for the header and the words: all along the bottom at first, and then only in the corner they're in. The titles
+   and the label are above it. */
 .brain-pane .brain-web::before,
 .brain-pane .brain-web::after,
-.brain-safe::before {
+.brain-shade {
   content: "";
   position: absolute;
   z-index: 1;
@@ -73,21 +74,29 @@
 .brain-pane .brain-web::after {
   background: linear-gradient(to top, var(--night) 3%, rgb(7 9 13 / 0.9) 20%, rgb(7 9 13 / 0.5) 38%, rgb(7 9 13 / 0) 58%);
 }
-.brain-safe::before {
-  z-index: -1;
+.brain-shade {
+  bottom: auto;
+  height: 100svh;
   background: radial-gradient(72% 74% at 0 100%, rgb(7 9 13 / 0.96) 30%, rgb(7 9 13 / 0.6) 62%, rgb(7 9 13 / 0));
   opacity: 0;
 }
 .brain-pane .brain-web::before,
 .brain-pane .brain-web::after,
-.brain-safe::before {
-  transition: opacity 0.6s linear;
+.brain-shade {
+  transform-origin: top;
+  transition:
+    opacity 0.6s linear,
+    transform 0.6s linear;
 }
 .brain-pane:not([data-at="lead"]) .brain-web::after {
   opacity: 0;
 }
-.brain-pane:is([data-at="web"], [data-at="question"], [data-at="wrong"], [data-at="explore"]) .brain-safe::before {
+.brain-pane:is([data-at="web"], [data-at="question"], [data-at="wrong"], [data-at="explore"]) .brain-shade {
   opacity: 1;
+}
+/* Only the header's own ground on the last step, so it isn't over any of the notes with titles. */
+.brain-pane:is([data-at="learned"], [data-at="explore"]) .brain-web::before {
+  height: calc(var(--bar) + 12px);
 }
 /* The web is dark enough by itself here, and what's lit shouldn't be. */
 .brain-pane:is([data-at="wall"], [data-at="result"], [data-at="tool"], [data-at="promises"], [data-at="learned"]) .brain-web::before {
@@ -506,7 +515,7 @@ html:not([data-still]) .brain[data-cards] [data-up] .brain-box {
 }
 
 /* When there's nothing to draw the web with, a picture of it stands in, and the page draws the dots to count itself. */
-.brain[data-flat] :is(.brain-hint, .brain-names, [data-step="explore"] .button) {
+.brain[data-flat] :is(.brain-hint, .brain-names, .brain-label, [data-step="explore"] .button) {
   display: none;
 }
 .brain[data-flat] .brain-pane:is([data-at="wall"], [data-at="result"], [data-at="learned"]) .brain-web {
@@ -542,16 +551,34 @@ html:not([data-still]) .brain[data-cards] [data-up] .brain-box {
   white-space: nowrap;
 }
 .brain-names button {
-  padding: 1px 5px 2px;
-  background: rgb(7 9 13 / 0.72);
-  font-size: 14px;
+  isolation: isolate;
+  font-size: clamp(14px, 1.15vw, 20px);
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1;
   text-shadow: var(--halo-night);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.2s linear;
+  transition: opacity 0.4s linear;
   cursor: pointer;
+}
+/* The web is quiet behind the titles until someone touches it. Then they get some dark ground. */
+.brain-names button::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -3px -5px;
+  background: rgb(7 9 13 / 0.72);
+  opacity: 0;
+  transition: opacity 0.3s linear;
+}
+.brain-web[data-bright] .brain-names button::before {
+  opacity: 1;
+}
+/* Something easier to hit than the words. */
+.brain-names button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .brain-web[data-names] .brain-names button {
   opacity: 1;
@@ -628,6 +655,12 @@ html:not([data-still]) .brain[data-cards] [data-up] .brain-box {
 .brain-bar :is(button, a) {
   pointer-events: auto;
 }
+/* The web can be right behind this, so it gets the same dark ground as the titles. */
+.brain-how {
+  margin: -4px -7px;
+  padding: 4px 7px;
+  background: rgb(7 9 13 / 0.72);
+}
 .brain-zoom {
   inset: auto 0 0;
 }
@@ -686,11 +719,11 @@ html:not([data-still]) .brain-explore[open] .brain-bar {
 
 /* Phones, and anything else that's taller than it is wide. */
 @media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
-  .brain-safe::before {
+  .brain-shade {
     background: linear-gradient(to top, var(--night) 8%, rgb(7 9 13 / 0.8) 24%, rgb(7 9 13 / 0) 46%);
   }
   /* The words are at the top here. */
-  .brain-pane[data-at="promises"] .brain-safe::before {
+  .brain-pane[data-at="promises"] .brain-shade {
     background: linear-gradient(
       var(--night) calc(var(--words) - 60px),
       rgb(7 9 13 / 0.85) calc(var(--words) - 4px),
@@ -801,7 +834,22 @@ html:not([data-still]) .brain-explore[open] .brain-bar {
     --pitch: min(2.9svh, (100vw - 2 * var(--edge)) / 15);
   }
   .brain-names button {
-    font-size: 13px;
+    font-size: clamp(11px, 3.2vw, 13px);
+  }
+}
+@media (max-width: 860px) and (min-width: 600px) and (min-height: 501px) {
+  /* A bit lower for these, so it isn't over the note that's lit. */
+  .brain-pane:is([data-at="question"], [data-at="wrong"], [data-at="tool"]) .brain-shade {
+    transform: translateY(5%);
+  }
+  .brain-names button {
+    font-size: 16px;
+  }
+}
+/* A date gets its own line. */
+@media (max-width: 499px), (max-height: 499px) {
+  .brain-label b {
+    white-space: pre-line;
   }
 }
 
@@ -858,6 +906,10 @@ html:not([data-still]) .brain-explore[open] .brain-bar {
     --base: 14px;
     --side: 40%;
     --gutter: 24px;
+  }
+  /* Shorter for these, so it isn't over the note that's lit. */
+  .brain-pane:is([data-at="question"], [data-at="wrong"], [data-at="tool"]) .brain-web::before {
+    transform: scaleY(0.7);
   }
   .brain-top {
     inset-block-start: calc(var(--bar) - 8px);
@@ -973,8 +1025,7 @@ html:not([data-still]) .brain-explore[open] .brain-bar {
     transform: none !important;
   }
   .brain :is(.mark, .brain-web, .brain-top, .brain-tally, .brain-wire, .brain-grid, .brain-answers, .brain-box, [data-step="result"], [data-step="explore"]),
-  .brain-card-in:last-child,
-  .brain-safe::before {
+  .brain-card-in:last-child {
     display: none;
   }
   .brain-card {
