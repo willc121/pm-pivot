@@ -1162,6 +1162,12 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   main[data-page="home"] {
     --swipe: 135lvh;
   }
+  /* iPhones pick as the finger lifts, so they keep the shorter distance. Only browsers on iOS know this property. */
+  @supports (-webkit-touch-callout: none) {
+    main[data-page="home"] {
+      --swipe: 112lvh;
+    }
+  }
   html:not([data-still]) .projects {
     --rest: calc(var(--swipe) - 100svh);
     display: grid;
