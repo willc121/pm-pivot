@@ -1,0 +1,102 @@
+[
+ {
+  "said": "yo, where was the deck that had both versions?",
+  "on": "2026-09-23",
+  "in": "chat"
+ },
+ {
+  "said": "…I also forwarded you the email for that as well.",
+  "on": "2026-10-07",
+  "in": "chat"
+ },
+ {
+  "said": "…Could you quickly share the update in chat here?",
+  "on": "2026-11-09",
+  "in": "chat"
+ },
+ {
+  "said": "I'll post it in the meeting chat for tomorrow once I get a thumbs up!",
+  "on": "2026-11-10",
+  "in": "chat",
+  "promise": {
+   "means": "Get a coworker’s OK, then share the final version.",
+   "caught": "2026-11-10",
+   "todos": 1
+  }
+ },
+ {
+  "said": "Sorry, I am in an in-person meeting now.",
+  "on": "2026-11-10",
+  "in": "chat"
+ },
+ {
+  "said": "and this is the current v1 criteria right?",
+  "on": "2026-11-13",
+  "in": "chat"
+ },
+ {
+  "said": "Is it possible to get access to this?",
+  "on": "2026-11-18",
+  "in": "chat"
+ },
+ {
+  "said": "…Let me do some digging and get back to you.",
+  "on": "2026-11-23",
+  "in": "chat",
+  "promise": {
+   "means": "Find the right person to ask, then reply.",
+   "caught": "2026-11-23",
+   "todos": 1
+  }
+ },
+ {
+  "said": "…got it, will verify with the team as well",
+  "on": "2026-11-24",
+  "in": "chat",
+  "promise": {
+   "means": "Double-check an answer with another team.",
+   "caught": "2026-11-27",
+   "todos": 1
+  }
+ },
+ {
+  "said": "…will refine over holidays and then can send to you or …!",
+  "on": "2026-11-25",
+  "in": "chat",
+  "promise": {
+   "means": "Finish a survey and send it.",
+   "caught": "2026-12-16",
+   "todos": 1
+  }
+ },
+ {
+  "said": "Does 3:35 work for you or do you have a meeting then?",
+  "on": "2026-12-01",
+  "in": "chat"
+ },
+ {
+  "said": "Okay just sent you an invite for now",
+  "on": "2026-12-09",
+  "in": "chat"
+ },
+ {
+  "said": "Could we block an hour instead of 30",
+  "on": "2026-12-10",
+  "in": "chat"
+ },
+ {
+  "said": "okay cool! I think it was just reassigned to me by accident",
+  "on": "2026-12-11",
+  "in": "chat"
+ },
+ {
+  "said": "Yeah, yeah, I can, yeah.",
+  "on": "2026-12-14",
+  "in": "call",
+  "promise": {
+   "means": "Set up a meeting with another team.",
+   "caught": "2026-12-22",
+   "todos": 1
+  }
+ }
+]

@@ -7,6 +7,7 @@ import { times } from "../stage/mission";
 import StepMap from "../stage/StepMap";
 import HarvestPicture from "./HarvestPicture";
 import HotDogPhoto from "./HotDogPhoto";
+import WebPicture from "./WebPicture";
 
 /** The live terrain shows through here. The still version draws its own map. */
 function Terrain() {
@@ -51,8 +52,18 @@ function HotDog({ first }: { first?: boolean }) {
   );
 }
 
+/** His own web of notes. The page behind it has the live one. */
+function Web() {
+  return (
+    <div className="picture photo web-picture">
+      <WebPicture />
+    </div>
+  );
+}
+
 const drawings: Record<string, ComponentType<{ first?: boolean }>> = {
   terrain: Terrain,
+  web: Web,
   harvest: Harvest,
   activities: Activities,
   hotdog: HotDog,

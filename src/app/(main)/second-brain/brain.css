@@ -1,0 +1,991 @@
+/* One web stays put behind everything while the page scrolls. Words, messages and cards take turns over it. */
+.brain {
+  --side: clamp(330px, 31.4vw, 640px);
+  --gutter: clamp(40px, 6vw, 130px);
+  --quiet: rgb(244 244 241 / 0.62);
+  /* Where the words about the promises end. */
+  --words: 190px;
+  height: calc(var(--screens) * 100lvh);
+}
+.brain-pane {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: clip;
+  isolation: isolate;
+  /* Sideways drags can move a dot. Up and down always scrolls. */
+  touch-action: pan-y pinch-zoom;
+}
+/* The part a phone's toolbars never cover. */
+.brain-safe {
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 100svh;
+  pointer-events: none;
+}
+.brain-web {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.brain-web canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.brain-web canvas[data-drawn] {
+  opacity: 1;
+}
+.brain:is([data-carried], [data-flat]) .brain-web {
+  background: url(/work/second-brain.avif) center / cover;
+}
+.brain-web[data-over] {
+  cursor: grab;
+}
+.brain-pane[data-at="promises"] .brain-web[data-over] {
+  cursor: pointer;
+}
+.brain-pane[data-dragging],
+.brain-pane[data-dragging] .brain-web {
+  cursor: grabbing;
+}
+
+/* Dark ground for the header and the words: all along the bottom at first, and then only in the corner they're in. */
+.brain-pane .brain-web::before,
+.brain-pane .brain-web::after,
+.brain-safe::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  pointer-events: none;
+}
+.brain-pane .brain-web::before {
+  bottom: auto;
+  height: calc(var(--bar) + 96px);
+  background: var(--header-shade);
+}
+.brain-pane .brain-web::after {
+  background: linear-gradient(to top, var(--night) 3%, rgb(7 9 13 / 0.9) 20%, rgb(7 9 13 / 0.5) 38%, rgb(7 9 13 / 0) 58%);
+}
+.brain-safe::before {
+  z-index: -1;
+  background: radial-gradient(72% 74% at 0 100%, rgb(7 9 13 / 0.96) 30%, rgb(7 9 13 / 0.6) 62%, rgb(7 9 13 / 0));
+  opacity: 0;
+}
+.brain-pane .brain-web::before,
+.brain-pane .brain-web::after,
+.brain-safe::before {
+  transition: opacity 0.6s linear;
+}
+.brain-pane:not([data-at="lead"]) .brain-web::after {
+  opacity: 0;
+}
+.brain-pane:is([data-at="web"], [data-at="question"], [data-at="wrong"], [data-at="explore"]) .brain-safe::before {
+  opacity: 1;
+}
+/* The web is dark enough by itself here, and what's lit shouldn't be. */
+.brain-pane:is([data-at="wall"], [data-at="result"], [data-at="tool"], [data-at="promises"], [data-at="learned"]) .brain-web::before {
+  opacity: 0;
+}
+
+/* Pause, and what to do with the web. */
+.brain-top {
+  position: absolute;
+  inset: calc(var(--bar) + 16px) var(--edge) auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-shadow: var(--halo-night);
+  transition: opacity 0.3s linear;
+}
+.brain-top .motion-toggle {
+  pointer-events: auto;
+}
+.brain-pane:is([data-at="wall"], [data-at="result"], [data-at="learned"]) .brain-top {
+  opacity: 0;
+  visibility: hidden;
+}
+.brain-hint {
+  margin-left: auto;
+  transition: opacity 0.3s linear;
+}
+.brain-pane:not([data-at="lead"], [data-at="explore"]) .brain-hint {
+  opacity: 0;
+}
+.brain-hint span:last-child,
+.brain-how span:last-child {
+  display: none;
+}
+@media (hover: none) {
+  .brain-hint span:first-child,
+  .brain-how span:first-child {
+    display: none;
+  }
+  .brain-hint span:last-child,
+  .brain-how span:last-child {
+    display: inline;
+  }
+}
+
+/* One set of words at a time. The old ones are gone before the new ones start. */
+.brain-step {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--bar) + 40px) var(--edge) var(--base);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.brain-words {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  gap: 0 var(--gutter);
+  align-items: end;
+}
+.brain [data-step] {
+  text-shadow: var(--halo-night);
+  transition:
+    opacity 0.36s linear 0.18s,
+    transform 0.6s var(--ease) 0.18s;
+}
+.brain [data-step]:is([data-when="past"], [data-when="next"]) {
+  opacity: 0;
+  transition:
+    opacity 0.16s linear,
+    transform 0.3s var(--ease);
+}
+.brain [data-step][data-when="past"] {
+  transform: translateY(-0.9rem);
+}
+.brain [data-step][data-when="next"] {
+  transform: translateY(1.4rem);
+}
+.brain [data-step][data-when="now"] :is(button, a) {
+  pointer-events: auto;
+}
+.brain .lead-why {
+  height: auto;
+  max-width: 24em;
+  margin-right: 0;
+}
+.brain .answer {
+  padding-bottom: 6px;
+}
+.brain .answer .caption {
+  margin-bottom: 14px;
+}
+.brain-step > .sentence {
+  max-width: 17em;
+}
+/* The longest ones are a little smaller. */
+@media (min-width: 861px) and (min-height: 501px) {
+  .brain .lead-why {
+    max-width: 30em;
+    font-size: clamp(1.125rem, min(1.88vw, 3.1vh), 2.6rem);
+  }
+  .brain :is([data-step="wrong"], [data-step="learned"], [data-step="explore"]) .sentence {
+    font-size: clamp(1.5rem, min(2.75vw, 5vh), 3.5rem);
+  }
+}
+
+/* The messages. Tablets held upright have the height for bigger ones. */
+@media (min-width: 861px) and (max-aspect-ratio: 1 / 1) {
+  .brain .brain-heads .sentence {
+    font-size: 4.2vw;
+  }
+  .brain .brain-wall:not([data-loose]) {
+    --most: 3.6vw;
+  }
+}
+.brain-said {
+  position: absolute;
+  inset: 0;
+  padding: calc(var(--bar) + clamp(8px, 2.6vh, 26px)) var(--edge) clamp(16px, 3.4vh, 34px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 4.4vh, 44px);
+}
+.brain-heads {
+  display: grid;
+}
+.brain-heads > * {
+  grid-area: 1 / 1;
+  align-items: start;
+}
+.brain-heads .sentence {
+  max-width: 21em;
+  font-size: clamp(1.5rem, min(3.3vw, 6.6vh), 4.25rem);
+  text-wrap: balance;
+}
+/* Nothing's beside these words, so they get the whole line. */
+.brain-heads [data-step="result"] .sentence {
+  grid-column: 1 / -1;
+  max-width: 23em;
+}
+.brain-tally {
+  display: grid;
+  gap: 10px;
+  padding-top: 0.5em;
+}
+.brain-tally .say {
+  color: #c9cdd2;
+}
+/* The answer to a tap takes the tip's place. The tip keeps its room, so the messages never move under a finger. */
+.brain-tip {
+  display: grid;
+  align-items: center;
+}
+.brain-tip > * {
+  grid-area: 1 / 1;
+}
+.brain-tip > :first-child:has(+ :not(:empty)) {
+  visibility: hidden;
+}
+.brain-rings {
+  display: flex;
+  gap: 9px;
+}
+.brain-rings i {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px rgb(244 244 241 / 0.5);
+  transition: background-color 0.2s linear;
+}
+.brain-rings i[data-on] {
+  background: var(--signal);
+  box-shadow: none;
+  animation: brain-ring 0.5s var(--ease);
+}
+@keyframes brain-ring {
+  from {
+    transform: scale(1.9);
+  }
+}
+.brain-wall {
+  --type: 28px;
+  /* Always smaller than the question above it. At this size nearly every line is full. */
+  --most: 2.3vw;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: space-between;
+  justify-content: space-between;
+  gap: 0.36em 1.1em;
+  font-size: min(var(--type), var(--most));
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+}
+.brain-wall li {
+  max-width: 100%;
+}
+/* Every one on a line of its own, to see how long it is. */
+.brain-wall[data-loose] {
+  --most: 60px;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.brain-wall[data-loose] li {
+  flex: none;
+  max-width: none;
+}
+.brain-wall[data-loose] button {
+  text-wrap: nowrap;
+}
+.brain-wall button {
+  position: relative;
+  padding: 0 0 0 0.95em;
+  color: #bfc4ca;
+  text-align: left;
+  text-wrap: pretty;
+  transform-origin: 0.3em 0.62em;
+  cursor: pointer;
+  opacity: 0;
+}
+.brain-pane[data-at="wall"] .brain-wall button {
+  pointer-events: auto;
+}
+.brain-wall button[data-is="found"] {
+  color: var(--signal);
+  cursor: default;
+}
+.brain-wall button[data-is="wrong"] {
+  cursor: default;
+}
+/* The five, once the words say how the visitor did. */
+.brain-wall button[data-told] {
+  color: var(--bone);
+  transition: color 0.3s linear;
+}
+@media (hover: hover) {
+  .brain-wall button:not([data-is]):hover {
+    color: #fff;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+}
+/* Something easier to hit than the words. */
+.brain-wall button::before {
+  content: "";
+  position: absolute;
+  inset: -0.2em -0.5em -0.2em -0.1em;
+}
+
+/* His question, and what he made next, in the same big type. */
+.brain-big {
+  max-width: 8.2em;
+  margin-left: -0.03em;
+  font-size: clamp(2.4rem, min(5.35vw, 10vh), 7rem);
+  line-height: 1.05;
+  letter-spacing: -0.022em;
+}
+.brain-tool .brain-big {
+  text-wrap: balance;
+}
+.brain-under {
+  margin-top: clamp(14px, 2.4vh, 26px);
+  color: #c9cdd2;
+}
+
+/* The promises. */
+.brain-promises .sentence {
+  max-width: 13em;
+  text-wrap: balance;
+}
+.brain-rule {
+  margin-top: clamp(8px, 1.6vh, 16px);
+  color: #c9cdd2;
+}
+.brain-wire {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.brain-wire path {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.brain-card {
+  position: absolute;
+  inset: 0 var(--edge) 6% auto;
+  width: clamp(360px, 34vw, 640px);
+  height: fit-content;
+  margin-block: auto;
+  padding: clamp(18px, 3vh, 30px) clamp(20px, 2.2vw, 34px) clamp(20px, 3.2vh, 32px);
+  display: grid;
+  gap: clamp(14px, 2.8vh, 28px);
+  background: #0b0e13;
+  box-shadow: inset 0 0 0 1px rgb(244 244 241 / 0.34);
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.16s linear,
+    transform 0s linear 0.16s;
+}
+.brain[data-cards] .brain-card {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition:
+    opacity 0.3s linear 0.2s,
+    transform 0.6s var(--ease) 0.2s;
+}
+.brain-card-all {
+  display: grid;
+}
+/* What he said is at the top, and what it meant is at the bottom, right above the buttons. */
+.brain-card-in {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.9vh, 18px);
+}
+.brain-card-in:not([data-up]) {
+  visibility: hidden;
+}
+.brain-card .caption {
+  color: var(--quiet);
+}
+.brain-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  white-space: nowrap;
+}
+.brain-quote {
+  font-size: clamp(1.45rem, min(2.35vw, 4.3vh), 3rem);
+  line-height: 1.14;
+  letter-spacing: -0.016em;
+  text-wrap: pretty;
+}
+.brain-means {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+  margin-top: auto;
+}
+.brain-box {
+  flex: none;
+  width: 0.78em;
+  height: 0.78em;
+  box-shadow: inset 0 0 0 1.5px var(--signal);
+}
+.brain-answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+html:not([data-still]) .brain[data-cards] .brain-card-in[data-up] > * {
+  animation: brain-arrive 0.5s var(--ease) both;
+}
+html:not([data-still]) .brain[data-cards] .brain-card-in[data-up] > :nth-child(3) {
+  animation-delay: 0.32s;
+}
+html:not([data-still]) .brain[data-cards] .brain-card-in[data-up] > :nth-child(4) {
+  animation-delay: 0.46s;
+}
+html:not([data-still]) .brain[data-cards] [data-up] .brain-box {
+  animation: brain-box 0.45s var(--ease) 0.5s both;
+}
+@keyframes brain-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem);
+  }
+}
+@keyframes brain-box {
+  from {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+
+/* What came of it. */
+.brain-learned {
+  gap: clamp(28px, 6vh, 64px);
+}
+.brain-learned .sentence {
+  text-wrap: balance;
+}
+.brain-grids {
+  margin-block: auto;
+  display: flex;
+  align-items: flex-end;
+  gap: 0 clamp(36px, 6vw, 110px);
+}
+.brain-grids figure {
+  display: grid;
+  gap: clamp(12px, 2.2vh, 22px);
+}
+.brain-grids figcaption {
+  font-size: clamp(1rem, 1.3vw, 1.5rem);
+  font-weight: 500;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+/* Both have dots of the same size, five to a column. */
+.brain-grid {
+  --pitch: min(8.4vh, (100vw - 2 * var(--edge) - clamp(36px, 6vw, 110px)) / 22);
+  width: calc(var(--of) / 5 * var(--pitch));
+  height: calc(5 * var(--pitch));
+}
+
+/* When there's nothing to draw the web with, a picture of it stands in, and the page draws the dots to count itself. */
+.brain[data-flat] :is(.brain-hint, .brain-names, [data-step="explore"] .button) {
+  display: none;
+}
+.brain[data-flat] .brain-pane:is([data-at="wall"], [data-at="result"], [data-at="learned"]) .brain-web {
+  opacity: 0;
+}
+.brain[data-flat] .brain-pane:is([data-at="wrong"], [data-at="tool"], [data-at="promises"]) .brain-web {
+  opacity: 0.25;
+}
+.brain[data-flat] .brain-web {
+  transition: opacity 0.5s linear;
+}
+.brain[data-flat] .brain-grid {
+  display: flex;
+}
+.brain[data-flat] .brain-grid::before,
+.brain[data-flat] .brain-grid::after {
+  content: "";
+  width: calc(var(--yes) / 5 * var(--pitch));
+  background: radial-gradient(circle, var(--bone) 31%, transparent 33%) 0 0 / var(--pitch) var(--pitch);
+}
+.brain[data-flat] .brain-grid::after {
+  flex: 1;
+  background-image: radial-gradient(circle, transparent 29%, rgb(244 244 241 / 0.42) 30% 32%, transparent 33%);
+}
+
+/* The web, to look around in. */
+.brain-names button,
+.brain-label {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  white-space: nowrap;
+}
+.brain-names button {
+  padding: 1px 5px 2px;
+  background: rgb(7 9 13 / 0.72);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-shadow: var(--halo-night);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s linear;
+  cursor: pointer;
+}
+.brain-web[data-names] .brain-names button {
+  opacity: 1;
+  pointer-events: auto;
+}
+.brain-web[data-names] .brain-names button[data-off]:not(:focus-visible) {
+  opacity: 0;
+  pointer-events: none;
+}
+/* The label has its title, and shows when it has the keyboard's focus. */
+.brain-web[data-names] .brain-names button[data-lit] {
+  opacity: 0;
+}
+.brain-names:has([data-lit]:focus-visible) ~ .brain-label {
+  outline: 2px solid var(--bone);
+  outline-offset: 3px;
+}
+.brain-label {
+  padding: 9px 13px 10px;
+  background: rgb(7 9 13 / 0.9);
+  box-shadow: inset 0 0 0 1px rgb(244 244 241 / 0.3);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s linear;
+}
+.brain-label[data-on] {
+  opacity: 1;
+}
+.brain-label b {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.brain-label .caption {
+  color: #aeb4bb;
+}
+.brain-explore {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--night);
+  color: var(--bone);
+  touch-action: none;
+}
+.brain-explore .brain-web * {
+  touch-action: none;
+}
+.brain-explore::backdrop {
+  background: var(--night);
+}
+.brain-explore .brain-web {
+  height: 100lvh;
+  cursor: move;
+}
+.brain-explore .brain-web[data-over] {
+  cursor: grab;
+}
+.brain-bar {
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  padding: 18px var(--edge);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  text-shadow: var(--halo-night);
+  pointer-events: none;
+}
+.brain-bar :is(button, a) {
+  pointer-events: auto;
+}
+.brain-zoom {
+  inset: auto 0 0;
+}
+.brain-zoom > div {
+  display: flex;
+  gap: 8px;
+}
+.brain-zoom .button {
+  padding: 15px;
+  background: rgb(7 9 13 / 0.8);
+}
+.brain-zoom svg:not(.motion-toggle svg) {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+html:not([data-still]) .brain-explore[open] .brain-bar {
+  animation: brain-arrive 0.4s linear 0.25s both;
+}
+
+/* The notes at the end. */
+.brain-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 36px clamp(40px, 6vw, 128px);
+  align-items: start;
+  align-content: start;
+  padding: clamp(96px, 16vh, 160px) var(--edge) clamp(40px, 9vh, 96px);
+  background: var(--night);
+}
+.brain-prose {
+  display: grid;
+  gap: 20px;
+  max-width: 38em;
+  font-size: clamp(1.0625rem, min(1.35vw, 2.3vh), 1.6rem);
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+.brain-prose a {
+  text-decoration: underline;
+  text-decoration-color: rgb(244 244 241 / 0.45);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+.brain-prose a:hover {
+  text-decoration-color: currentColor;
+}
+
+@media (max-width: 860px) {
+  .brain-notes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones, and anything else that's taller than it is wide. */
+@media (max-width: 860px) and (min-height: 501px), (max-width: 599px) {
+  .brain-safe::before {
+    background: linear-gradient(to top, var(--night) 8%, rgb(7 9 13 / 0.8) 24%, rgb(7 9 13 / 0) 46%);
+  }
+  /* The words are at the top here. */
+  .brain-pane[data-at="promises"] .brain-safe::before {
+    background: linear-gradient(
+      var(--night) calc(var(--words) - 60px),
+      rgb(7 9 13 / 0.85) calc(var(--words) - 4px),
+      rgb(7 9 13 / 0) calc(var(--words) + 20px)
+    );
+    opacity: 1;
+  }
+  .brain-top {
+    inset-block-start: calc(var(--bar) + 2px);
+  }
+  .brain-step {
+    padding-bottom: 22px;
+  }
+  .brain-words {
+    display: block;
+  }
+  .brain .lead-why {
+    margin-top: 8px;
+  }
+  .brain .answer {
+    padding: 14px 0 0;
+  }
+  .brain .answer .caption {
+    margin-bottom: 6px;
+  }
+  .brain-words > .say,
+  .brain-words > div:last-child:has(> .button) {
+    margin-top: 14px;
+  }
+  .brain-said {
+    padding: calc(var(--bar) + 6px) var(--edge) 16px;
+    gap: clamp(12px, 2.2svh, 18px);
+  }
+  /* As big as it can be on two lines, one for each sentence. */
+  .brain-heads .sentence {
+    padding: 0;
+    font-size: clamp(1.3rem, (100vw - 2 * var(--edge)) / 13, 2.75rem);
+    line-height: 1.16;
+  }
+  .brain :is([data-step="wrong"], [data-step="learned"], [data-step="explore"]) .sentence {
+    font-size: clamp(1.3rem, 6.2vw, 2rem);
+    line-height: 1.16;
+  }
+  .brain-tally {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding-top: 12px;
+  }
+  .brain-tally .say {
+    font-size: min(0.9375rem, 4vw);
+  }
+  .brain-rings {
+    gap: 6px;
+  }
+  .brain-rings i {
+    width: 12px;
+    height: 12px;
+  }
+  .brain-wall {
+    --most: 5.2vw;
+    gap: 0.3em 1em;
+  }
+  .brain-big {
+    font-size: clamp(2.2rem, 12vw, 4rem);
+  }
+  .brain-promises {
+    justify-content: flex-start;
+    padding-top: calc(var(--bar) + 50px);
+  }
+  .brain-promises .sentence {
+    padding: 0;
+    font-size: clamp(1.4rem, 6.6vw, 2.2rem);
+  }
+  /* On one line, on all but the narrowest. */
+  .brain .brain-rule {
+    margin-top: 6px;
+    font-size: clamp(14px, (100vw - 2 * var(--edge)) / 21, 1.0625rem);
+    text-wrap: balance;
+  }
+  .brain-card {
+    inset: auto var(--edge) 18px;
+    width: auto;
+    padding: 16px 18px 18px;
+    gap: 16px;
+  }
+  .brain-card-in {
+    gap: 9px;
+  }
+  .brain-quote {
+    font-size: clamp(1.25rem, 5.9vw, 2rem);
+  }
+  .brain-card .button {
+    padding: 14px 17px 15px;
+  }
+  .brain-learned {
+    gap: 26px;
+  }
+  .brain-grids {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: clamp(20px, 4svh, 34px);
+  }
+  .brain-grids figure {
+    gap: 10px;
+  }
+  .brain-grid {
+    --pitch: min(2.9svh, (100vw - 2 * var(--edge)) / 15);
+  }
+  .brain-names button {
+    font-size: 13px;
+  }
+}
+
+/* Phones without much height, like most of them until the browser's bars slide away. The lights still need some room. */
+@media (max-width: 599px) and (max-height: 720px) {
+  .brain-wall {
+    line-height: 1.17;
+  }
+  .brain .lead-why {
+    font-size: 1.0625rem;
+  }
+  .brain .answer {
+    padding-top: 10px;
+  }
+  .brain .answer .say {
+    font-size: 1rem;
+  }
+  .brain-promises {
+    padding-top: calc(var(--bar) + 42px);
+  }
+  .brain-promises .sentence {
+    font-size: 1.35rem;
+  }
+  .brain-card {
+    bottom: 14px;
+    padding: 13px 16px 14px;
+    gap: 12px;
+  }
+  .brain-card-in {
+    gap: 7px;
+  }
+  .brain-quote {
+    font-size: 1.2rem;
+  }
+  .brain-card .say {
+    font-size: 1rem;
+  }
+  .brain-card .button {
+    padding: 11px 15px 12px;
+  }
+}
+
+@media (max-width: 385px) {
+  .brain .brain-card-top {
+    column-gap: 8px;
+    font-size: 11px;
+  }
+}
+
+/* Phones on their side keep the wide layout, packed tighter. */
+@media (min-width: 600px) and (max-height: 500px) {
+  .brain {
+    --name: 2.2rem;
+    --base: 14px;
+    --side: 40%;
+    --gutter: 24px;
+  }
+  .brain-top {
+    inset-block-start: calc(var(--bar) - 8px);
+  }
+  .brain .sentence {
+    padding: 0;
+    font-size: 1.3rem;
+  }
+  .brain .say {
+    font-size: 0.9375rem;
+  }
+  .brain .lead-why {
+    margin-top: 4px;
+    font-size: 1.0625rem;
+  }
+  .brain .answer .caption {
+    margin-bottom: 4px;
+  }
+  .brain-said {
+    gap: 8px;
+    padding: calc(var(--bar) - 4px) var(--edge) 12px;
+  }
+  .brain-heads .sentence {
+    font-size: 1.6rem;
+  }
+  .brain-tally {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 14px;
+    padding-top: 6px;
+  }
+  .brain .brain-tally .say {
+    font-size: 0.875rem;
+  }
+  .brain-rings {
+    gap: 6px;
+  }
+  .brain-rings i {
+    width: 12px;
+    height: 12px;
+  }
+  .brain-big {
+    font-size: 2rem;
+  }
+  .brain-under,
+  .brain-rule {
+    margin-top: 6px;
+  }
+  .brain-card {
+    inset-block: calc(var(--bar) - 8px) 0;
+    width: 48%;
+    padding: 14px 18px 16px;
+    gap: 12px;
+  }
+  .brain-card-in {
+    gap: 7px;
+  }
+  .brain-quote {
+    font-size: 1.2rem;
+  }
+  .brain .button {
+    padding: 11px 15px 12px;
+    font-size: 16px;
+  }
+  .brain-learned {
+    gap: 16px;
+    padding-top: calc(var(--bar) + 6px);
+  }
+  .brain-grids figure {
+    gap: 6px;
+  }
+  .brain-grids figcaption {
+    font-size: 0.9375rem;
+  }
+  .brain-grid {
+    --pitch: min(7.9vh, (100vw - 2 * var(--edge) - 36px) / 22);
+  }
+  .brain-names button {
+    font-size: 12px;
+  }
+}
+
+/* Without motion, one finished step replaces another. */
+[data-still] .brain :is(*, *::before, *::after) {
+  transition: none !important;
+  animation: none !important;
+}
+/* Without scripts it's all there to read, one thing after another. */
+@media (scripting: none) {
+  .bar:has(~ main .brain) {
+    background: var(--night);
+  }
+  .brain {
+    height: auto;
+    padding: calc(var(--bar) + 8vh) var(--edge) 0;
+    background: var(--night);
+  }
+  .brain :is(.brain-pane, .brain-safe, .brain-step, .brain-said, .brain-card) {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    opacity: 1;
+    transform: none !important;
+  }
+  .brain-safe {
+    display: grid;
+    gap: 88px;
+  }
+  .brain :is([data-step], .brain-wall button) {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .brain :is(.mark, .brain-web, .brain-top, .brain-tally, .brain-wire, .brain-grid, .brain-answers, .brain-box, [data-step="result"], [data-step="explore"]),
+  .brain-card-in:last-child,
+  .brain-safe::before {
+    display: none;
+  }
+  .brain-card {
+    background: none;
+    box-shadow: none;
+  }
+  .brain-card-all {
+    gap: 40px;
+  }
+  .brain-card-in {
+    grid-area: auto;
+    visibility: visible !important;
+  }
+}

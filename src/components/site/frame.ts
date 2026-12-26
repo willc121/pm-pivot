@@ -88,10 +88,14 @@ export function steer(next: Steering) {
 /** When the page opened, or last started over. */
 export const opened = { at: 0 };
 
-/** Goes straight back to the top, even in the middle of a glide, as if the page had just opened. */
-export function startOver() {
+/** Goes straight to a place, even in the middle of a glide. In pixels from the top. */
+export function jump(top: number) {
   driver?.reset();
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top, behavior: "instant" });
+}
+/** Goes straight back to the top, as if the page had just opened. */
+export function startOver() {
+  jump(0);
   opened.at = performance.now();
 }
 

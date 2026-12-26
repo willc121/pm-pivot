@@ -21,6 +21,14 @@ export const medevac: Project = {
   picture: "terrain",
 };
 
+export const secondBrain: Project = {
+  name: "Second Brain",
+  year: "2026",
+  why: "There’s a lot to remember when you start a new job, so I made a tool that turns my emails, chats and meetings into notes. Then I made another one that finds to-dos I forgot to write down.",
+  link: { href: "/second-brain", label: "Look inside" },
+  picture: "web",
+};
+
 export const harvest: Project = {
   name: "Harvest Now, Decrypt Later",
   year: "2026",
@@ -48,4 +56,4 @@ export const hotdog: Project = {
 };
 
 /** The homepage list, in order. Add, cut or move a project here and the page follows. */
-export const projects = [medevac, harvest, garmin, hotdog];
+export const projects = [medevac, secondBrain, harvest, garmin, hotdog];
