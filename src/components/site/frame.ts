@@ -105,3 +105,5 @@ export const isStill = () => document.documentElement.hasAttribute("data-still")
 export const PINNED = "(min-width: 861px)";
 /** Phones and tablets, where the browser does the scrolling and the stopping. Matches the stylesheets. */
 export const TOUCH = "(hover: none) and (pointer: coarse)";
+/** A phone held upright, where each project gets a screen of its own. Matches main.css. */
+export const UPRIGHT = `${TOUCH} and (max-width: 640px) and (orientation: portrait)`;

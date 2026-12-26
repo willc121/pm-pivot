@@ -198,11 +198,13 @@ export default function Garmin({ children, history, fitness, story, captions, an
     const arrive = () => {
       const before = arrivedFrom("activities");
       if (!before) return;
-      if (before.visible) carry = { from: boxOf(before.picture, root.getBoundingClientRect()), at: 0 };
+      // On the shortest phones the homepage's chart runs across and this one runs down, so it can't turn into it.
+      const carries = before.visible && (across.matches || before.picture.height > 130);
+      if (carries) carry = { from: boxOf(before.picture, root.getBoundingClientRect()), at: 0 };
       else surface.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450 });
       // Phones leave from further down the page, so the chart comes in past the key. The key waits for it.
       const legend = root.querySelector(".garmin-key")!;
-      if (before.visible && before.picture.top < legend.getBoundingClientRect().top)
+      if (carries && before.picture.top < legend.getBoundingClientRect().top)
         legend.animate([{ opacity: 0 }, { opacity: 0, offset: 0.6 }, { opacity: 1 }], { duration: 1000 });
       glide(root.querySelector("h1")!, before.name);
     };

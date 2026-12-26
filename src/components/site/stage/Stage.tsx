@@ -3,7 +3,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { photo } from "@/content/photo";
-import { clamp, isStill, onFrame, opened, PINNED, TOUCH } from "../frame";
+import { clamp, isStill, onFrame, opened, PINNED, TOUCH, UPRIGHT } from "../frame";
 import { isPaused } from "../motion";
 import type { Pair } from "./flight";
 import {
@@ -82,6 +82,7 @@ export default function Stage() {
     const small = window.matchMedia("(max-width: 640px)").matches;
     const wideScreen = window.matchMedia(PINNED);
     const touch = window.matchMedia(TOUCH);
+    const upright = window.matchMedia(UPRIGHT);
     let engine: ReturnType<typeof createTerrain> = null;
     let pair: Pair | null = null;
     let calling: Promise<void> | undefined;
@@ -267,8 +268,6 @@ export default function Stage() {
       const view = viewport(width, height);
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
-      // Phones held upright show one project per screen, and the map only gets part of it.
-      const framed = !pinned && touch.matches && height >= width;
       const goal = current === "medevac" ? missionAt(tick, touch.matches) : scroll / height;
       if (started !== opened.at) {
         // Starting over cuts straight to the opening, whatever was on screen.
@@ -293,10 +292,10 @@ export default function Stage() {
       if (hiddenAt && now - hiddenAt > 700) return;
 
       const frame = measure(pinned);
-      const key = [width, height, toolbar, pinned, framed, frame.width, frame.height, pinned ? frame.y : ""].join();
+      const key = [width, height, toolbar, pinned, upright.matches, frame.width, frame.height, pinned ? frame.y : ""].join();
       if (key !== shape) {
         shape = key;
-        take = current === "home" ? home(view, frame, pinned, framed) : mission(view, frame, toolbar);
+        take = current === "home" ? home(view, frame, pinned, upright.matches) : mission(view, frame, toolbar);
         awake = 3;
       }
 

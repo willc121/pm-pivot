@@ -1141,9 +1141,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
     --above: 96px;
     scroll-margin-top: var(--above);
   }
-}
-/* About is a whole swipe away from the last one, whichever that is. */
-@media (hover: none) and (pointer: coarse) and (max-width: 860px) and (orientation: landscape) {
+  /* About is a whole swipe away from the last one, whichever that is. */
   html:not([data-still]) .projects {
     border-bottom: 12lvh solid var(--night);
     > li:last-child {
@@ -1152,17 +1150,27 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
 }
 /*
- * Held upright, a whole project fits on the screen where a swipe lands, even while the browser's bars are showing. The words
- * and the button come first, and the picture gets whatever height is left. What comes next is a whole swipe away.
+ * On a phone held upright, a whole project fits on the screen where a swipe lands, even while the browser's bars are
+ * showing. The words and the button come first, and the picture gets whatever height is left. What comes next is a whole
+ * swipe away.
  */
-@media (hover: none) and (pointer: coarse) and (max-width: 860px) and (orientation: portrait) {
+@media (hover: none) and (pointer: coarse) and (max-width: 640px) and (orientation: portrait) {
+  /*
+   * Chrome only picks where to stop a moment after the finger lifts, and a hard swipe has gone a lot further by then. At
+   * this distance none of them went past a project in tests.
+   */
+  main[data-page="home"] {
+    --swipe: 135lvh;
+  }
   html:not([data-still]) .projects {
     --rest: calc(var(--swipe) - 100svh);
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--rest);
     padding-bottom: var(--rest);
-    > li {
+    border: 0;
+    > li,
+    > li:last-child {
       display: flex;
       flex-direction: column;
       min-height: calc(100svh - var(--above, 0px));
@@ -1212,7 +1220,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
       height: auto;
       margin-top: clamp(10px, 2.6svh, 26px);
     }
-    /* Too short for a line of type per year, so time runs across instead. */
+    /* Too short for a line of type per year, so time runs across instead. Garmin.tsx goes by the same height. */
     @container (max-height: 130px) {
       .activities-plot svg {
         inset: 0;
@@ -1232,13 +1240,15 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
       }
     }
     .hotdog {
+      overflow: visible;
       container-type: size;
       display: flex;
       flex-direction: column;
       justify-content: center;
     }
     .hotdog img {
-      width: min(100%, (100cqh - 32px) * 2.25);
+      /* The credit under it takes two lines on the narrowest phones. */
+      width: min(100%, (100cqh - 50px) * 2.25);
       margin-inline: auto;
     }
   }
