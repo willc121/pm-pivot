@@ -16,6 +16,7 @@ uniform vec4 uCamera; // sine and cosine of the heading, km per pixel, height in
 uniform vec3 uAir;
 uniform vec4 uShade;
 uniform float uExposure, uNight, uCool, uPaper, uClear;
+uniform vec2 uWindow; // top and bottom, 0 to 1 down the screen
 out vec4 color;
 
 const vec3 NIGHT = vec3(7., 9., 13.) / 255.;
@@ -67,11 +68,12 @@ void main() {
   c = mix(c, lum * vec3(.060, .092, .170), uNight);
 
   c = mix(haze(normalize(off + 1e-6)), c, exp(-length(vec3(off, uCamera.w)) * uAir));
-  // The ground fades out before its data does.
-  float ground = inside(uBox[0], 80.);
+  // The ground fades out before its data does, and before its window ends.
+  float y = 1. - frag.y / uSize.y;
+  vec2 window = smoothstep(0., .07, vec2(y - uWindow.x, uWindow.y - y));
+  float ground = inside(uBox[0], 80.) * window.x * window.y;
   c *= ground;
 
-  float y = 1. - frag.y / uSize.y;
   float head = 1. - smoothstep(0., .2, y);
   c *= (1. - uShade.y * smoothstep(uShade.z, uShade.w, y)) * (1. - uShade.x * head * head);
 

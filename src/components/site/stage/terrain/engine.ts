@@ -23,6 +23,8 @@ export type Look = {
   foot: number;
   /** Where the bottom shade starts and ends, 0 to 1 down the screen. */
   footRange: readonly [number, number];
+  /** The top and bottom of what the map shows through, 0 to 1 down the screen. */
+  window: readonly [number, number];
   /** 0 is late afternoon, 1 is blank paper. */
   paper: number;
   /** 0 is late afternoon, 1 is before daylight. */
@@ -152,6 +154,7 @@ export function createTerrain(canvas: HTMLCanvasElement, layers: readonly Layer[
       const [thin, low] = [density(height, 7.5), density(height, 0.74) * 0.038];
       gl.uniform3f(at("uAir"), 0.0072 * thin + low, 0.0084 * thin + low, 0.0104 * thin + low);
       gl.uniform4f(at("uShade"), look.head, look.foot, look.footRange[0], look.footRange[1]);
+      gl.uniform2f(at("uWindow"), ...look.window);
       gl.uniform1f(at("uExposure"), look.exposure);
       gl.uniform1f(at("uNight"), look.night);
       gl.uniform1f(at("uCool"), look.cool);

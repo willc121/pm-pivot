@@ -41,7 +41,7 @@ export function drawPicture(canvas: HTMLCanvasElement, { lines: says, older, saf
   const orders = [0, 1].map(() => shuffle(says.map((_, i) => i).slice(1)));
 
   let size = { w: 0, h: 0, dpr: 1, cell: 0, row: 0, top: 0, seam: 0, stacked: false };
-  let big = { cell: 0, row: 0, columns: 0, gap: 0, type: 17, spots: [] as number[][] };
+  let big = { cell: 0, row: 0, columns: 0, half: 0, type: 17, above: 0, below: 0, spots: [] as number[][] };
   let lines: Line[] = [];
   let time = 0;
   /** Seconds since it was picked, and since it stopped being. */
@@ -54,30 +54,44 @@ export function drawPicture(canvas: HTMLCanvasElement, { lines: says, older, saf
     const dpr = Math.min(devicePixelRatio || 1, w < 700 ? 3 : 2);
     [canvas.width, canvas.height] = [Math.round(w * dpr), Math.round(h * dpr)];
     const snap = (length: number) => Math.round(length * dpr) / dpr;
+    const style = getComputedStyle(canvas);
+    /** In the homepage's list, a phone held upright may only have room for a short one. */
+    const short = !!style.getPropertyValue("--short");
     // The wall is as fine as it is on the project's own page.
-    const stacked = w / h < 1.2;
+    const stacked = short || w / h < 1.2;
     const cell = snap(stacked ? clamp(w / 60, 6.2, 9) : clamp(w / 180, 6.4, 14));
     const row = snap(cell * ASPECT);
-    const top = parseFloat(getComputedStyle(canvas).getPropertyValue("--top")) || 0;
+    const top = parseFloat(style.getPropertyValue("--top")) || 0;
     const middle = (top + h) / 2;
     const seam = stacked ? middle : w / 2;
     size = { w, h, dpr, cell, row, top, seam, stacked };
 
-    // The example takes two lines, in the biggest type that leaves the wall some room.
+    // The example takes two lines, as big as the wall leaves room for. In a short picture, one line comes out bigger.
     const type = w < 700 ? 15 : 17;
-    const gap = type * 2;
-    const columns = 15;
-    const room = stacked ? [w * 0.8, (h - top) / 2 - 2 * gap - 7 * row] : [w * 0.33, h - top - 2 * gap - 8 * row];
-    const grow = clamp(Math.min(room[0] / columns / cell, room[1] / 2 / row), 1, 3.4);
-    const wideAs = columns * cell * grow;
     const edge = clamp(w * 0.028, 20, 56);
+    const tall = stacked ? (h - top) / 2 : h - top;
+    const two = Math.min((w * (stacked ? 0.8 : 0.33)) / 15 / cell, (tall - 4 * type - (stacked ? 7 : 8) * row) / 2 / row);
+    const one = Math.min((w - 2 * edge) / says[0].length / cell, (tall - 2 * type) / row);
+    const flat = short && one > two;
+    const columns = flat ? says[0].length : 15;
+    const grow = clamp(flat ? one : two, 1, 3.4);
+    const wideAs = columns * cell * grow;
+    /** How far it reaches up and down from its middle, and how far the wall stays away. */
+    const half = (row * grow) / (flat ? 2 : 1);
+    const clear = flat ? Math.round((half + 2 * type) / row) * row - 0.01 : half + 2 * type + 4;
+    // With hardly any height, there's only room for the words above it.
+    const bare = flat && tall < 2 * half + 3 * type;
+    const down = bare ? type / 2 : 0;
+    // If the wall has an odd line left over, it goes by the seam, where it shows.
+    const out = flat && Math.floor((tall - 2 * clear - 4) / row) % 2 > 0 ? row / 2 : 0;
     const spots = stacked
-      ? [[edge + wideAs / 2, (top + middle) / 2], [edge + wideAs / 2, (middle + h) / 2]]
+      ? [[edge + wideAs / 2, (top + middle) / 2 + down - out], [edge + wideAs / 2, (middle + h) / 2 + down + out]]
       : [[w / 4, middle - 4], [(w * 3) / 4, middle - 4]];
-    big = { cell: cell * grow, row: row * grow, columns, gap, type, spots };
+    const [above, below] = flat ? [0.6, bare ? 0 : 1.3] : [0.95, 1.6];
+    big = { cell: cell * grow, row: row * grow, columns, half, type, above, below, spots };
 
     // Everyone else's messages, in lines that keep clear of it.
-    const hole = [stacked ? w : wideAs / 2 + 2 * cell, row * grow + gap + 4];
+    const hole = [stacked ? w : wideAs / 2 + 2 * cell, clear];
     const reach = stacked ? Math.hypot(w / 2, (h - top) / 4) : Math.hypot(w / 4, (h - top) / 2);
     lines = [];
     spots.forEach(([cx, cy], side) => {
@@ -169,15 +183,15 @@ export function drawPicture(canvas: HTMLCanvasElement, { lines: says, older, saf
         const beat = Math.floor(time * 2.4 + ((i * 7) % 11) * 0.31);
         const swapped = !still && luck(i * 31, beat) < 0.06 ? saved[(i * 5 + beat) % saved.length] : saved[i];
         g!.fillStyle = tried ? ink(SIGNAL, SIGNAL, 0, 1) : ink(BONE, BONE, 0, 1);
-        write(opened ? c : tried ? symbol() : swapped, left + column * big.cell, cy + (line - 1) * big.row, size2);
+        write(opened ? c : tried ? symbol() : swapped, left + column * big.cell, cy - big.half + line * big.row, size2);
       });
       const [sent, fate] = labels[side];
       g!.font = `500 ${big.type}px ${sans}`;
       g!.fillStyle = ink(BONE, BONE, 0, 1);
-      g!.fillText(sent, left, cy - big.row - big.type * 0.95);
+      g!.fillText(sent, left, cy - big.half - big.type * big.above);
       g!.font = `400 ${big.type}px ${sans}`;
       g!.fillStyle = ink(BONE, BONE, 0, (side ? 0.72 : 1) * ramp(wave, side ? 1.15 : 0.75, side ? 1.45 : 1.05));
-      g!.fillText(fate, left, cy + big.row + big.type * 1.6);
+      if (big.below) g!.fillText(fate, left, cy + big.half + big.type * big.below);
     });
 
     const line = g!.createLinearGradient(0, stacked ? 0 : top, stacked ? w : 0, stacked ? 0 : h - 20);

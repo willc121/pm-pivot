@@ -1092,18 +1092,21 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   main[data-page="home"] > section:first-of-type {
     scroll-margin-bottom: -50lvh;
   }
+  /* How far a whole swipe is. It's over a screen, because a hard one runs on for a moment before the browser holds it. */
+  main[data-page="home"] {
+    --swipe: 112lvh;
+  }
   html:not([data-still]) {
     /*
      * About is only about half a screen tall, so a finger could drag right past it. The mountain gets the rest of the screen
-     * under it, and "Let's talk." comes a whole swipe later. That's more than a screen, and even more on a phone held
-     * sideways, because a hard swipe runs on for a moment before the browser holds it.
+     * under it, and "Let's talk." comes a whole swipe later. A phone held sideways needs even more room for that.
      */
     .about {
       min-height: min(450px, 100lvh);
       align-content: start;
     }
     .contact {
-      --room: max(170px, 112lvh - 450px);
+      --room: max(170px, var(--swipe) - 450px);
       --above: calc(var(--bar) + 5vh + var(--room));
       min-height: calc(100lvh - var(--foot) + var(--room));
       padding-top: var(--above);
@@ -1135,13 +1138,108 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
   /* With the title above it. */
   .projects > li:first-child {
-    scroll-margin-top: 96px;
+    --above: 96px;
+    scroll-margin-top: var(--above);
   }
-  /* About is a whole swipe away from the last one, whichever that is. */
+}
+/* About is a whole swipe away from the last one, whichever that is. */
+@media (hover: none) and (pointer: coarse) and (max-width: 860px) and (orientation: landscape) {
   html:not([data-still]) .projects {
     border-bottom: 12lvh solid var(--night);
     > li:last-child {
       min-height: 100lvh;
+    }
+  }
+}
+/*
+ * Held upright, a whole project fits on the screen where a swipe lands, even while the browser's bars are showing. The words
+ * and the button come first, and the picture gets whatever height is left. What comes next is a whole swipe away.
+ */
+@media (hover: none) and (pointer: coarse) and (max-width: 860px) and (orientation: portrait) {
+  html:not([data-still]) .projects {
+    --rest: calc(var(--swipe) - 100svh);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--rest);
+    padding-bottom: var(--rest);
+    > li {
+      display: flex;
+      flex-direction: column;
+      min-height: calc(100svh - var(--above, 0px));
+      padding-block: var(--bar) 0;
+      box-shadow: 0 var(--rest) var(--night);
+    }
+    > li:first-child {
+      padding-top: 0;
+    }
+    .project-text {
+      padding-block: clamp(16px, 4svh, 34px) clamp(16px, 2.6svh, 24px);
+    }
+    .detail {
+      margin-top: clamp(8px, 1.9svh, 16px);
+      gap: clamp(10px, 2.1svh, 18px);
+    }
+    .reason {
+      font-size: clamp(1rem, 2.75svh, 1.1875rem);
+    }
+    .picture {
+      flex: 1 0 110px;
+    }
+    :is(.map-window, .harvest-picture canvas, .photo img) {
+      position: absolute;
+      inset: 0;
+      height: 100%;
+      object-fit: cover;
+    }
+    .harvest-picture canvas {
+      --short: 1;
+    }
+    .activities {
+      flex-basis: auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: clamp(10px, 3.3svh, 28px);
+    }
+    .activities-key,
+    .activities-key ul {
+      gap: 4px 9px;
+    }
+    .activities-key i {
+      margin-right: 6px;
+    }
+    .activities-plot {
+      flex: 1 0 74px;
+      height: auto;
+      margin-top: clamp(10px, 2.6svh, 26px);
+    }
+    /* Too short for a line of type per year, so time runs across instead. */
+    @container (max-height: 130px) {
+      .activities-plot svg {
+        inset: 0;
+        width: 100%;
+        height: calc(100% - 20px);
+        transform: none;
+      }
+      .activities-plot span {
+        top: auto;
+        bottom: 0;
+        left: calc(var(--at) * 100%);
+        font-size: 0;
+      }
+      .activities-plot span::after {
+        content: attr(data-short);
+        font-size: 12px;
+      }
+    }
+    .hotdog {
+      container-type: size;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .hotdog img {
+      width: min(100%, (100cqh - 32px) * 2.25);
+      margin-inline: auto;
     }
   }
 }

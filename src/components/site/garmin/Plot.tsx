@@ -32,7 +32,12 @@ export default function Plot({ history }: { history: History }) {
         ))}
       </svg>
       {years.map((year) => (
-        <span key={year.year} className="caption" style={{ "--at": year.day / days } as CSSProperties}>
+        <span
+          key={year.year}
+          className="caption"
+          data-short={`’${String(year.year).slice(2)}`}
+          style={{ "--at": year.day / days } as CSSProperties}
+        >
           {year.year}
         </span>
       ))}

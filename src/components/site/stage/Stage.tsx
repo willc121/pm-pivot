@@ -267,6 +267,8 @@ export default function Stage() {
       const view = viewport(width, height);
       const portrait = isPortrait(width, height);
       const pinned = current === "medevac" || wideScreen.matches;
+      // Phones held upright show one project per screen, and the map only gets part of it.
+      const framed = !pinned && touch.matches && height >= width;
       const goal = current === "medevac" ? missionAt(tick, touch.matches) : scroll / height;
       if (started !== opened.at) {
         // Starting over cuts straight to the opening, whatever was on screen.
@@ -291,10 +293,10 @@ export default function Stage() {
       if (hiddenAt && now - hiddenAt > 700) return;
 
       const frame = measure(pinned);
-      const key = [width, height, toolbar, pinned, frame.width, frame.height, pinned ? frame.y : ""].join();
+      const key = [width, height, toolbar, pinned, framed, frame.width, frame.height, pinned ? frame.y : ""].join();
       if (key !== shape) {
         shape = key;
-        take = current === "home" ? home(view, frame, pinned) : mission(view, frame, toolbar);
+        take = current === "home" ? home(view, frame, pinned, framed) : mission(view, frame, toolbar);
         awake = 3;
       }
 

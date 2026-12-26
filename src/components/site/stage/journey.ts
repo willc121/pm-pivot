@@ -65,6 +65,9 @@ function overview(view: Viewport, frame: Frame, zoom = 1) {
   return overhead(mix(sites.pickup.at, sites.bagram.at, 0.5), scale, anchor, view);
 }
 
+/** For a map that fills the screen. Its own edges stay out of sight. */
+const everywhere = [-1, 2] as const;
+
 /** Dark ground for text that starts `text` pixels up from the bottom of the screen. */
 const footing = (text: number, height: number) => [1 - (text * 1.5) / height, 1 - (text * 0.68) / height] as const;
 
@@ -86,8 +89,11 @@ export const showing = (index: number, touch = false) =>
   index ? turn(index, touch) + paceOf(touch).each * 0.4 : list.land + 0.07;
 export const listLength = (count: number, touch = false) => turn(count, touch) - list.pin;
 
-/** The sun sets on the photo until it is night. The map comes up out of the dark, and then its day begins. */
-export function home(view: Viewport, frame: Frame, pinned: boolean) {
+/**
+ * The sun sets on the photo until it is night. The map comes up out of the dark, and then its day begins. If it's `framed`,
+ * it ends where its window does, so it stays off the title and the name.
+ */
+export function home(view: Viewport, frame: Frame, pinned: boolean, framed: boolean) {
   const land = pinned ? list.land : 1;
   const at = (...points: [number, number][]) => curve(points.map(([s, value]) => [s * land, value]));
   const camera = flightPath([
@@ -115,7 +121,17 @@ export function home(view: Viewport, frame: Frame, pinned: boolean) {
       photo: { hour: hour(s), push: push(s), drop: 0 },
       chart: {
         camera: { ...shot, anchor: [shot.anchor[0], (top + frame.height / 2) / view.height] },
-        look: { exposure: exposure(s), foot: foot(s), head: 0.6, footRange, paper: 0, night: night(s), cool: 1, clear: 1 },
+        look: {
+          exposure: exposure(s),
+          foot: foot(s),
+          head: 0.6,
+          footRange,
+          window: framed ? [top / view.height, (top + frame.height) / view.height] : everywhere,
+          paper: 0,
+          night: night(s),
+          cool: 1,
+          clear: 1,
+        },
         map: { now: now(s), shown: shown(s), wide: 1 },
       },
     };
@@ -238,6 +254,7 @@ export function mission(view: Viewport, frame: Frame, toolbar: number): (s: numb
         foot: foot(s),
         head: head(s),
         footRange: [footTop(s), footBottom(s)],
+        window: everywhere,
         paper: paper(s),
         night: 0,
         cool: cool(s),
@@ -288,6 +305,7 @@ export function blend(a: Scene, b: Scene, t: number): Scene {
         foot: between(from.foot, to.foot, t),
         head: between(from.head, to.head, t),
         footRange: pair(from.footRange, to.footRange, t),
+        window: pair(from.window, to.window, t),
         paper: between(from.paper, to.paper, t),
         night: between(from.night, to.night, t),
         cool: between(from.cool, to.cool, t),
