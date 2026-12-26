@@ -9,6 +9,10 @@ const LONGEST = 1.1;
 const FLICK = 1;
 /** Past the sunset, where the list comes in by itself. In screens, like every position here. */
 const NIGHT = 0.6;
+/** This close to a part of the page, it's already there. */
+const NEAR = 0.03;
+/** A mouse wheel that's still rolling clicks more often than this. In milliseconds. */
+const ROLL = 350;
 const easing = (t: number) => 1 - (1 - t) ** 3;
 
 type List = {
@@ -18,14 +22,16 @@ type List = {
   /** Which project is up, and a way to pick another. */
   shown: () => number;
   pick: (index: number) => void;
+  /** Where each part after the list is. */
+  after: () => number[];
 };
 
 /**
- * Stops the wheel at every project in the pinned list. One push moves one project, however hard it is, and the first one
- * from the opening lands on the first project. The opening itself still follows slow fingers, so the sun sets as they move.
- * The keyboard goes one project at a time too. The pages for the projects have stops of their own, in scroll/stops.ts.
+ * Stops the wheel at every project in the pinned list, and then at every part after it. One push moves one step, however
+ * hard it is, and the first one from the opening lands on the first project. Slow fingers still move the opening and the
+ * parts by hand. The keyboard goes one step at a time too. The projects' own pages have other stops, in scroll/stops.ts.
  */
-export function createStops({ count, height, shown, pick }: List) {
+export function createStops({ count, height, shown, pick, after }: List) {
   const pushes = createPushes();
   const first = showing(0);
   /** Where the list lets go of the screen. The last project is up well before that, and stays put until then. */
@@ -38,6 +44,7 @@ export function createStops({ count, height, shown, pick }: List) {
   let push = -1;
   /** Where the push began. */
   let from = 0;
+  let last = -Infinity;
   let timer = 0;
 
   /** Glides somewhere, and returns how long that takes. */
@@ -55,6 +62,19 @@ export function createStops({ count, height, shown, pick }: List) {
     return glide(at);
   }
 
+  /** Glides to the next part after the list, or back to the last project. Returns 0 if there's nothing further that way. */
+  function pass(way: number, from: number) {
+    const next = way > 0 ? after().find((at) => at > from + NEAR) : after().findLast((at) => at < from - NEAR);
+    if (next === undefined) return way < 0 ? open(count - 1, end) : 0;
+    letGo();
+    return glide(next);
+  }
+  /** Nothing moves until the list lets go of the screen, so whatever leaves it starts from there. */
+  function letGo() {
+    if (page!.scroll < end * height()) page!.scrollTo(end * height(), { immediate: true });
+  }
+
+  const gliding = () => performance.now() < until && page!.isScrolling === "smooth";
   /** Whether it's on its way to a project. */
   const moving = () => !!page && page.isScrolling === "smooth" && Math.abs(page.targetScroll - goal) < 2;
 
@@ -63,10 +83,16 @@ export function createStops({ count, height, shown, pick }: List) {
     take(delta: number, at: number, by: Page) {
       page = by;
       window.clearTimeout(timer);
-      const { id, way, used, meant, speed } = pushes.read(delta, at);
+      const { id, way, used, meant, trackpad, speed } = pushes.read(delta, at);
       const now = page.targetScroll / height();
-      if (id !== push) [push, from] = [id, now];
+      const rolling = !trackpad && at - last < ROLL;
+      last = at;
+      // Another push while it glides past the list goes on from where that ends.
+      const passing = now > end && gliding();
+      if (id !== push) [push, from] = [id, passing ? goal / height() : now];
       if (used) return true;
+      const flick = speed > FLICK;
+      if (passing && (rolling || !flick)) return true;
 
       const inside = from > first - 0.07 && from <= end + 0.001;
       const next = shown() + way;
@@ -75,22 +101,26 @@ export function createStops({ count, height, shown, pick }: List) {
         return true;
       }
       const to = now + delta / height();
-      if (inside && way > 0) {
-        if (!meant) return true;
-        // Nothing moves until the list lets go, so it leaves from there.
-        if (now < end) page.scrollTo(end * height(), { immediate: true });
+      if (from > end || (inside && way > 0)) {
+        if (inside && !meant) return true;
+        if (flick || (way < 0 && to <= end)) {
+          // A flick creeps a little before it's fast enough to tell. Any further, and that was slow fingers.
+          const lasts = pass(way, passing || Math.abs(now - from) < 0.15 ? from : now);
+          if (lasts) pushes.use(at, lasts);
+          return lasts > 0;
+        }
+        if (inside) {
+          letGo();
+          from = end;
+        }
         return false;
       }
-      if (from > end && way < 0 && to <= end) {
-        pushes.use(at, open(count - 1, end));
-        return true;
-      }
-      if (from <= first && way > 0 && (speed > FLICK || to > NIGHT)) {
+      if (from <= first && way > 0 && (flick || to > NIGHT)) {
         pushes.use(at, open(0));
         return true;
       }
       if (now <= first && way < 0) {
-        if (speed > FLICK) {
+        if (flick) {
           pushes.use(at, glide(0));
           return true;
         }
@@ -106,7 +136,7 @@ export function createStops({ count, height, shown, pick }: List) {
     step(way: number, by: Page, held: boolean) {
       page = by;
       window.clearTimeout(timer);
-      const busy = performance.now() < until && page.isScrolling === "smooth";
+      const busy = gliding();
       if (busy && held) return true;
       const now = (busy ? goal : page.scroll) / height();
       if (now < first - 0.02) {
@@ -115,13 +145,11 @@ export function createStops({ count, height, shown, pick }: List) {
         else return false;
         return true;
       }
-      // What comes after the list starts a screen below where it lets go.
-      const below = end + 1;
-      const next = now > end ? (way > 0 || now > below + 0.02 ? count : count - 1) : (busy ? aim : shown()) + way;
+      if (now > end + 0.001) return pass(way, now) > 0;
+      const next = (busy ? aim : shown()) + way;
       if (next < 0) glide(0);
       else if (next < count) open(next);
-      else if (now <= end) glide(below);
-      else return false;
+      else return pass(way, now) > 0;
       return true;
     },
     moving,

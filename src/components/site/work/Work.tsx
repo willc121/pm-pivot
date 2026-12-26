@@ -14,7 +14,7 @@ const at = (place: (touch: boolean) => number) => ({ "--at": place(false), "--at
 
 /**
  * Every project in one list. On wide screens the list pins and scroll, hover or focus picks one. Each push of the wheel, or
- * press of Page Down, moves one project.
+ * press of Page Down, moves one project, and then on to each part after the list.
  * On phones, and without motion, each project is simply its own block.
  */
 export default function Work({ pictures }: { pictures: ReactNode[] }) {
@@ -31,11 +31,16 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     let picked = -1;
     /** One screen, in pixels. */
     let tall = window.innerHeight;
+    const parts = [...el.closest("main")!.querySelectorAll<HTMLElement>(":scope > .work ~ section")];
     const stops = createStops({
       count: items.length,
       height: () => tall,
       shown: () => (picked < 0 ? byScroll : picked),
       pick: (index) => (picked = index),
+      after: () => {
+        const end = document.documentElement.scrollHeight - window.innerHeight;
+        return parts.map((part) => Math.min(end, part.getBoundingClientRect().top + window.scrollY) / tall);
+      },
     });
     const stopping = () => wide.matches && !touch.matches && !isStill();
     const letGo = steer({
