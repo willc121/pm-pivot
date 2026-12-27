@@ -117,7 +117,7 @@ export default function Harvest({ children, voices, parts, real, count }: Props)
           Yours
         </p>
         <p className="sentence harvest-line" aria-hidden="true" />
-        {["Sent with older encryption", "Sent with quantum-safe encryption"].map((label) => (
+        {["Sent with older encryption", "Sent with post-quantum encryption"].map((label) => (
           <div key={label} className="harvest-note" aria-hidden="true">
             <p className="harvest-tag">{label}</p>
             <p className="harvest-fate" />

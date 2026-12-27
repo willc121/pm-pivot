@@ -219,7 +219,7 @@ export function startDemo(root: HTMLElement) {
           timer = window.setTimeout(finish, still ? 0 : 1500);
         }
         say(
-          `${year}. This time, quantum computers caught up in ${play.breaks}. The copy sent with older encryption reads: “${state.opened[0]?.join("")}” The copy sent with quantum-safe encryption is still scrambled.`,
+          `${year}. This time, quantum computers caught up in ${play.breaks}. The copy sent with older encryption reads: “${state.opened[0]?.join("")}” The copy sent with post-quantum encryption is still scrambled.`,
         );
       } else {
         state.wave[1] = 0;
@@ -272,7 +272,7 @@ export function startDemo(root: HTMLElement) {
     demo.dataset.at = "waiting";
     demo.dataset.ready = "";
     wait.inert = false;
-    say(`One copy was sent with older encryption, and one with quantum-safe encryption. ${waiting.textContent} Move the year forward.`);
+    say(`One copy was sent with older encryption, and one with post-quantum encryption. ${waiting.textContent} Move the year forward.`);
     if (document.activeElement === document.body || document.activeElement === message) range.focus({ preventScroll: true });
   }
 

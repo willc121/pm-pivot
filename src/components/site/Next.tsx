@@ -3,6 +3,7 @@ import { projects, type Project } from "@/content/projects";
 import Arrow from "./Arrow";
 import Reveal from "./Reveal";
 import { PartMarks } from "./scroll/Marks";
+import Unbroken from "./Unbroken";
 import Picture from "./work/pictures";
 
 /** What to look at after a project: the next one in the homepage's order. */
@@ -18,7 +19,9 @@ export default function Next({ after }: { after: Project }) {
       </Reveal>
       <Link className="next-link" href={next.link.href}>
         <span className="caption">Next</span>
-        <strong>{next.name}</strong>
+        <strong>
+          <Unbroken>{next.name}</Unbroken>
+        </strong>
         <Arrow />
       </Link>
     </section>

@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
       { source: "/projects", destination: "/#work", permanent: false },
       // The link in his Garmin README.
       { source: "/garmin", destination: "/garmin_mcp", permanent: false },
+      // What the encryption page was called at first.
+      { source: "/harvest-now-decrypt-later", destination: "/post-quantum-encryption", permanent: true },
     ];
   },
   async headers() {

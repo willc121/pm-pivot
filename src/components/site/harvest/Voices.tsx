@@ -1,4 +1,5 @@
 import { voices, type Voice } from "@/content/voices";
+import Unbroken from "../Unbroken";
 
 /** Papers and sites that set their headlines in a serif. */
 const serif = new Set([
@@ -62,7 +63,11 @@ function Piece({ id, kind, name, role, where, date, text, lang, english, note, u
       <a href={url} target="_blank" rel="noreferrer">
         <span className="voice-who">
           <b>{name}</b>
-          {role && <span>{role}</span>}
+          {role && (
+            <span>
+              <Unbroken>{role}</Unbroken>
+            </span>
+          )}
         </span>
         <span className="voice-text" lang={lang}>
           {text}
@@ -78,7 +83,7 @@ function Piece({ id, kind, name, role, where, date, text, lang, english, note, u
   );
 }
 
-/** Real people and organizations on quantum-safe encryption, flying in until they make one wall. */
+/** Real people and organizations on post-quantum encryption, flying in until they make one wall. */
 export default function Voices() {
   return (
     <>
@@ -99,8 +104,10 @@ export default function Voices() {
       </ul>
       <div className="voices-told">
         <p className="say">
-          In December 2026, the NSA told the people who run America’s most sensitive systems to speed up the switch to
-          quantum-safe encryption. AI had just found weak spots in some of the encryption the internet uses today.
+          <Unbroken>
+            In December 2026, the NSA told the people who run America’s most sensitive systems to speed up the switch to
+            post-quantum encryption. AI had just found weak spots in some of the encryption the internet uses today.
+          </Unbroken>
         </p>
         <p className="caption voices-hint" aria-hidden="true">
           <span>Point at one to read it.</span>

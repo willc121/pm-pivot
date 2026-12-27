@@ -71,6 +71,9 @@ button {
   font-size: 12px;
   line-height: 1.5;
 }
+.unbroken {
+  white-space: nowrap;
+}
 .skip {
   position: fixed;
   z-index: 40;

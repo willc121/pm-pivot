@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { groups } from "@/content/readiness";
+import Unbroken from "../Unbroken";
 import Ruler from "./Ruler";
 import { machines } from "./timeline";
 
@@ -35,7 +36,9 @@ export default function Parts() {
       <div className="harvest-part" data-part="ready">
         <Figure hidden>{share([...network, ...other])}</Figure>
         <h2 className="say">
-          Three in four already have quantum-safe encryption. Keep your browser up to date and it turns on by itself.
+          <Unbroken>
+            Three in four already have post-quantum encryption. Keep your browser up to date and it turns on by itself.
+          </Unbroken>
         </h2>
       </div>
 
@@ -49,8 +52,11 @@ export default function Parts() {
         </p>
         <Figure column={1}>{share(network)}</Figure>
         <h2 className="say">
-          Most of these websites use a company like Cloudflare, which sits between them and their visitors. Cloudflare turned
-          on quantum-safe encryption for its customers, all at once. The rest usually have to do it themselves. Most haven’t.
+          <Unbroken>
+            Most of these websites use a company like Cloudflare, which sits between them and their visitors. Cloudflare
+            turned on post-quantum encryption for its customers, all at once. The rest usually have to do it themselves. Most
+            haven’t.
+          </Unbroken>
         </h2>
       </div>
 

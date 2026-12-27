@@ -7,6 +7,7 @@ import Arrow from "../Arrow";
 import { isStill, onFrame, opened, PINNED, steer, TOUCH } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
+import Unbroken from "../Unbroken";
 import { createStops } from "./stops";
 
 /** The same place in the list with a wheel and on a touch screen. */
@@ -178,19 +179,23 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
                 <h3>
                   {link ? (
                     <Link className="name" href={link.href}>
-                      <span>{name}</span>
+                      <span>
+                        <Unbroken>{name}</Unbroken>
+                      </span>
                     </Link>
                   ) : (
                     // Focusable, so the keyboard can pick it too.
                     <span className="name" tabIndex={0}>
-                      <span>{name}</span>
+                      <span>
+                        <Unbroken>{name}</Unbroken>
+                      </span>
                     </span>
                   )}
                 </h3>
                 <div className="detail">
                   <p className="caption">{year}</p>
                   <p className="reason">
-                    {why} {since}
+                    <Unbroken>{why}</Unbroken> {since}
                   </p>
                   {link && (
                     <Link className="button" href={link.href}>

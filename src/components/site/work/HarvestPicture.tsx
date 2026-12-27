@@ -19,7 +19,7 @@ export default function HarvestPicture({ lines, older, safe }: Sealed) {
     <canvas
       ref={ref}
       role="img"
-      aria-label={`A wall of saved messages, in two halves. The half sent with older encryption can be read, starting with “${lines[0]}” The half sent with quantum-safe encryption is still scrambled.`}
+      aria-label={`A wall of saved messages, in two halves. The half sent with older encryption can be read, starting with “${lines[0]}” The half sent with post-quantum encryption is still scrambled.`}
     />
   );
 }

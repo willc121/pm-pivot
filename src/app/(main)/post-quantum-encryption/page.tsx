@@ -6,17 +6,18 @@ import Real from "@/components/site/harvest/Real";
 import Voices from "@/components/site/harvest/Voices";
 import Next from "@/components/site/Next";
 import SmoothScroll from "@/components/site/SmoothScroll";
+import Unbroken from "@/components/site/Unbroken";
 import { harvest, projects } from "@/content/projects";
 import "./harvest.css";
 import "./voices.css";
 
-const title = "Harvest Now, Decrypt Later | Will Chung";
+const title = "Post-Quantum Encryption | Will Chung";
 const description = harvest.why;
 const image = {
   url: "/og-harvest.jpg",
   width: 1200,
   height: 630,
-  alt: "Harvest Now, Decrypt Later. A wall of saved messages. One half can be read, and the other is still scrambled.",
+  alt: "Post-Quantum Encryption. A wall of saved messages. One half can be read, and the other is still scrambled.",
 };
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
   openGraph: {
     title,
     description,
-    url: "/harvest-now-decrypt-later",
+    url: "/post-quantum-encryption",
     siteName: "Will Chung",
     images: [image],
     locale: "en_US",
@@ -39,8 +40,12 @@ export default function HarvestPage() {
     <main data-page="harvest">
       <SmoothScroll />
       <Harvest voices={<Voices />} parts={<Parts />} real={<Real />} count={projects.length}>
-        <h1>{harvest.name}</h1>
-        <p className="say">{harvest.why}</p>
+        <h1>
+          <Unbroken>{harvest.name}</Unbroken>
+        </h1>
+        <p className="say">
+          <Unbroken>{harvest.why}</Unbroken>
+        </p>
       </Harvest>
       <Notes />
       <Next after={harvest} />

@@ -1,3 +1,4 @@
+import Unbroken from "../Unbroken";
 import Source from "./Source";
 
 /** What the demo really does, and the one thing it pretends. Shown in a dialog. */
@@ -7,14 +8,18 @@ export default function Real() {
       <h2 id="harvest-real" className="statement" tabIndex={-1}>The encryption is real. The quantum computer is pretend.</h2>
       <div className="harvest-prose">
         <p>
-          Your message was really encrypted in this browser, twice. One copy used the older kind, which plenty of sites and
-          apps still use. The other added the quantum-safe kind, which browsers and many big sites have already switched to.
-          Once they settle, the scrambled letters come from your message’s real encrypted bytes.
+          <Unbroken>
+            Your message was really encrypted in this browser, twice. One copy used the older kind, which plenty of sites and
+            apps still use. The other added the post-quantum kind, which browsers and many big sites have already switched
+            to. Once they settle, the scrambled letters come from your message’s real encrypted bytes.
+          </Unbroken>
         </p>
         <p>
-          No one has shown a quantum computer that can break either kind. So when the year came, this page handed over the
-          keys it would have to work out, for both copies. The older copy really opened. The quantum-safe copy really failed.
-          It needs one more secret, and there’s no known practical way to break that part.
+          <Unbroken>
+            No one has shown a quantum computer that can break either kind. So when the year came, this page handed over the
+            keys it would have to work out, for both copies. The older copy really opened. The post-quantum copy really
+            failed. It needs one more secret, and there’s no known practical way to break that part.
+          </Unbroken>
         </p>
         <p>
           The year is a guess. This page picks one at random from 2030 to 2040 each time you play. In a{" "}
@@ -33,7 +38,10 @@ export default function Real() {
           Quantum computers may not be the only threat. That same month,{" "}
           <Source href="https://openai.com/index/joint-statement-recent-advances-cryptography/">OpenAI and Anthropic said</Source>{" "}
           they had each found weaknesses in some of the encryption that protects the internet, while testing new AI models.
-          They say the weaknesses don’t affect the new quantum-safe standards, and aren’t an immediate threat to the public.
+          <Unbroken>
+            They say the weaknesses don’t affect the new post-quantum standards, and aren’t an immediate threat to the
+            public.
+          </Unbroken>
         </p>
         <p>
           The other messages are made up. A real quantum computer would have to break each one separately, not all at once.
@@ -42,7 +50,7 @@ export default function Real() {
         <p className="caption">
           Older: X25519, then AES-256-GCM.
           <br />
-          Quantum-safe: X25519MLKEM768, then AES-256-GCM.
+          <Unbroken>Post-quantum: X25519MLKEM768, then AES-256-GCM.</Unbroken>
         </p>
         <form method="dialog">
           <button type="submit" className="button">

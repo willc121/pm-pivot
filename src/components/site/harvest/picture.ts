@@ -14,7 +14,7 @@ const [BONE, STEEL, SIGNAL] = [
 ];
 const labels = [
   ["Sent with older encryption", "Now they can read it."],
-  ["Sent with quantum-safe encryption", "They still can’t read it."],
+  ["Sent with post-quantum encryption", "They still can’t read it."],
 ];
 /** Seconds before the attempt starts, and until everything has settled. */
 const DELAY = 0.7;
