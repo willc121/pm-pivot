@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { arrivedFrom, glide } from "../carry";
+import { isReturning } from "../focus";
 import { isStill, onFrame, TOUCH } from "../frame";
 import { Marks } from "../scroll/Marks";
 import { createPlayer } from "../scroll/timeline";
@@ -279,7 +280,7 @@ export default function Garmin({ children, history, fitness, story, captions, an
 
     // The question box can be reached with the keyboard from anywhere. Bring the page to it.
     const reach = (event: FocusEvent) => {
-      if (step === ask || !steps[ask].contains(event.target as HTMLElement)) return;
+      if (step === ask || isReturning() || !steps[ask].contains(event.target as HTMLElement)) return;
       const height = root.parentElement!.offsetHeight / timeline.end[swiped.matches ? "touch" : "wheel"];
       window.scrollTo({ top: timeline.where(ask, swiped.matches) * height, behavior: "instant" });
     };

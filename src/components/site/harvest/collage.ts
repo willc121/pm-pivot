@@ -1,3 +1,4 @@
+import { isReturning } from "../focus";
 import { clamp } from "../frame";
 import { createMouse } from "../mouse";
 import { flight } from "./flight";
@@ -393,8 +394,11 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
       if (!(event.target as Element).matches(":focus-visible")) return;
       // The cards slide around under a mouse that was left on the wall. It has to move again to take over.
       mouse.rest();
-      build();
-      show();
+      // Coming back to the window brings one forward again if the wall is on screen, but it doesn't move the page there.
+      if (!isReturning()) {
+        build();
+        show();
+      }
       if (up(shown)) pick(indexOf(event));
       else window.setTimeout(() => up(shown) && document.activeElement === event.target && pick(indexOf(event)), 120);
     });

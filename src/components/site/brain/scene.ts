@@ -1,4 +1,5 @@
 import { promises, said } from "@/content/second-brain";
+import { isReturning } from "../focus";
 import { clamp, isStill, jump, onFrame, TOUCH } from "../frame";
 import { ease, luck, mix, ramp } from "../harvest/math";
 import { isPaused } from "../motion";
@@ -1060,7 +1061,7 @@ export function createScene(root: HTMLElement, onPick: (message: number) => void
       const name = names.find(({ el }) => el === event.target);
       if (!name || !(event.target as Element).matches(":focus-visible")) return;
       point(name.dot);
-      if (!free?.on || !web) return;
+      if (!free?.on || !web || isReturning()) return;
       const [x, y] = spotOf(name.dot);
       if (x > w * 0.12 && x < w * 0.88 && y > H * 0.16 && y < H * 0.84) return;
       [free.goal.x, free.goal.y] = [web.x[name.dot], web.y[name.dot]];
@@ -1078,7 +1079,7 @@ export function createScene(root: HTMLElement, onPick: (message: number) => void
     // Anything the keyboard can reach brings the page to it.
     on(root, "focusin", (event: FocusEvent) => {
       const at = (event.target as Element).closest<HTMLElement>("[data-for]")?.dataset.for as Step | undefined;
-      if (!at || at === now || dialog.open) return;
+      if (!at || at === now || dialog.open || isReturning()) return;
       const i = steps.findIndex(({ name }) => name === at);
       window.scrollTo({ top: timeline.where(i, touch.matches) * H, behavior: "instant" });
     });

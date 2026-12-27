@@ -113,12 +113,12 @@ test("every photo is there in every size, nothing else is, and none of them say 
 
 test("coming back to the window isn't the same as tabbing to something in it", async () => {
   globalThis.window = new EventTarget();
-  const { tabbedTo } = await import("../focus.ts");
+  const { isReturning, tabbedTo } = await import("../focus.ts");
   const photo = { matches: (rule) => rule === ":focus-visible" };
-  assert.equal(tabbedTo(photo), true);
+  assert.deepEqual([tabbedTo(photo), isReturning()], [true, false]);
   window.dispatchEvent(new Event("focus"));
-  assert.equal(tabbedTo(photo), false, "the browser is only giving the focus back");
+  assert.deepEqual([tabbedTo(photo), isReturning()], [false, true], "the browser is only giving the focus back");
   await new Promise((done) => setTimeout(done));
-  assert.equal(tabbedTo(photo), true, "the next Tab counts");
+  assert.deepEqual([tabbedTo(photo), isReturning()], [true, false], "the next Tab counts");
   delete globalThis.window;
 });

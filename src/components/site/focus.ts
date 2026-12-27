@@ -6,6 +6,9 @@ if (typeof window !== "undefined")
     setTimeout(() => (returning = false));
   });
 
+/** Whether the focus is only being given back. Nothing should move then. */
+export const isReturning = () => returning;
+
 /** Whether someone just got here with the keyboard, so the page should come along. */
 export const tabbedTo = (el: Element) => !returning && el.matches(":focus-visible");
 
