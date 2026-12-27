@@ -87,16 +87,7 @@ function Piece({ id, kind, name, role, where, date, text, lang, english, note, u
 export default function Voices() {
   return (
     <>
-      <div className="sentence voices-lines">
-        {/* The first line is for anyone who skipped the demo. The other two follow its made-up messages. */}
-        <p data-line="real">Here’s what people are saying about it.</p>
-        <p data-line="madeUp" data-played="" hidden>
-          The messages you just saw were made up.
-        </p>
-        <p data-line="real" data-played="" hidden>
-          These are real.
-        </p>
-      </div>
+      <p className="sentence voices-opening">Here’s what people in tech and government are saying about this.</p>
       <ul className="voices" aria-label="What people have said. Each one opens the original in a new tab.">
         {voices.map((voice) => (
           <Piece key={voice.id} {...voice} />
@@ -105,8 +96,9 @@ export default function Voices() {
       <div className="voices-told">
         <p className="say">
           <Unbroken>
-            In December 2026, the NSA told the people who run America’s most sensitive systems to speed up the switch to
-            post-quantum encryption. AI had just found weak spots in some of the encryption the internet uses today.
+            Quantum computers aren’t the only worry anymore. AI has found weak spots in some of the encryption used today.
+            Post-quantum encryption doesn’t have them, so in December 2026 the NSA told the people who run America’s most
+            sensitive systems to speed up the switch.
           </Unbroken>
         </p>
         <p className="caption voices-hint" aria-hidden="true">
@@ -114,6 +106,10 @@ export default function Voices() {
           <span>Tap one to read it.</span>
         </p>
       </div>
+      {/* This goes with the card that stays at the end. Screen readers have already read the card. */}
+      <p className="say voices-closing" aria-hidden="true">
+        The NSA says people are already saving encrypted information to read later.
+      </p>
     </>
   );
 }

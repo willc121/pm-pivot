@@ -9,26 +9,23 @@ export const [FIRST, LAST] = [2026, 2045];
  * one turns into the next, and that takes `takes` seconds.
  */
 const pictures = [
-  { from: 1.02, to: 1.3, takes: 1.7 },
-  { from: 2.04, to: 2.5, takes: 1.4 },
-  { from: 3.28, to: 3.9, takes: 1.6 },
+  // The squares come together as one block on the way here, and then sort into rows.
+  { from: 1.34, to: 1.8, takes: 2.6 },
+  { from: 2.58, to: 3.2, takes: 1.6 },
   // The machine, four times, smaller each time.
-  { from: 4.62, to: 4.8, takes: 1.6 },
-  { from: 5.22, to: 5.42, takes: 1.1 },
-  { from: 5.77, to: 5.95, takes: 1.1 },
-  { from: 6.5, to: 6.8, takes: 1.2 },
-  { from: 8.08, to: 8.5, takes: 1.8 },
+  { from: 3.92, to: 4.1, takes: 1.6 },
+  { from: 4.52, to: 4.72, takes: 1.1 },
+  { from: 5.07, to: 5.25, takes: 1.1 },
+  { from: 5.8, to: 6.1, takes: 1.2 },
 ];
-/** The notes have covered the last picture. */
-const END = 9.5;
+/** The notes have covered the last picture. The shade above them stays off it until the page moves on. */
+const END = 7.3;
 
 /** When each part's words are up. */
 export const parts = {
-  ask: [0.7, 1.42],
-  ready: [1.8, 2.62],
-  network: [2.98, 4.02],
-  machine: [4.34, 6.9],
-  left: [7.52, Infinity],
+  ready: [0.56, 1.92],
+  network: [2.28, 3.32],
+  machine: [3.64, Infinity],
 } as const;
 export type Part = keyof typeof parts;
 
@@ -37,10 +34,10 @@ export type Part = keyof typeof parts;
  * 2,000-bit number. The designs from 2026 assume other hardware than the earlier ones, and some would take much longer.
  */
 export const machines = [
-  { qubits: 1e9, year: 2012, arrives: 4.6, leaves: 4.8 },
-  { qubits: 2e7, year: 2019, arrives: 5.2, leaves: 5.42 },
-  { qubits: 1e6, year: 2025, arrives: 5.75, leaves: 5.95 },
-  { qubits: 1e5, year: 2026, arrives: 6.3, leaves: 6.8 },
+  { qubits: 1e9, year: 2012, arrives: 3.9, leaves: 4.1 },
+  { qubits: 2e7, year: 2019, arrives: 4.5, leaves: 4.72 },
+  { qubits: 1e6, year: 2025, arrives: 5.05, leaves: 5.25 },
+  { qubits: 1e5, year: 2026, arrives: 5.6, leaves: Infinity },
 ];
 
 /** The page stops at a finished picture, just before it starts turning into the next one. */

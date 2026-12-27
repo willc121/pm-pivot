@@ -20,9 +20,8 @@ test("one quote opens the wall, and another one ends it", () => {
 });
 
 test("the story goes in order", () => {
-  const { madeUp, real, gone, lead, few, dozens, back, told, finale, end } = flight;
+  const { gone, lead, few, dozens, back, told, finale, end } = flight;
   const steps = {
-    "it says what came before was made up, before it says this is real": [madeUp.from, real.from],
     "the first quote lands on a screen the demo has left": [gone.to, lead.to],
     "the first quote is alone for a moment before a few more set off": [lead.to, few.from],
     "a few come before dozens": [few.from, dozens.from],

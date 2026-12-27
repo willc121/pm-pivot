@@ -3,9 +3,8 @@
  * position, so it runs backwards too.
  */
 export const flight = {
-  /** What came before was made up. Then, this is real. */
-  madeUp: { from: 0.14, to: 1.16 },
-  real: { from: 0.42, to: 1.16 },
+  /** The words under the first one. */
+  opening: { from: 0.42, to: 1.16 },
   /** The demo's letters go. */
   gone: { from: 0.4, to: 0.92 },
   /** The first one arrives alone, and stays a moment. */
@@ -18,6 +17,7 @@ export const flight = {
   told: { from: 2.74, to: 3.44 },
   /** The wall goes dark, and the last one comes forward alone. */
   finale: { from: 3.44, to: 3.8 },
+  closing: { from: 3.62, to: 4.08 },
   /** The page goes on to the data. */
   end: 4.06,
 };

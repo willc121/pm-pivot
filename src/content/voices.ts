@@ -28,6 +28,18 @@ export type Voice = {
 
 export const voices: Voice[] = [
   {
+    id: "apple",
+    kind: "page",
+    name: "Apple",
+    role: "Platform security guide",
+    where: "support.apple.com",
+    date: "January 28, 2026",
+    text: "The premise is simple: attackers can collect large amounts of today’s encrypted data and file it all away for future reference.",
+    url: "https://support.apple.com/guide/security/quantum-secure-cryptography-apple-devices-secc7c82e533/web",
+    size: "xl",
+    lead: true,
+  },
+  {
     id: "prince-big-deal",
     kind: "post",
     name: "Matthew Prince",
@@ -37,7 +49,6 @@ export const voices: Voice[] = [
     text: "Do not ignore this. Do not underestimate it. Yes, we were briefed on something. Yes, it’s a big deal.",
     url: "https://x.com/eastdakota/status/2128329678633287903",
     size: "xl",
-    lead: true,
   },
   {
     id: "prince-drill",
@@ -481,17 +492,6 @@ export const voices: Voice[] = [
     text: "Enabling support for this is critical to protecting users against ‘Harvest Now, Decrypt Later’ attacks…",
     url: "https://blog.mozilla.org/en/mozilla/post-quantum-transition/",
     size: "l",
-  },
-  {
-    id: "apple",
-    kind: "page",
-    name: "Apple",
-    role: "Platform security guide",
-    where: "support.apple.com",
-    date: "January 28, 2026",
-    text: "The premise is simple: attackers can collect large amounts of today’s encrypted data and file it all away for future reference.",
-    url: "https://support.apple.com/guide/security/quantum-secure-cryptography-apple-devices-secc7c82e533/web",
-    size: "xl",
   },
   {
     id: "signal",

@@ -218,7 +218,7 @@
 }
 
 /* The words that go with them. */
-.voices-lines {
+.voices-opening {
   position: absolute;
   z-index: 2;
   left: var(--edge);
@@ -226,12 +226,16 @@
   bottom: var(--base);
   padding: 0;
   text-shadow: var(--halo-night);
+  text-wrap: balance;
 }
-.voices-told {
+.voices-told,
+.voices-closing {
   position: absolute;
   z-index: 2;
   left: var(--edge);
   right: var(--edge);
+}
+.voices-told {
   bottom: clamp(16px, 2.6vh, 28px);
   display: flex;
   align-items: flex-end;
@@ -252,19 +256,34 @@
     align-items: flex-start;
   }
   /* Larger text makes these larger too, as far as they fit. */
-  .voices-told .say {
+  .voices-opening {
+    font-size: min(1.75rem, 8.75vw);
+  }
+  .voices-told .say,
+  .voices-closing {
     font-size: min(1rem, 7vw);
     line-height: 1.32;
   }
 }
 @media (min-aspect-ratio: 95/100) and (max-height: 499px) {
+  .voices-opening {
+    max-width: none;
+    font-size: min(1.5rem, 3vw);
+  }
   .voices-told {
     bottom: 8px;
     flex-direction: row;
     align-items: flex-end;
   }
-  .voices-told .say {
+  .voices-told .say,
+  .voices-closing {
     font-size: min(0.875rem, 5.5vh);
+  }
+}
+/* The shortest screens need the room for the wall. */
+@media (min-aspect-ratio: 95/100) and (max-height: 359px) {
+  .voices-hint {
+    display: none;
   }
 }
 .voices-hint span:last-child {
@@ -302,13 +321,15 @@ html:not([data-still]) {
   .harvest-voices[data-up] .voices {
     pointer-events: auto;
   }
-  .voices-lines p,
-  .voices-told {
+  .voices-opening,
+  .voices-told,
+  .voices-closing {
     opacity: 0;
     transition: opacity 0.18s linear;
   }
-  .voices-lines p[data-on],
-  .voices-told[data-on] {
+  .voices-opening[data-on],
+  .voices-told[data-on],
+  .voices-closing[data-on] {
     opacity: 1;
     transition: opacity 0.4s linear;
   }
@@ -384,7 +405,7 @@ html:not([data-still]) {
     margin-inline: -14px;
     padding-inline: 5.8em 14px;
   }
-  .voices-lines,
+  .voices-opening,
   .voices-told {
     position: static;
     margin: 0 0 40px;
@@ -392,7 +413,8 @@ html:not([data-still]) {
   .voices-told {
     margin: 40px 0 0;
   }
-  .voices-hint {
+  .voices-hint,
+  .voices-closing {
     display: none;
   }
 }

@@ -202,8 +202,6 @@ export function startDemo(root: HTMLElement) {
     setYear(FIRST);
     settle(play);
     demo.dataset.at = "shot";
-    // Now they've seen some made-up messages.
-    voices.querySelectorAll<HTMLElement>("[data-line]").forEach((line) => (line.hidden = !("played" in line.dataset)));
     message.blur();
     say(lines.slice(0, 3).map(({ words }) => words).join(" "));
     redraw();
@@ -224,7 +222,7 @@ export function startDemo(root: HTMLElement) {
           timer = window.setTimeout(finish, still ? 0 : 1500);
         }
         say(
-          `${year}. This time, quantum computers caught up in ${play.breaks}. The copy sent with older encryption reads: “${state.opened[0]?.join("")}” The copy sent with post-quantum encryption is still scrambled.`,
+          `${year}. Nobody knows what year this could happen, so this page picked ${play.breaks} at random. The copy sent with older encryption reads: “${state.opened[0]?.join("")}” The copy sent with post-quantum encryption is still scrambled.`,
         );
       } else {
         state.wave[1] = 0;
@@ -250,14 +248,14 @@ export function startDemo(root: HTMLElement) {
     });
     waiting.toggleAttribute("data-off", past);
     caught.toggleAttribute("data-off", !past);
-    const [when, random] = caught.children;
-    if (play && past) when.textContent = String(play.breaks);
-    random.toggleAttribute("data-off", !played);
+    if (play && past) caught.querySelector("b")!.textContent = String(play.breaks);
     next.toggleAttribute("data-off", !played);
     for (const tick of ticks) {
       const at = Number(tick.dataset.at);
       tick.toggleAttribute("data-past", at <= year);
-      if (past && at === play?.breaks) tick.dataset.found = "";
+      if (!past || at !== play?.breaks) continue;
+      // Once the year has gone past it, the mark says which year it was.
+      tick.dataset.found = year > at ? "passed" : (tick.dataset.found ?? "");
     }
   }
 
@@ -514,8 +512,8 @@ export function startDemo(root: HTMLElement) {
     const goal = still ? (touch.matches ? timeline.read(starts + into) : starts + into) : place;
     progress = still || Math.abs(goal - progress) > 1.6 ? goal : goal + (progress - goal) * Math.exp(-dt / 0.075);
     if (Math.abs(goal - progress) < 2e-4) progress = goal;
-    // The data shows from under the quotes, so it has to be there already.
-    const at = !still ? progress - flight.end : into < -1.1 ? 0 : nearestPicture(progress - flight.end);
+    // The data shows from under the quotes, so it has to be there already. Its rows wait until their names are in place.
+    const at = !still ? progress - flight.end : into < -1.1 ? 0 : into < 0 ? 0.69 : nearestPicture(progress - flight.end);
     const t = still ? 0 : progress;
     gone = still ? Number(at > 0) : ramp(t, flight.gone.from, flight.gone.to);
     collage?.draw(t);

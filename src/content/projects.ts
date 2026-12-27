@@ -32,7 +32,7 @@ export const secondBrain: Project = {
 export const harvest: Project = {
   name: "Post-Quantum Encryption",
   year: "2026",
-  why: "Someone could save your encrypted messages today and read them once quantum computers catch up. Post-quantum encryption is made to stop that. I work on it at Microsoft, so I built a way to see it.",
+  why: "Someone could save your encrypted messages today and read them years from now with a quantum computer. Post-quantum encryption is made to stop that. I’m a product manager working on it at Microsoft, so I built a way to see it.",
   link: { href: "/post-quantum-encryption", label: "See it happen" },
   picture: "harvest",
 };

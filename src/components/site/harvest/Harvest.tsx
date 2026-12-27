@@ -134,8 +134,7 @@ export default function Harvest({ children, voices, parts, real, count }: Props)
               quantum computer.
             </p>
             <p className="say" data-says="caught" data-off="">
-              This time, quantum computers caught up in <b>2030</b>.{" "}
-              <span data-off="">Nobody knows the real year. This one was random.</span>
+              Nobody knows what year this could happen, so this page picked <b>2030</b> at random.
             </p>
           </div>
           <div className="harvest-slider">

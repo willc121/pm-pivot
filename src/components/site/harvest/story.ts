@@ -13,17 +13,15 @@ type Dot = {
   ready: boolean;
   luck: number;
   swirl: number;
-  /** Its seat in the big square, and how far that is from the middle. */
+  /** Its seat in the big square. */
   column: number;
   row: number;
-  away: number;
   inRow: number;
   inColumn: number;
 };
 
 /** 729 is 27 times 27. */
 const SIDE = 27;
-const MIDDLE = (SIDE - 1) / 2;
 const BONE: Color = [244, 244, 241];
 const STEEL: Color = [150, 160, 174];
 const SIGNAL: Color = [244, 112, 47];
@@ -42,9 +40,9 @@ export const dots: Dot[] = groups
       counts.flatMap((count, not) => Array.from({ length: count }, () => ({ group, big: !!big, ready: !not }))),
     ),
   )
-  .map((dot, i) => ({ ...dot, luck: luck(i, 1), swirl: luck(i, 2) - 0.5, column: 0, row: 0, away: 0, inRow: 0, inColumn: 0 }));
+  .map((dot, i) => ({ ...dot, luck: luck(i, 1), swirl: luck(i, 2) - 0.5, column: 0, row: 0, inRow: 0, inColumn: 0 }));
 
-/** The one the camera goes into: a website that isn't ready. It's also the middle of the square. */
+/** The one the camera goes into: a website that isn't ready. It's also the middle of the big square. */
 const hero = dots.findIndex((dot) => !dot.ready && !dot.big && groups[dot.group].name === "City sites");
 {
   // In the big square, kinds stay roughly together.
@@ -52,10 +50,7 @@ const hero = dots.findIndex((dot) => !dot.ready && !dot.big && groups[dot.group]
   const middle = (dots.length - 1) / 2;
   order[order.indexOf(hero)] = order[middle];
   order[middle] = hero;
-  order.forEach((i, seat) => {
-    const [column, row] = [seat % SIDE, Math.floor(seat / SIDE)];
-    Object.assign(dots[i], { column, row, away: Math.hypot(column - MIDDLE, row - MIDDLE) / Math.hypot(MIDDLE, MIDDLE) });
-  });
+  order.forEach((i, seat) => Object.assign(dots[i], { column: seat % SIDE, row: Math.floor(seat / SIDE) }));
   // In a row, ready ones come first. Ones that aren't on a big network lead, so when the row splits they barely move.
   groups.forEach((_, group) => {
     const row = dots
@@ -241,8 +236,8 @@ export function createStory(root: HTMLElement) {
       section.el.toggleAttribute("data-on", on);
       if (on && section.name !== "machine") section.el.querySelectorAll(".figure").forEach((figure) => scramble(figure));
     }
-    kinds.toggleAttribute("data-on", at >= 1.72 && at < 4);
-    kinds.toggleAttribute("data-split", at >= 2.62);
+    kinds.toggleAttribute("data-on", at >= 1.02 && at < 3.3);
+    kinds.toggleAttribute("data-split", at >= 1.92);
     // Halfway through each shrink, the next estimate takes over.
     let now = 0;
     machines.forEach(({ arrives }, i) => {
@@ -262,7 +257,7 @@ export function createStory(root: HTMLElement) {
   }
 
   /** Where one square is, how big it is, and what state it's in. */
-  function pose(i: number, at: number): { rect: Rect; known: number; alpha: number; dark: number } {
+  function pose(i: number, at: number): { rect: Rect; known: number; alpha: number } {
     const dot = dots[i];
     const move = (a: Rect, b: Rect, t: number): Rect => {
       const e = ease(t);
@@ -271,39 +266,28 @@ export function createStory(root: HTMLElement) {
       return [a[0] + dx * e - dy * bend, a[1] + dy * e + dx * bend, mix(a[2], b[2], e)];
     };
     const own = (a: number, b: number, delay: number) => ramp(ramp(at, a, b) * 1.5, delay * 0.5, delay * 0.5 + 1);
-    if (at < 1.3) {
-      const alpha = ramp(at, 0.08 + dot.luck * 0.14, 0.2 + dot.luck * 0.14);
-      return { rect: move(from?.[i] ?? block[i], block[i], own(0.16, 0.95, dot.luck)), known: 0, alpha, dark: 0 };
+    if (at < 0.72) {
+      const alpha = ramp(at, 0.06 + dot.luck * 0.12, 0.16 + dot.luck * 0.12);
+      return { rect: move(from?.[i] ?? block[i], block[i], own(0.1, 0.66, dot.luck)), known: 0, alpha };
     }
-    if (at < 2.5) {
-      const t = own(1.3, 2, dot.group / 10 + dot.luck * 0.2);
-      return { rect: move(block[i], rows[i], t), known: ramp(t, 0.62, 0.95), alpha: 1, dark: 0 };
+    if (at < 1.8) {
+      const t = own(0.72, 1.3, dot.group / 10 + dot.luck * 0.2);
+      return { rect: move(block[i], rows[i], t), known: ramp(t, 0.62, 0.95), alpha: 1 };
     }
-    if (at < 6.7) {
-      const t = own(2.5, 3.25, dot.group / 10 + dot.luck * 0.12);
-      return { rect: move(rows[i], columns[i], t), known: 1, alpha: 1, dark: 0 };
-    }
-    const t = ramp(ramp(at, 6.8, 7.4), dot.away * 0.66, dot.away * 0.66 + 0.34);
-    const [x, y, s] = block[i];
-    const shrunk = s * mix(0.2, 1, ease(t));
-    return {
-      rect: [x + (s - shrunk) / 2, y + (s - shrunk) / 2, shrunk],
-      known: 1,
-      alpha: t,
-      dark: ramp(ramp(at, 7.5, 8.05), dot.away * 0.7, dot.away * 0.7 + 0.3),
-    };
+    const t = own(1.8, 2.55, dot.group / 10 + dot.luck * 0.12);
+    return { rect: move(rows[i], columns[i], t), known: 1, alpha: 1 };
   }
 
   function draw(g: CanvasRenderingContext2D, now: number) {
-    if (progress <= 0.08) return void last.fill(NaN);
+    if (progress <= 0.06) return void last.fill(NaN);
     const { w, H, dpr, bar } = view;
     const at = progress;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const { cx, cy, full, seam, breaks } = stage;
-    const dive = ramp(at, 3.9, 4.6);
+    const dive = ramp(at, 3.2, 3.9);
 
-    if (at > 2.6 && dive < 0.4) {
-      g.fillStyle = css(BONE, 0.2 * ramp(at, 2.7, 3.2) * (1 - dive / 0.4));
+    if (at > 1.9 && dive < 0.4) {
+      g.fillStyle = css(BONE, 0.2 * ramp(at, 2, 2.5) * (1 - dive / 0.4));
       const bottom = part.network.offsetTop + splitFigure.offsetTop + splitFigure.offsetHeight;
       let top = bar;
       for (const [start, end] of [...breaks, [bottom, bottom]]) {
@@ -316,12 +300,12 @@ export function createStory(root: HTMLElement) {
     const zoom = Math.exp(ease(dive) * Math.log(full / hs));
     const e = ease(ramp(dive, 0, 0.62));
     const [focusX, focusY] = [mix(hx + hs / 2, cx, e), mix(hy + hs / 2, cy, e)];
-    if (at < 4.6 || at > 6.8) {
+    if (dive < 1) {
       for (let i = 0; i < dots.length; i++) {
-        const { rect, known, alpha, dark } = pose(i, at);
+        const { rect, known, alpha } = pose(i, at);
         let [x, y, s] = rect;
         let shown = alpha;
-        if (dive > 0 && at < 5) {
+        if (dive > 0) {
           // Streaks are for squares that move, not for the camera.
           last[i * 2] = NaN;
           if (i === hero) continue;
@@ -332,10 +316,10 @@ export function createStory(root: HTMLElement) {
           last[i * 2] = NaN;
           continue;
         }
-        square(g, i, [x, y, s], shown, known, dark, now);
+        square(g, i, [x, y, s], shown, known, now);
       }
     }
-    if (at > 3.9 && at < 7) machine(g, at, now, dive < 1 ? { side: hs * zoom, x: focusX, y: focusY, dive } : null);
+    if (dive > 0) machine(g, at, now, dive < 1 ? { side: hs * zoom, x: focusX, y: focusY, dive } : null);
 
     // Shade for the header, wherever something passes behind it.
     const shade = g.createLinearGradient(0, bar * 0.5, 0, bar + 26);
@@ -345,7 +329,7 @@ export function createStory(root: HTMLElement) {
     g.fillRect(0, 0, w, bar + 26);
   }
 
-  function square(g: CanvasRenderingContext2D, i: number, [x, y, s]: Rect, alpha: number, known: number, dark: number, now: number) {
+  function square(g: CanvasRenderingContext2D, i: number, [x, y, s]: Rect, alpha: number, known: number, now: number) {
     const { w, dpr } = view;
     const dot = dots[i];
     const [dx, dy] = [x - last[i * 2], y - last[i * 2 + 1]];
@@ -364,24 +348,19 @@ export function createStory(root: HTMLElement) {
     // Brightness doesn't mean anything here, so they all look alike, except for a soft light that passes over them.
     const beam = (x + y * 0.5) / w - ((now * 0.17) % 1.9) + 0.3;
     const life = still ? 1 : 0.88 + 0.12 * Math.exp(-((beam / 0.13) ** 2));
-    const line = Math.max(1, Math.round(Math.min(1.5, s * 0.16) * dpr)) / dpr;
-    const outline = (tone: Color, a: number) => {
-      g.strokeStyle = css(tone, a);
-      g.lineWidth = line;
-      g.strokeRect(x + line / 2, y + line / 2, s - line, s - line);
-    };
     if (known < 1) {
       g.fillStyle = css(STEEL, 0.66 * alpha * (1 - known) * life);
       g.fillRect(x, y, s, s);
     }
-    if (known > 0 && dark < 1) {
-      const a = alpha * known * (1 - dark);
-      if (dot.ready) {
-        g.fillStyle = css(blend(BONE, SIGNAL, Math.min(1, dark * 2.4)), a * life);
-        g.fillRect(x, y, s, s);
-      } else outline(SIGNAL, a);
+    if (known > 0 && dot.ready) {
+      g.fillStyle = css(BONE, alpha * known * life);
+      g.fillRect(x, y, s, s);
+    } else if (known > 0) {
+      const line = Math.max(1, Math.round(Math.min(1.5, s * 0.16) * dpr)) / dpr;
+      g.strokeStyle = css(SIGNAL, alpha * known);
+      g.lineWidth = line;
+      g.strokeRect(x + line / 2, y + line / 2, s - line, s - line);
     }
-    if (dark > 0) outline(STEEL, alpha * dark * (still ? 0.42 : 0.32 + 2.4 * (life - 0.88)));
   }
 
   /** A square drawn to scale: a billion qubits fills the screen. `entering` is the square the camera is on its way into. */
@@ -391,12 +370,11 @@ export function createStory(root: HTMLElement) {
     now: number,
     entering: { side: number; x: number; y: number; dive: number } | null,
   ) {
-    const { dpr, stacked, edge, bar } = view;
+    const { dpr, stacked } = view;
     const { cx, cy, full } = stage;
     const scale = (n: number) => full * Math.sqrt(n / machines[0].qubits);
     const { side, x: mx, y: my, dive } = entering ?? { side: scale(qubits(at)), x: cx, y: cy, dive: 1 };
-    const leaving = 1 - ramp(at, 6.8, 6.94);
-    const speck = ramp(at, 6.12, 6.3);
+    const speck = ramp(at, 5.42, 5.6);
     /** From the middle to the edges of the 2025 square, and of the 2019 square around it. */
     const [inner, outer] = [scale(machines[2].qubits) / 2, scale(machines[1].qubits) / 2];
     /** From the middle to the labels beside the 2025 square. */
@@ -406,7 +384,7 @@ export function createStory(root: HTMLElement) {
     g.font = `12px ${view.mono}`;
     g.textBaseline = "alphabetic";
     machines.forEach(({ qubits, year, leaves }, i) => {
-      const shown = ramp(at, leaves, leaves + 0.12) * leaving;
+      const shown = ramp(at, leaves, leaves + 0.12);
       if (!i || i === machines.length - 1 || shown <= 0) return;
       const s = scale(qubits);
       g.strokeStyle = css(STEEL, 0.6 * shown);
@@ -415,12 +393,6 @@ export function createStory(root: HTMLElement) {
       g.fillStyle = css(STEEL, 0.95 * shown);
       g.fillText(String(year), cx - s / 2, cy - s / 2 - 7);
     });
-    // The first one was bigger than this, so its edges are off the screen.
-    const gone = ramp(at, 4.98, 5.14) * leaving;
-    if (gone > 0) {
-      g.fillStyle = css(STEEL, 0.95 * gone);
-      g.fillText("2012, bigger than this screen", edge, bar + (stacked ? 20 : 26));
-    }
 
     const filled = (entering ? ramp(dive, 0.35, 0.95) : 1) * (1 - speck);
     if (filled > 0 && side > 4) {
@@ -444,13 +416,11 @@ export function createStory(root: HTMLElement) {
       }
       g.restore();
     }
-    if (at < 6.8) {
-      g.strokeStyle = css(entering ? blend(SIGNAL, BONE, ramp(dive, 0.4, 0.9)) : blend(BONE, SIGNAL, speck), 0.95);
-      g.lineWidth = entering ? mix(1.5, 2, dive) : 1.5;
-      g.strokeRect(mx - side / 2, my - side / 2, side, side);
-      g.fillStyle = css(SIGNAL, speck);
-      if (speck > 0) g.fillRect(mx - side / 2, my - side / 2, side, side);
-    }
+    g.strokeStyle = css(entering ? blend(SIGNAL, BONE, ramp(dive, 0.4, 0.9)) : blend(BONE, SIGNAL, speck), 0.95);
+    g.lineWidth = entering ? mix(1.5, 2, dive) : 1.5;
+    g.strokeRect(mx - side / 2, my - side / 2, side, side);
+    g.fillStyle = css(SIGNAL, speck);
+    if (speck > 0) g.fillRect(mx - side / 2, my - side / 2, side, side);
 
     /** A line from the middle to a label beside it, or to one below. */
     const point = (label: string, start: number, end: number, tone: Color, a: number, below = false) => {
@@ -473,9 +443,9 @@ export function createStory(root: HTMLElement) {
     };
     // On small screens these would cross the edge of the 2019 square, so one goes outside it and the other goes below.
     const fits = (label: string) => beside + g.measureText(label).width + 6 < outer;
-    point("2026", side / 2 + 3, fits("2026") ? beside : outer + 8, SIGNAL, speck * leaving);
+    point("2026", side / 2 + 3, fits("2026") ? beside : outer + 8, SIGNAL, speck);
     // How far anyone has got.
-    const built = ramp(at, 6.34, 6.46) * leaving;
+    const built = ramp(at, 5.64, 5.76);
     const s = scale(BUILT);
     g.fillStyle = css(BONE, built);
     if (built > 0) g.fillRect(cx - s / 2, cy - s / 2, s, s);

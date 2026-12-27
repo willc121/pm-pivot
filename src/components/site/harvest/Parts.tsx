@@ -25,20 +25,15 @@ function Figure({ children, hidden, column }: { children: ReactNode; hidden?: bo
 export default function Parts() {
   return (
     <>
-      <div className="harvest-part" data-part="ask">
-        <Figure hidden>{total}</Figure>
-        <h2 className="say">
-          Could someone save what you send to a website and read it later? That depends on the site. Here are {total} in the
-          US, from big banks to city halls.
-        </h2>
-      </div>
-
       <div className="harvest-part" data-part="ready">
         <Figure hidden>{share([...network, ...other])}</Figure>
         <h2 className="say">
-          <Unbroken>
-            Three in four already have post-quantum encryption. Keep your browser up to date and it turns on by itself.
-          </Unbroken>
+          <span aria-hidden="true" className="noscript:hidden">
+            Each square is a US website I checked. Three in four
+          </span>
+          {/* Screen readers can't see the squares, and without scripts nobody can. */}
+          <span className="sr-only noscript:not-sr-only">Of {total} US websites I checked, three in four</span>{" "}
+          <Unbroken>already have post-quantum encryption.</Unbroken>
         </h2>
       </div>
 
@@ -52,11 +47,8 @@ export default function Parts() {
         </p>
         <Figure column={1}>{share(network)}</Figure>
         <h2 className="say">
-          <Unbroken>
-            Most of these websites use a company like Cloudflare, which sits between them and their visitors. Cloudflare
-            turned on post-quantum encryption for its customers, all at once. The rest usually have to do it themselves. Most
-            haven’t.
-          </Unbroken>
+          Almost every website that uses a company like Cloudflare has it. Most websites on their own don’t. Cloudflare
+          sits between a website and its visitors, and it turned this on for its customers all at once.
         </h2>
       </div>
 
@@ -64,26 +56,19 @@ export default function Parts() {
         <Figure hidden>1 billion</Figure>
         <div className="say">
           <p data-size="1 billion">
-            How long do we have? In 2012, researchers thought breaking a common older kind of encryption would take a billion
-            qubits, the basic parts of a quantum computer.
+            How close is anyone to breaking older encryption with a quantum computer? In 2012, researchers thought it would
+            need a billion qubits, the tiny parts inside it that do the math.
           </p>
           <p data-size="20 million">By 2019, the estimate was 20 million.</p>
           <p data-size="1 million">
-            By 2025, it was under 1 million. The smaller the machine, the sooner someone could build it.
+            By 2025, it was under 1 million. The fewer it needs, the sooner someone could build one.
           </p>
           <p data-size="100,000">
-            In 2026, several designs need fewer than 100,000. The most qubits anyone has put together is about 6,000.
+            In 2026, several new designs need fewer than 100,000. But so far, the most qubits anyone has put together is about
+            6,000. Nobody knows when someone will get there.
           </p>
         </div>
         <Ruler from={machines[0].year} to={machines[machines.length - 1].year} years={[2012, 2019, 2026]} />
-      </div>
-
-      <div className="harvest-part" data-part="left">
-        <Figure hidden>0</Figure>
-        <h2 className="say">
-          There’s one more problem. A website also has to prove it’s real, so nobody can pretend to be your bank. None of
-          the {total} can do that in a quantum-safe way yet, because the new digital IDs for it aren’t out.
-        </h2>
       </div>
     </>
   );

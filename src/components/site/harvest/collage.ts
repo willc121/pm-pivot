@@ -39,8 +39,13 @@ const settle = (t: number) => 1 - (1 - t) ** 3;
  */
 export function createCollage(root: HTMLElement, signal: AbortSignal) {
   const list = root.querySelector<HTMLElement>(".voices")!;
-  const told = root.querySelector<HTMLElement>(".voices-told")!;
-  const lines = [...root.querySelectorAll<HTMLElement>("[data-line]")];
+  /** What's said under the first one, the whole wall and the last one. */
+  const words = {
+    opening: root.querySelector<HTMLElement>(".voices-opening")!,
+    told: root.querySelector<HTMLElement>(".voices-told")!,
+    closing: root.querySelector<HTMLElement>(".voices-closing")!,
+  };
+  const { told, closing } = words;
   const items = [...list.children] as HTMLElement[];
   const lead = items.findIndex((el) => el.hasAttribute("data-lead"));
   const last = items.findIndex((el) => el.hasAttribute("data-finale"));
@@ -53,8 +58,8 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
   let [w, h, bar] = [1, 1, 0];
   /** The space the finished wall has, and the middle of it. */
   let room = { w: 1, h: 1, middle: 0 };
-  /** Where the wall has to end. */
-  let foot = 1;
+  /** Where the wall has to end, and where the words under the last one start. */
+  let [foot, under] = [1, 1];
   let pieces: Piece[] = [];
   let work: Generator<void, Place[]> | null = null;
   let builtFor = "";
@@ -78,6 +83,9 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     const behind = told.offsetTop - bar - 36 < h / 5;
     told.toggleAttribute("data-over", behind);
     foot = behind ? bar + 36 + h / 4 : told.offsetTop;
+    // The last words start where the ones before them did. On a short screen they're lower, to leave the last one room.
+    under = Math.max(foot, Math.min(h - 8 - closing.offsetHeight, bar + 36 + h * 0.6));
+    closing.style.top = `${under}px`;
     room = { w: w - (w < 700 ? 16 : 28), h: foot - 16 - top, middle: 0 };
     room.middle = top + room.h / 2;
     lens = Math.max(w, h) * 1.15;
@@ -276,11 +284,9 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
   function draw(t: number) {
     if (t === shown) return;
     shown = t;
-    lines.forEach((line) => {
-      const { from, to } = line.dataset.line === "madeUp" ? flight.madeUp : flight.real;
-      line.toggleAttribute("data-on", t >= from && t < to);
-    });
-    told.toggleAttribute("data-on", t >= flight.told.from && t < flight.told.to);
+    for (const name of ["opening", "told", "closing"] as const) {
+      words[name].toggleAttribute("data-on", t >= flight[name].from && t < flight[name].to);
+    }
     if (up(t) !== root.hasAttribute("data-up")) {
       root.toggleAttribute("data-up");
       mouse.rest();
@@ -313,7 +319,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
       if (u <= 0) return write(piece, piece.transform, LAYER.behind, "0");
       if (u < 1) return fly(piece, u, eye);
       if (i === last && dark > 0) {
-        const size = Math.min((w * (w < 700 ? 0.9 : 0.5)) / place.w, (h * 0.6) / place.h);
+        const size = Math.min((w * (w < 700 ? 0.9 : 0.5)) / place.w, Math.min(h * 0.6, under - bar - 36) / place.h);
         // On short screens it sits lower, clear of the header.
         const lower = Math.max(0, bar + 26 + (place.h * size) / 2 - room.middle) / camera.scale;
         const by = mix(1, size / camera.scale, dark);

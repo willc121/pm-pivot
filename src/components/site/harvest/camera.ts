@@ -15,8 +15,8 @@ export const END = 7.5;
 export const lines = [
   { from: 0.95, to: 2.1, words: "It’s scrambled before it’s sent." },
   { from: 2.1, to: 3.4, words: "Someone could save a copy anyway." },
-  { from: 3.4, to: 5.4, words: "And everyone else’s." },
-  { from: 5.6, to: 6.95, words: "Yours was scrambled two ways." },
+  { from: 3.4, to: 5.05, words: "And everyone else’s." },
+  { from: 5.2, to: 7.05, words: "Yours was scrambled two ways, old and new." },
 ];
 /** How far the wall leans back and turns in the wide shot. */
 const LEAN = (61 * Math.PI) / 180;

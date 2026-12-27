@@ -296,9 +296,6 @@
 .harvest-says > .say {
   grid-area: 1 / 1;
 }
-.harvest-says .say > span {
-  display: inline;
-}
 .harvest-says b {
   font-weight: 400;
 }
@@ -311,7 +308,6 @@
   margin: 22px 0 4px;
 }
 .harvest-says .say,
-.harvest-says .say > span,
 .harvest-next {
   transition:
     opacity 0.4s linear 0.12s,
@@ -374,6 +370,17 @@
   height: 23px;
   margin-left: -0.5px;
   background: var(--signal);
+}
+.harvest .ruler i[data-found="passed"]::after {
+  content: attr(data-at);
+  position: absolute;
+  bottom: calc(100% + 16px);
+  left: 50%;
+  translate: -50%;
+  color: var(--signal);
+  font: 12px / 1 var(--font-mono);
+  text-shadow: var(--halo-night);
+  animation: harvest-appear 0.3s linear;
 }
 .harvest .ruler span {
   position: absolute;
@@ -839,7 +846,10 @@
   }
   .harvest-slider {
     height: 74px;
-    margin-top: 4px;
+    margin-top: 12px;
+  }
+  .harvest .ruler i[data-found="passed"]::after {
+    bottom: calc(100% + 9px);
   }
 
   .harvest-part {
@@ -871,7 +881,7 @@
     white-space: normal;
   }
   .harvest-part[data-part="machine"] {
-    grid-template: "figure" auto "say" 104px "ruler" 44px / 1fr;
+    grid-template: "figure" auto "say" 122px "ruler" 44px / 1fr;
   }
   .harvest-part[data-part="machine"] .figure {
     font-size: min(17.4vw, 13.5vh);
@@ -920,6 +930,19 @@
     font-size: 12px;
   }
 }
+/* On narrow phones the longest of these only clears the years in smaller letters. */
+@media (max-width: 374px) and (max-aspect-ratio: 95/100) {
+  .harvest-part[data-part="machine"] .say {
+    font-size: 1rem;
+    line-height: 1.32;
+  }
+}
+@media (max-width: 352px) and (max-aspect-ratio: 95/100) {
+  .harvest-part[data-part="machine"] .say {
+    font-size: 0.9375rem;
+    line-height: 1.32;
+  }
+}
 /* On phones it sits at the end of the text instead, where the last line leaves room. */
 @media (min-width: 341px) and (max-width: 699px) and (min-height: 500px) {
   .harvest-next[data-off] {
@@ -928,7 +951,7 @@
   .harvest-open {
     position: absolute;
     right: var(--edge);
-    bottom: 86px;
+    bottom: 94px;
   }
 }
 @keyframes harvest-appear {
@@ -989,7 +1012,10 @@
   }
   .harvest-slider {
     height: 66px;
-    margin-top: 6px;
+    margin-top: 10px;
+  }
+  .harvest .ruler i[data-found="passed"]::after {
+    bottom: calc(100% + 9px);
   }
   .harvest-part,
   .harvest-part[data-part="network"],
@@ -1018,11 +1044,20 @@
   .harvest-part .say {
     font-size: 0.875rem;
   }
+  .harvest-intro .say {
+    font-size: 0.8125rem;
+  }
   .harvest-part[data-part="network"] {
     grid-template-rows: auto 66px;
   }
 }
 
+/* The shortest ones use the space the years leave, so the words clear the squares. */
+@media (min-aspect-ratio: 95/100) and (max-height: 299px) {
+  .harvest-part[data-part="machine"] {
+    grid-template-rows: auto 24px;
+  }
+}
 /* Side by side, the name would run under the button. */
 @media (max-width: 540px) {
   .harvest-intro {
@@ -1030,7 +1065,7 @@
   }
 }
 /* About where the explanation won't fit, so it doesn't show for a moment first. */
-@media (scripting: enabled) and (max-aspect-ratio: 95/100) and (max-height: 512px),
+@media (scripting: enabled) and (max-aspect-ratio: 95/100) and (max-height: 540px),
   (scripting: enabled) and (min-aspect-ratio: 95/100) and (max-height: 322px) {
   .harvest-intro .say {
     position: absolute;
