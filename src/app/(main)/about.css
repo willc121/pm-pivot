@@ -36,7 +36,7 @@
   transition: flex-grow 0.75s var(--ease);
 }
 .shots li[data-open] {
-  flex-grow: 8;
+  flex-grow: 7;
 }
 .shots button {
   position: absolute;
@@ -118,9 +118,6 @@
   .about-pane {
     grid-template: "shots" minmax(34svh, 1fr) "facts" auto / minmax(0, 1fr);
   }
-  .shots img {
-    object-position: var(--phone);
-  }
   .about h2 {
     position: absolute;
     width: 1px;
@@ -145,7 +142,7 @@ html:not([data-still]) :is(.shots, .far):not([data-near]) img {
   display: none;
 }
 
-/* How far away he is, over the same Black Hawk. The header is clear here, so the photo goes all the way up. */
+/* How far away he is, over a Black Hawk landing in dust. The header is clear here, so the photo goes all the way up. */
 .far {
   min-height: 100lvh;
   overflow-x: clip;
@@ -170,6 +167,8 @@ html:not([data-still]) :is(.shots, .far):not([data-near]) img {
   height: max(var(--tall), 100% + var(--up));
   object-fit: cover;
   filter: saturate(0.95) contrast(1.06) brightness(0.74);
+  /* If it can't load, the words that describe it would be behind the header. */
+  color: transparent;
 }
 .far::before {
   content: "";

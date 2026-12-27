@@ -104,7 +104,7 @@ export default function Distance() {
           src={`/about/${plain.wide.file}-${plain.wide.widths[0]}.avif`}
           srcSet={sizesOf(plain.wide)}
           sizes={`max(100vw, ${Math.round(100 * plain.wide.ratio)}vh)`}
-          alt=""
+          alt={plain.alt}
           loading="lazy"
           decoding="async"
         />

@@ -63,22 +63,20 @@ export default function Shots() {
 
   return (
     <ul ref={list} className="shots" aria-label="Photos">
-      {shots.map(({ file, widths, ratio, alt, column, row, phone }, i) => (
+      {shots.map(({ file, widths, ratio, alt, column, row }, i) => (
         <li key={file} data-open={i === open ? "" : undefined}>
           {/* The photo in it can't name it until it loads. */}
           <button type="button" aria-label={alt} aria-pressed={i === open} onMouseDown={letGo}>
-            <picture>
-              {phone && <source media="(max-width: 640px)" srcSet={`/about/${phone.file}.avif`} />}
-              <img
-                src={`/about/${file}-${widths[0]}.avif`}
-                srcSet={sizesOf({ file, widths })}
-                sizes={`(max-aspect-ratio: 4/5) max(100vw, ${Math.round(33 * ratio)}vh), max(62vw, ${Math.round(74 * ratio)}vh)`}
-                alt={alt}
-                loading="lazy"
-                decoding="async"
-                style={{ "--column": place(column), "--row": place(row), "--phone": place(phone?.row ?? row) } as CSSProperties}
-              />
-            </picture>
+            {/* eslint-disable-next-line @next/next/no-img-element -- already sized, and next/image adds nothing here */}
+            <img
+              src={`/about/${file}-${widths[0]}.avif`}
+              srcSet={sizesOf({ file, widths })}
+              sizes={`(max-aspect-ratio: 4/5) max(100vw, ${Math.round(33 * ratio)}vh), max(63vw, ${Math.round(74 * ratio)}vh)`}
+              alt={alt}
+              loading="lazy"
+              decoding="async"
+              style={{ "--column": place(column), "--row": place(row) } as CSSProperties}
+            />
           </button>
         </li>
       ))}

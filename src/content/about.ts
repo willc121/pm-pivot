@@ -10,8 +10,6 @@ type Shot = {
   /** What stays in view while it's a narrow column, or a short row on a screen that's taller than it's wide. In percent. */
   column: Spot;
   row: Spot;
-  /** Another crop for phones, which only need a small one. */
-  phone?: { file: string; row: Spot };
 };
 
 /** The photos in About, in order. The first one starts out open. To drop one, take it out of this list and delete its files. */
@@ -38,7 +36,7 @@ export const shots: Shot[] = [
     ratio: 3 / 2,
     alt: "A MEDEVAC Black Hawk with a red cross on its side flies over bare, wrinkled hills.",
     column: [48, 50],
-    row: [46, 58],
+    row: [75, 58],
   },
   {
     file: "tall",
@@ -53,22 +51,14 @@ export const shots: Shot[] = [
     widths: [1280, 2200, 3840],
     ratio: 4 / 3,
     alt: "A hangar with a huge American flag, a basketball hoop, and a sign that says Dustoff, Afghanistan.",
-    column: [52, 50],
+    column: [53, 50],
     row: [50, 50],
-  },
-  {
-    file: "dust-wide",
-    widths: [1600, 2880, 3840],
-    ratio: 1.6,
-    alt: "A Black Hawk, small in a wide empty plain, kicks up a long cloud of dust.",
-    column: [61, 50],
-    row: [50, 36],
-    phone: { file: "dust-1280", row: [50, 47] },
   },
 ];
 
-/** The photo behind the distance: that same Black Hawk, for wide screens and for tall ones. */
+/** The photo behind the distance, for wide screens and for tall ones. */
 export const plain = {
+  alt: "A Black Hawk, small in a wide empty plain, kicks up a long cloud of dust.",
   wide: { file: "dust-wide", widths: [1600, 2880, 3840], ratio: 1.6 },
   tall: { file: "dust-tall", widths: [780, 1170, 1386], ratio: 0.462 },
 };

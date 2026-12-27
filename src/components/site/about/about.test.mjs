@@ -103,8 +103,7 @@ test("the route only says how far, keeps nothing, and lets nothing else keep it"
 test("every photo is there in every size, nothing else is, and none of them say where they were taken", () => {
   const folder = new URL("../../../../public/about/", import.meta.url);
   const wanted = [...shots, plain.wide, plain.tall].flatMap(({ file, widths }) => widths.map((width) => `${file}-${width}.avif`));
-  const phones = shots.flatMap(({ phone }) => (phone ? [`${phone.file}.avif`] : []));
-  assert.deepEqual(readdirSync(folder).sort(), [...new Set([...wanted, ...phones])].sort());
+  assert.deepEqual(readdirSync(folder).sort(), wanted.sort());
   for (const name of readdirSync(folder)) {
     // Everything about a photo comes before the photo itself.
     const bytes = readFileSync(new URL(name, folder)).toString("latin1");
