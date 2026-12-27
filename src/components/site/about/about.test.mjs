@@ -49,6 +49,14 @@ test("what it says depends on how far away they are, and on whether anyone knows
   assert.match(tell(25 * 1.609, "miles").words, /neighbors/);
   assert.match(tell(25.1 * 1.6094, "miles").words, /I’m in Seattle/);
   assert.equal(tell(1.4, "miles").words, "mile from you to me. We’re practically neighbors.");
+  for (const kilometers of [from("Seattle"), 0.3, 0.7]) {
+    assert.deepEqual(numbers(kilometers), ["1", "1", "1,000"], "never a 0");
+    assert.deepEqual(say(kilometers), [
+      "mile from you to me. We’re practically neighbors.",
+      "kilometer from you to me. We’re practically neighbors.",
+      `smoots from you to me. ${smoot}`,
+    ]);
+  }
   assert.deepEqual(numbers(null), ["2,484", "3,997", "2,349,000"]);
   assert.deepEqual(say(null), [
     "miles from MIT to Seattle, where I live now.",
@@ -79,6 +87,8 @@ test("the route only says how far, keeps nothing, and lets nothing else keep it"
     [at(["", ""]), null],
     [at(["north", "west"]), null],
     [at([91, 0]), null],
+    [at([0, 0]), null],
+    [at([0, -78.5]), 6771.6],
   ]) {
     const answer = await ask(headers);
     assert.equal(await answer.text(), JSON.stringify({ kilometers }));
@@ -99,4 +109,16 @@ test("every photo is there in every size, nothing else is, and none of them say 
     const bytes = readFileSync(new URL(name, folder)).toString("latin1");
     assert.doesNotMatch(bytes.slice(0, bytes.indexOf("mdat")), /Exif|GPS|xmp|mime/i, name);
   }
+});
+
+test("coming back to the window isn't the same as tabbing to something in it", async () => {
+  globalThis.window = new EventTarget();
+  const { tabbedTo } = await import("../focus.ts");
+  const photo = { matches: (rule) => rule === ":focus-visible" };
+  assert.equal(tabbedTo(photo), true);
+  window.dispatchEvent(new Event("focus"));
+  assert.equal(tabbedTo(photo), false, "the browser is only giving the focus back");
+  await new Promise((done) => setTimeout(done));
+  assert.equal(tabbedTo(photo), true, "the next Tab counts");
+  delete globalThis.window;
 });

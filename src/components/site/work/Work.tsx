@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { projects } from "@/content/projects";
 import Arrow from "../Arrow";
-import { isStill, onFrame, opened, PINNED, steer, TOUCH } from "../frame";
+import { tabbedTo } from "../focus";
+import { isStill, jump, onFrame, opened, PINNED, steer, TOUCH } from "../frame";
 import { list, listLength, projectAt, showing } from "../stage/journey";
 import { stage } from "../stage/shared";
 import Unbroken from "../Unbroken";
+import { createResting } from "./resting";
 import { createStops } from "./stops";
 
 /** The same place in the list with a wheel and on a touch screen. */
@@ -33,24 +35,31 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     /** One screen, in pixels. */
     let tall = window.innerHeight;
     const parts = [...el.closest("main")!.querySelectorAll<HTMLElement>(":scope > .work ~ section")];
+    /** Every place to stop after the list. */
+    const places = () => {
+      const screen = window.innerHeight;
+      const end = document.documentElement.scrollHeight - screen;
+      return parts.flatMap((part) => {
+        const { top, height } = part.getBoundingClientRect();
+        const at = top + window.scrollY;
+        // With very large text one can be taller than the screen. It stops at both ends.
+        const ends = height > screen * 1.05 ? [at, at + height - screen] : [at];
+        return ends.map((at, i) => ({ part, bottom: i > 0, at: Math.min(end, at) }));
+      });
+    };
     const stops = createStops({
       count: items.length,
       height: () => tall,
       shown: () => (picked < 0 ? byScroll : picked),
       pick: (index) => (picked = index),
-      after: () => {
-        const screen = window.innerHeight;
-        const end = document.documentElement.scrollHeight - screen;
-        const stops = parts.flatMap((part) => {
-          const { top, height } = part.getBoundingClientRect();
-          const at = top + window.scrollY;
-          // With very large text one can be taller than the screen. It stops at both ends.
-          return height > screen * 1.05 ? [at, at + height - screen] : [at];
-        });
-        return stops.map((at) => Math.min(end, at) / tall);
-      },
+      after: () => places().map(({ at }) => at / tall),
     });
     const stopping = () => wide.matches && !touch.matches && !isStill();
+    const resting = createResting(places);
+    const resize = () => {
+      const to = stopping() ? resting.moved() : undefined;
+      if (to !== undefined) jump(to);
+    };
     const letGo = steer({
       wheel: (delta, at, page) => (stopping() && stops.take(delta, at, page) ? 0 : delta),
       step: (way, page, held) => stopping() && stops.step(way, page, held),
@@ -65,6 +74,8 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     };
 
     const stop = onFrame(({ now, scroll, height }) => {
+      if (stopping()) resting.follow(scroll);
+      else resting.forget();
       if (isStill()) return;
       if (!wide.matches) {
         if (on !== -1) el.removeAttribute("data-ground");
@@ -125,7 +136,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     const focus = (event: FocusEvent) => {
       const target = event.target as HTMLElement;
       const index = items.findIndex((item) => item.contains(target));
-      if (index < 0 || !wide.matches || isStill() || !target.matches(":focus-visible")) return;
+      if (index < 0 || !wide.matches || isStill() || !tabbedTo(target)) return;
       // Bring the scroll position along, so arrow keys carry on from here.
       const height = el.closest<HTMLElement>(".work")!.offsetHeight / (listLength(items.length, touch.matches) + 1);
       window.scrollTo({ top: showing(index, touch.matches) * height, behavior: "instant" });
@@ -135,6 +146,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     el.addEventListener("wheel", rest, { passive: true });
     el.addEventListener("click", click);
     el.addEventListener("focusin", focus);
+    window.addEventListener("resize", resize);
     return () => {
       stop();
       stops.leave();
@@ -144,6 +156,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       el.removeEventListener("wheel", rest);
       el.removeEventListener("click", click);
       el.removeEventListener("focusin", focus);
+      window.removeEventListener("resize", resize);
     };
   }, []);
 

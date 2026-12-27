@@ -7,6 +7,7 @@ import { mock, test } from "node:test";
 registerHooks({ resolve: (name, from, next) => next(name[0] === "." && !extname(name) ? `${name}.ts` : name, from) });
 globalThis.window = globalThis;
 const { list, listLength, projectAt, showing } = await import("../stage/journey.ts");
+const { createResting } = await import("./resting.ts");
 const { createStops } = await import("./stops.ts");
 
 let now = 0;
@@ -153,4 +154,39 @@ test("another flick on the way to About goes on from there, and doesn't start ov
   const { places, from, push } = open(4);
   from(places.last);
   close([push(1, two), push(-1, two)], [places.distance, places.out], 0.002, "two flicks");
+});
+
+test("when the window changes size, the page stays on the part it was resting on, and only then", () => {
+  let [tall, large] = [900, false];
+  const places = () => [
+    { part: "About", bottom: false, at: 4.35 * tall },
+    { part: "the distance", bottom: false, at: 5.35 * tall },
+    // With very large text this one is taller than the screen.
+    ...(large ? [{ part: "the distance", bottom: true, at: 5.75 * tall }] : []),
+    { part: "the end", bottom: false, at: 6.35 * tall },
+  ];
+  const resting = createResting(places);
+  const rest = (at) => [0, 1, 2].forEach(() => resting.follow(at));
+
+  for (const { round, name } of screens)
+    for (const at of [4.35, 5.35, 6.35]) {
+      tall = 900;
+      rest(round(at * tall));
+      // Someone drags the window's edge, so it changes a little at a time.
+      for (tall of [893, 877, 823.5, 640, 901, 1213]) {
+        assert.equal(resting.moved(), at * tall, `${name}, resting at ${at}`);
+        resting.follow(round(at * tall));
+      }
+    }
+
+  tall = 900;
+  rest(4.8 * tall);
+  tall = 700;
+  assert.equal(resting.moved(), undefined, "slow fingers left it halfway");
+  [tall, large] = [900, true];
+  rest(5.75 * tall);
+  [tall, large] = [1400, false];
+  assert.equal(resting.moved(), 5.35 * tall, "all of it fits now");
+  resting.forget();
+  assert.equal(resting.moved(), undefined);
 });

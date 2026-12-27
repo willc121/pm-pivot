@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { shots, sizesOf } from "@/content/about";
+import { keepFocus } from "../focus";
 import { createMouse } from "../mouse";
 import { arrive, load, near } from "./near";
 
@@ -64,7 +65,8 @@ export default function Shots() {
     <ul ref={list} className="shots" aria-label="Photos">
       {shots.map(({ file, widths, ratio, alt, column, row, phone }, i) => (
         <li key={file} data-open={i === open ? "" : undefined}>
-          <button type="button" aria-pressed={i === open}>
+          {/* The photo in it can't name it until it loads. */}
+          <button type="button" aria-label={alt} aria-pressed={i === open} onMouseDown={keepFocus}>
             <picture>
               {phone && <source media="(max-width: 640px)" srcSet={`/about/${phone.file}.avif`} />}
               <img

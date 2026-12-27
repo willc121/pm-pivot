@@ -20,21 +20,26 @@ function between(a: Place, b: Place) {
   return 2 * EARTH * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-/** Kilometers to Seattle, to the nearest tenth. Any rounder, and the smoots can be off by a thousand. Null for nowhere. */
+/**
+ * Kilometers to Seattle, to the nearest tenth. Any rounder, and the smoots can be off by a thousand. Null for nowhere, and
+ * for 0, 0, which is open sea and usually means nobody knows.
+ */
 export function toSeattle(from: Place) {
   const { latitude, longitude } = from;
-  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180)) return null;
+  if (!(Math.abs(latitude) <= 90 && Math.abs(longitude) <= 180) || (!latitude && !longitude)) return null;
   return Math.round(between(from, SEATTLE) * 10) / 10;
 }
 
 /** What to show when nobody knows where the visitor is. */
 const FROM_MIT = between(MIT, SEATTLE);
 
+/** A giant 0 looks broken, so the closest anyone gets is 1. */
+const whole = (amount: number) => Math.max(1, Math.round(amount));
 /** Smoots only go to the nearest thousand, because this is a guess. */
 const amounts: Record<Unit, (kilometers: number) => number> = {
-  miles: (kilometers) => Math.round(kilometers / MILE),
-  kilometers: (kilometers) => Math.round(kilometers),
-  smoots: (kilometers) => Math.round(kilometers / SMOOT / 1000) * 1000,
+  miles: (kilometers) => whole(kilometers / MILE),
+  kilometers: whole,
+  smoots: (kilometers) => whole(kilometers / SMOOT / 1000) * 1000,
 };
 const SMOOTS =
   "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge between Boston and Cambridge.";

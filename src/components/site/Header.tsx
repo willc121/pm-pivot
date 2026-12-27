@@ -68,6 +68,8 @@ export default function Header() {
     };
     const observer = new ResizeObserver(measure);
     observer.observe(document.body);
+    // Once it knows how far away he is, the number moves without making the page any taller.
+    document.querySelectorAll(".far-pane > *").forEach((el) => observer.observe(el));
     measure();
     const stop = onFrame(({ scroll }) => {
       const index = Math.max(0, scenes.findLastIndex((scene) => scene.top <= scroll + 0.5));

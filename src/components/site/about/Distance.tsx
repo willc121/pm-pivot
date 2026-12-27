@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { plain, sizesOf } from "@/content/about";
+import { keepFocus } from "../focus";
 import { clamp, isStill, onFrame } from "../frame";
 import { tell, units, write, type Unit } from "./away";
 import { widthOf } from "./digits";
@@ -46,14 +47,23 @@ export default function Distance() {
   useEffect(() => {
     const el = section.current!;
     const leaving = new AbortController();
+    const { signal } = leaving;
+    let asked = 0;
+    const find = async () => {
+      const turn = ++asked;
+      const answer = await ask();
+      if (turn === asked && !signal.aborted) setAway(answer);
+    };
     const watching = [
       near(el, { rootMargin: "60% 0px" }, () => {
         load(el);
-        ask().then((answer) => leaving.signal.aborted || setAway(answer));
+        find();
       }),
       near(el.querySelector(".far-number")!, { threshold: 0.9 }, () => setHere(true)),
     ];
-    el.addEventListener("focusin", arrive, { signal: leaving.signal });
+    // The Back button can bring back the page as it was, and they may be somewhere else by now.
+    window.addEventListener("pageshow", ({ persisted }) => void (persisted && asked && find()), { signal });
+    el.addEventListener("focusin", arrive, { signal });
     return () => {
       leaving.abort();
       watching.forEach((stop) => stop());
@@ -105,12 +115,13 @@ export default function Distance() {
         </h2>
         {/* As big as the longest one can be, so it doesn't change size with the unit. */}
         <p className="far-number" aria-hidden="true" style={{ "--wide": widthOf(smoots.amount) } as CSSProperties}>
-          {write(ready ? shown : amount)}
+          {write(ready && !isStill() ? Math.max(1, shown) : amount)}
           {/* The header turns solid here, before the number goes under it. */}
           <span className="anchor" data-scene="night" />
         </p>
         <div className="far-words">
-          <p aria-live={ready ? "polite" : "off"}>
+          {/* Read all of it, or near Seattle, where the number can stay the same, it only says the unit. */}
+          <p aria-live={ready ? "polite" : "off"} aria-atomic="true">
             <span className="sr-only">{write(amount)}</span> {words}
           </p>
           {/* Holds the place of the longest words, so the number stays put. */}
@@ -119,7 +130,13 @@ export default function Distance() {
         <div className="far-foot">
           <div className="far-units" role="group" aria-label="Units">
             {units.map((name) => (
-              <button key={name} type="button" aria-pressed={name === unit} onClick={() => setUnit(name)}>
+              <button
+                key={name}
+                type="button"
+                aria-pressed={name === unit}
+                onMouseDown={keepFocus}
+                onClick={() => setUnit(name)}
+              >
                 {name}
               </button>
             ))}
