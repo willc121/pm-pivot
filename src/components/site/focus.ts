@@ -2,7 +2,8 @@
 let left: Element | null = null;
 let returning = false;
 if (typeof window !== "undefined") {
-  window.addEventListener("blur", () => (left = document.activeElement));
+  // Firefox doesn't send a blur when it puts the page away for Back or Forward.
+  for (const type of ["blur", "pagehide"]) window.addEventListener(type, () => (left = document.activeElement));
   window.addEventListener("focus", () => {
     returning = true;
     setTimeout(() => (returning = false));

@@ -128,6 +128,9 @@ test("coming back to the window isn't the same as tabbing to something in it, or
   document.activeElement = found;
   window.dispatchEvent(new Event("focus"));
   assert.deepEqual(now(), [true, false], "closing the find bar gives it to what was found");
+  window.dispatchEvent(new Event("pagehide"));
+  window.dispatchEvent(new Event("focus"));
+  assert.deepEqual(now(), [false, true], "Forward brought the page back, and Firefox never sent a blur");
   delete globalThis.window;
   delete globalThis.document;
 });
