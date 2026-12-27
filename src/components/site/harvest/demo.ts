@@ -114,6 +114,9 @@ export function startDemo(root: HTMLElement) {
     demo.style.setProperty("--keyboard", `${keyboard}px`);
     demo.toggleAttribute("data-tight", keyboard > 120);
     const top = stacked ? clamp(h * 0.17, bar + 58, 170) : Math.max(h * 0.255, bar + (short ? 42 : 62));
+    // The message needs room for two lines above the page's name.
+    demo.removeAttribute("data-small");
+    demo.toggleAttribute("data-small", intro.offsetTop - top < 72);
     // On the shortest screens a long message gets smaller letters, so it stays off the page's name.
     const space = intro.offsetTop - top;
     const height = Math.max(60, Math.min(90, space - 12), space - (stacked ? 24 : 36));

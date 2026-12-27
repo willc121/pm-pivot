@@ -167,6 +167,13 @@
 .harvest-demo[data-tight] .harvest-intro > :is(h1, .say) {
   display: none;
 }
+/* The smallest screens only have room for the name. */
+.harvest-demo[data-small] .harvest-intro .say {
+  display: none;
+}
+.harvest-demo[data-small] .harvest-intro h1 {
+  grid-column: auto;
+}
 
 /* This reads the message back to screen readers. In the site's own typeface, an accent would send for another file, which
    would say something about what was typed. */
@@ -756,7 +763,7 @@
     align-content: start;
   }
 }
-@media (max-width: 860px) and (min-height: 500px) {
+@media (max-width: 860px) and (min-height: 500px), (max-width: 860px) and (max-aspect-ratio: 95/100) {
   .harvest-intro {
     grid-template-columns: minmax(0, 1fr);
     row-gap: 10px;
