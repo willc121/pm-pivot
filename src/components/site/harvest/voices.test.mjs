@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { voices } from "../../../content/voices.ts";
 import { flight, rests } from "./flight.ts";
+import { createMouse } from "./mouse.ts";
 
 test("there are 83 quotes, each its own, each linked to where it came from", () => {
   assert.equal(voices.length, 83);
@@ -36,4 +37,19 @@ test("the story goes in order", () => {
   assert.deepEqual(rests, rests.toSorted((a, b) => a.from - b.from));
   // Three to four screens of scrolling, or close to it.
   assert.ok(end > 3 && end < 4.2);
+});
+
+test("the mouse only points at a quote once it moves, not when the wall lands under it", () => {
+  const at = (clientX, clientY) => ({ clientX, clientY });
+  const mouse = createMouse();
+  mouse.rest();
+  assert.equal(mouse.moved(at(760, 430)), false, "it hasn't been seen before, so this is where it's resting");
+  assert.equal(mouse.moved(at(762, 431)), false, "a nudge doesn't count");
+  assert.equal(mouse.moved(at(765, 432)), true);
+  assert.equal(mouse.moved(at(760, 430)), true, "after that it can go anywhere");
+
+  mouse.see(at(760, 430));
+  mouse.rest();
+  assert.equal(mouse.moved(at(760, 430)), false, "the wall came back, so it has to move again");
+  assert.equal(mouse.moved(at(300, 200)), true, "one jump is enough");
 });

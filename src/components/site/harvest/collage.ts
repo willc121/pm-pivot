@@ -1,6 +1,7 @@
 import { clamp } from "../frame";
 import { flight } from "./flight";
 import { ease, luck, mix, ramp, random } from "./math";
+import { createMouse } from "./mouse";
 import { pack, type Place, type Size } from "./pack";
 
 type Vector = [x: number, y: number, z: number];
@@ -66,6 +67,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
   let resting = 0;
   /** The one someone is pointing at. */
   let picked = -1;
+  const mouse = createMouse();
 
   function measure(next: { w: number; h: number; bar: number }) {
     ({ w, h, bar } = next);
@@ -274,7 +276,10 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
       line.toggleAttribute("data-on", t >= from && t < to);
     });
     told.toggleAttribute("data-on", t >= flight.told.from && t < flight.told.to);
-    root.toggleAttribute("data-up", up(t));
+    if (up(t) !== root.hasAttribute("data-up")) {
+      root.toggleAttribute("data-up");
+      mouse.rest();
+    }
     root.style.visibility = t >= flight.end + 0.24 ? "hidden" : "";
     if (!up(t)) pick(-1);
     if (t > flight.lead.from - 0.1) build();
@@ -354,12 +359,17 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     let waiting = 0;
     let finger = false;
     on("pointerdown", (event: PointerEvent) => (finger = event.pointerType !== "mouse"));
-    on("pointerover", (event: PointerEvent) => {
-      if (event.pointerType !== "mouse") return;
+    const isMouse = ({ pointerType }: PointerEvent) => pointerType === "mouse";
+    const point = (event: PointerEvent) => {
       // A pointer on its way across the wall isn't pointing at anything.
       window.clearTimeout(waiting);
       waiting = window.setTimeout(() => up(shown) && pick(indexOf(event)), picked < 0 ? 90 : 40);
-    });
+    };
+    window.addEventListener("pointermove", (event) => isMouse(event) && mouse.see(event), { signal, passive: true });
+    // When the wall lands under a mouse that isn't moving, all of it stays in view.
+    on("pointerover", (event: PointerEvent) => isMouse(event) && mouse.moved(event) && point(event));
+    // Once it moves, it may still be over the same one.
+    on("pointermove", (event: PointerEvent) => isMouse(event) && !mouse.moved() && mouse.moved(event) && point(event));
     on("pointerleave", (event: PointerEvent) => {
       window.clearTimeout(waiting);
       if (event.pointerType === "mouse") pick(-1);
