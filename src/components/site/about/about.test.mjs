@@ -36,25 +36,26 @@ test("the distance comes out right in miles, kilometers and smoots", () => {
 test("what it says depends on how far away they are, and on whether anyone knows", () => {
   const say = (kilometers) => units.map((unit) => tell(kilometers, unit).words);
   const smoot =
-    "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge between Boston and Cambridge.";
+    "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge.";
   assert.deepEqual(say(from("New York")), [
-    "miles from you to me. I’m in Seattle.",
-    "kilometers from you to me. I’m in Seattle.",
-    `smoots from you to me. ${smoot}`,
+    "miles from you to me in Seattle.",
+    "kilometers from you to me in Seattle.",
+    `smoots from you to me in Seattle. ${smoot}`,
   ]);
-  assert.deepEqual(say(from("Bellevue")).slice(0, 2), [
-    "miles from you to me. We’re practically neighbors.",
-    "kilometers from you to me. We’re practically neighbors.",
+  assert.deepEqual(say(from("Bellevue")), [
+    "miles from you to me in Seattle. We’re practically neighbors.",
+    "kilometers from you to me in Seattle. We’re practically neighbors.",
+    `smoots from you to me in Seattle. ${smoot}`,
   ]);
   assert.match(tell(25 * 1.609, "miles").words, /neighbors/);
-  assert.match(tell(25.1 * 1.6094, "miles").words, /I’m in Seattle/);
-  assert.equal(tell(1.4, "miles").words, "mile from you to me. We’re practically neighbors.");
+  assert.doesNotMatch(tell(25.1 * 1.6094, "miles").words, /neighbors/);
+  assert.equal(tell(1.4, "miles").words, "mile from you to me in Seattle. We’re practically neighbors.");
   for (const kilometers of [from("Seattle"), 0.3, 0.7]) {
     assert.deepEqual(numbers(kilometers), ["1", "1", "1,000"], "never a 0");
     assert.deepEqual(say(kilometers), [
-      "mile from you to me. We’re practically neighbors.",
-      "kilometer from you to me. We’re practically neighbors.",
-      `smoots from you to me. ${smoot}`,
+      "mile from you to me in Seattle. We’re practically neighbors.",
+      "kilometer from you to me in Seattle. We’re practically neighbors.",
+      `smoots from you to me in Seattle. ${smoot}`,
     ]);
   }
   assert.deepEqual(numbers(null), ["2,484", "3,997", "2,349,000"]);
@@ -111,14 +112,22 @@ test("every photo is there in every size, nothing else is, and none of them say 
   }
 });
 
-test("coming back to the window isn't the same as tabbing to something in it", async () => {
+test("coming back to the window isn't the same as tabbing to something in it, or finding it", async () => {
+  const [photo, found] = [1, 2].map(() => ({ matches: (rule) => rule === ":focus-visible" }));
   globalThis.window = new EventTarget();
+  globalThis.document = { activeElement: photo };
   const { isReturning, tabbedTo } = await import("../focus.ts");
-  const photo = { matches: (rule) => rule === ":focus-visible" };
-  assert.deepEqual([tabbedTo(photo), isReturning()], [true, false]);
+  const now = () => [tabbedTo(document.activeElement), isReturning()];
+  assert.deepEqual(now(), [true, false]);
+  window.dispatchEvent(new Event("blur"));
   window.dispatchEvent(new Event("focus"));
-  assert.deepEqual([tabbedTo(photo), isReturning()], [false, true], "the browser is only giving the focus back");
+  assert.deepEqual(now(), [false, true], "the browser is only giving the focus back");
   await new Promise((done) => setTimeout(done));
-  assert.deepEqual([tabbedTo(photo), isReturning()], [true, false], "the next Tab counts");
+  assert.deepEqual(now(), [true, false], "the next Tab counts");
+  window.dispatchEvent(new Event("blur"));
+  document.activeElement = found;
+  window.dispatchEvent(new Event("focus"));
+  assert.deepEqual(now(), [true, false], "closing the find bar gives it to what was found");
   delete globalThis.window;
+  delete globalThis.document;
 });

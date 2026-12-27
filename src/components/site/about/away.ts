@@ -42,7 +42,7 @@ const amounts: Record<Unit, (kilometers: number) => number> = {
   smoots: (kilometers) => whole(kilometers / SMOOT / 1000) * 1000,
 };
 const SMOOTS =
-  "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge between Boston and Cambridge.";
+  "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge.";
 
 /** The big number, and what it says under it. `kilometers` is null when nobody knows. */
 export function tell(kilometers: number | null, unit: Unit) {
@@ -50,8 +50,8 @@ export function tell(kilometers: number | null, unit: Unit) {
   const away = known ? kilometers : FROM_MIT;
   const amount = amounts[unit](away);
   const name = amount === 1 ? unit.slice(0, -1) : unit;
-  const line = known ? `${name} from you to me.` : `${name} from MIT to Seattle, where I live now.`;
-  const more = unit === "smoots" ? SMOOTS : !known ? "" : away / MILE <= NEAR ? "We’re practically neighbors." : "I’m in Seattle.";
+  const line = known ? `${name} from you to me in Seattle.` : `${name} from MIT to Seattle, where I live now.`;
+  const more = unit === "smoots" ? SMOOTS : known && away / MILE <= NEAR ? "We’re practically neighbors." : "";
   return { amount, words: more ? `${line} ${more}` : line };
 }
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { plain, sizesOf } from "@/content/about";
-import { keepFocus } from "../focus";
+import { letGo } from "../focus";
 import { clamp, isStill, onFrame } from "../frame";
 import { tell, units, write, type Unit } from "./away";
 import { widthOf } from "./digits";
@@ -115,7 +115,8 @@ export default function Distance() {
         </h2>
         {/* As big as the longest one can be, so it doesn't change size with the unit. */}
         <p className="far-number" aria-hidden="true" style={{ "--wide": widthOf(smoots.amount) } as CSSProperties}>
-          {write(ready && !isStill() ? Math.max(1, shown) : amount)}
+          {/* It counts from 2, or it would say "1 miles" on the way. */}
+          {write(ready && !isStill() ? Math.max(Math.min(2, amount), shown) : amount)}
           {/* The header turns solid here, before the number goes under it. */}
           <span className="anchor" data-scene="night" />
         </p>
@@ -134,18 +135,14 @@ export default function Distance() {
                 key={name}
                 type="button"
                 aria-pressed={name === unit}
-                onMouseDown={keepFocus}
+                onMouseDown={letGo}
                 onClick={() => setUnit(name)}
               >
                 {name}
               </button>
             ))}
           </div>
-          {known && (
-            <p className="far-guess">
-              It’s a guess from your IP address, so it can be off. <span className="unbroken">I don’t save it.</span>
-            </p>
-          )}
+          {known && <p className="far-guess">It’s a guess from your IP address, so it can be off.</p>}
         </div>
       </div>
     </section>

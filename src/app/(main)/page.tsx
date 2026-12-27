@@ -46,7 +46,7 @@ export default function Home() {
           <Shots />
           <ul className="facts">
             <li>Former Army MEDEVAC Black Hawk pilot</li>
-            <li>MIT Sloan</li>
+            <li>Virginia Tech /&nbsp;MIT</li>
             <li>Product manager at Microsoft</li>
           </ul>
         </div>

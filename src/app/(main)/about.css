@@ -79,7 +79,7 @@
   grid-area: facts;
   display: grid;
   grid-template-columns: 2.2fr 1.1fr 1.7fr;
-  column-gap: 32px;
+  column-gap: clamp(16px, 3vw, 32px);
   margin-right: var(--edge);
 }
 .about h2,
@@ -94,6 +94,12 @@
 }
 .facts li {
   border-color: rgb(244 244 241 / 0.26);
+}
+/* Where there's room, his schools stay on one line, so the second one doesn't start with a slash. */
+@media (max-width: 960px) {
+  .facts {
+    grid-template-columns: 2.2fr fit-content(28vw) 1.7fr;
+  }
 }
 
 /* On a screen that's taller than it's wide, they're on top of each other. */

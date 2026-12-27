@@ -10,8 +10,8 @@ const KEEP_NOTHING = {
 };
 
 /**
- * How far away the visitor is, going by where Vercel thinks their IP address is. The page says this isn't saved, so don't log
- * it here, and don't send back anything about the place itself.
+ * How far away the visitor is, going by where Vercel thinks their IP address is. Don't save or log it here, and don't send
+ * back anything about the place itself.
  */
 export function GET(request: Request) {
   const [latitude, longitude] = ["latitude", "longitude"].map((name) =>
