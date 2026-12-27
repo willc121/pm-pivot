@@ -642,6 +642,9 @@
 .harvest-notes {
   z-index: 2;
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-content: start;
+  /* The next project's picture stays below the screen, so it comes in along with its name. */
+  min-height: 100lvh;
   margin-top: -100lvh;
   padding: clamp(96px, 16vh, 160px) var(--edge) clamp(40px, 9vh, 96px);
   background: var(--night);
@@ -1071,6 +1074,7 @@
     opacity: 1;
   }
   .harvest-notes {
+    min-height: 0;
     margin-top: 0;
   }
   .harvest-notes::before {

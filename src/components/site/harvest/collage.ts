@@ -26,6 +26,8 @@ type Piece = {
 /** What's in front of what. The ones from behind come up through the hole they'll fill, and some pass over everything. */
 const LAYER = { behind: "0", landed: "1", over: "2", held: "4", picked: "5" };
 
+/** Less turn than this can't be seen, but it would blur the letters: browsers stretch a small picture of anything in 3D. */
+const SQUARE = 0.002;
 /** Widths to try for each one, so they fit together. */
 const WIDTHS = [1, 0.8, 1.25, 1.55];
 const settle = (t: number) => 1 - (1 - t) ** 3;
@@ -209,6 +211,21 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     return [x - Math.sin(turn) * Math.cos(tilt) * far, y + Math.sin(tilt) * far, Math.cos(turn) * Math.cos(tilt) * far];
   }
 
+  /** Puts the wall in front of the camera. At rest, the first one sits on whole pixels. */
+  function face({ x, y, scale, tilt, turn }: Camera, atRest = false) {
+    if (Math.abs(tilt) + Math.abs(turn) >= SQUARE) {
+      const turned = `perspective(${lens}px) rotateX(${tilt.toFixed(5)}rad) rotateY(${turn.toFixed(5)}rad)`;
+      const moved = `translate(${(-x).toFixed(2)}px, ${(-y).toFixed(2)}px)`;
+      return `translate(${w / 2}px, ${room.middle}px) ${turned} scale(${scale.toFixed(5)}) ${moved}`;
+    }
+    const { place } = pieces[lead];
+    const put = (middle: number, at: number, corner: number) => {
+      const [from, by] = [middle - at * scale, corner * scale];
+      return (atRest ? Math.round(from + by) - by : from).toFixed(3);
+    };
+    return `translate(${put(w / 2, x, place.x)}px, ${put(room.middle, y, place.y)}px) scale(${scale.toFixed(5)})`;
+  }
+
   function write(piece: Piece, transform: string, layer = LAYER.landed, opacity = "1", flying = false) {
     const { style } = piece.el;
     if (piece.layer !== layer) style.zIndex = piece.layer = layer;
@@ -264,8 +281,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     if (!pieces.length) return;
 
     const camera = cameraAt(t);
-    const turned = `perspective(${lens}px) rotateX(${camera.tilt.toFixed(5)}rad) rotateY(${camera.turn.toFixed(5)}rad)`;
-    const next = `translate(${w / 2}px, ${room.middle}px) ${turned} scale(${camera.scale.toFixed(5)}) translate(${(-camera.x).toFixed(2)}px, ${(-camera.y).toFixed(2)}px)`;
+    const next = face(camera);
     if (next !== transform) {
       list.style.transform = transform = next;
       // While it moves, it keeps one picture of itself. Once it rests, it's drawn again, sharp.
@@ -273,6 +289,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
       window.clearTimeout(resting);
       resting = window.setTimeout(() => {
         list.style.willChange = "";
+        list.style.transform = face(camera, true);
         resting = 0;
       }, 160);
     }

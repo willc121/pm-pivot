@@ -28,6 +28,8 @@ export function createTyping(message: HTMLTextAreaElement, family: string, still
     block = fit(letters.length ? letters : ghost, room);
     if (instant || !size) size = block.size;
     message.style.fontSize = `${block.size}px`;
+    // Never shorter than its text, or it scrolls, and the caret ends up on the wrong line.
+    message.style.height = `${Math.max(room.height, block.rows * block.size * ROW)}px`;
   }
 
   /** The row and column of a place in the textarea. */
