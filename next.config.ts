@@ -14,6 +14,7 @@ const nextConfig: NextConfig = {
       { source: "/garmin", destination: "/garmin_mcp", permanent: false },
       // What the encryption page was called at first.
       { source: "/harvest-now-decrypt-later", destination: "/post-quantum-encryption", permanent: true },
+      { source: "/og-harvest.jpg", destination: "/og-post-quantum.jpg", permanent: true },
     ];
   },
   async headers() {

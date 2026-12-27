@@ -114,7 +114,9 @@ export function startDemo(root: HTMLElement) {
     demo.style.setProperty("--keyboard", `${keyboard}px`);
     demo.toggleAttribute("data-tight", keyboard > 120);
     const top = stacked ? clamp(h * 0.17, bar + 58, 170) : Math.max(h * 0.255, bar + (short ? 42 : 62));
-    const height = Math.max(90, intro.offsetTop - (stacked ? 24 : 36) - top);
+    // On the shortest screens a long message gets smaller letters, so it stays off the page's name.
+    const space = intro.offsetTop - top;
+    const height = Math.max(60, Math.min(90, space - 12), space - (stacked ? 24 : 36));
     const type = { top, width: w - edge * 2, height, largest: clamp(w * 0.0975, 34, h * 0.19), smallest: 20 };
     Object.assign(message.style, { top: `${top}px`, height: `${height}px` });
     ask.style.top = `${top - (stacked || short ? 38 : 48)}px`;

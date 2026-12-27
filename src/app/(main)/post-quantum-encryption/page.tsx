@@ -14,7 +14,7 @@ import "./voices.css";
 const title = "Post-Quantum Encryption | Will Chung";
 const description = harvest.why;
 const image = {
-  url: "/og-harvest.jpg",
+  url: "/og-post-quantum.jpg",
   width: 1200,
   height: 630,
   alt: "Post-Quantum Encryption. A wall of saved messages. One half can be read, and the other is still scrambled.",
