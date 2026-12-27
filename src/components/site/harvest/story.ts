@@ -397,8 +397,10 @@ export function createStory(root: HTMLElement) {
     const { side, x: mx, y: my, dive } = entering ?? { side: scale(qubits(at)), x: cx, y: cy, dive: 1 };
     const leaving = 1 - ramp(at, 6.8, 6.94);
     const speck = ramp(at, 6.12, 6.3);
+    /** From the middle to the edges of the 2025 square, and of the 2019 square around it. */
+    const [inner, outer] = [scale(machines[2].qubits) / 2, scale(machines[1].qubits) / 2];
     /** From the middle to the labels beside the 2025 square. */
-    const beside = scale(machines[2].qubits) / 2 + (stacked ? 12 : 16);
+    const beside = inner + (stacked ? 12 : 16);
 
     // What it used to take.
     g.font = `12px ${view.mono}`;
@@ -450,27 +452,35 @@ export function createStory(root: HTMLElement) {
       if (speck > 0) g.fillRect(mx - side / 2, my - side / 2, side, side);
     }
 
-    /** A line from the middle to a label beside it. */
-    const point = (label: string, start: number, end: number, tone: Color, a: number) => {
+    /** A line from the middle to a label beside it, or to one below. */
+    const point = (label: string, start: number, end: number, tone: Color, a: number, below = false) => {
       if (a <= 0) return;
-      const y = Math.round(cy) + 0.5;
+      const stop = end - Math.sign(end) * 5;
       g.strokeStyle = g.fillStyle = css(tone, a);
       g.lineWidth = 1;
       g.beginPath();
-      g.moveTo(cx + start, y);
-      g.lineTo(cx + end - Math.sign(end) * 5, y);
+      if (below) {
+        g.moveTo(Math.round(cx) + 0.5, cy + start);
+        g.lineTo(Math.round(cx) + 0.5, cy + stop);
+      } else {
+        g.moveTo(cx + start, Math.round(cy) + 0.5);
+        g.lineTo(cx + stop, Math.round(cy) + 0.5);
+      }
       g.stroke();
-      g.textAlign = end < 0 ? "right" : "left";
-      g.fillText(label, cx + end, cy + 4);
+      g.textAlign = below ? "center" : end < 0 ? "right" : "left";
+      g.fillText(label, below ? cx : cx + end, cy + (below ? end + 8 : 4));
       g.textAlign = "left";
     };
-    point("2026", side / 2 + 3, beside, SIGNAL, speck * leaving);
+    // On small screens these would cross the edge of the 2019 square, so one goes outside it and the other goes below.
+    const fits = (label: string) => beside + g.measureText(label).width + 6 < outer;
+    point("2026", side / 2 + 3, fits("2026") ? beside : outer + 8, SIGNAL, speck * leaving);
     // How far anyone has got.
     const built = ramp(at, 6.34, 6.46) * leaving;
     const s = scale(BUILT);
     g.fillStyle = css(BONE, built);
     if (built > 0) g.fillRect(cx - s / 2, cy - s / 2, s, s);
-    point("so far", -s / 2, -beside, BONE, built);
+    if (fits("so far")) point("so far", -s / 2, -beside, BONE, built);
+    else point("so far", s / 2, inner + 9, BONE, built, true);
   }
 
   return {

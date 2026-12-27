@@ -167,9 +167,13 @@
 .harvest-demo[data-tight] .harvest-intro > :is(h1, .say) {
   display: none;
 }
-/* The smallest screens only have room for the name. */
+/* The smallest screens only have room for the name. Screen readers still get the rest. */
 .harvest-demo[data-small] .harvest-intro .say {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 .harvest-demo[data-small] .harvest-intro h1 {
   grid-column: auto;
@@ -1016,6 +1020,27 @@
   }
   .harvest-part[data-part="network"] {
     grid-template-rows: auto 66px;
+  }
+}
+
+/* Side by side, the name would run under the button. */
+@media (max-width: 540px) {
+  .harvest-intro {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* About where the explanation won't fit, so it doesn't show for a moment first. */
+@media (scripting: enabled) and (max-aspect-ratio: 95/100) and (max-height: 512px),
+  (scripting: enabled) and (min-aspect-ratio: 95/100) and (max-height: 322px) {
+  .harvest-intro .say {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .harvest-intro h1 {
+    grid-column: auto;
   }
 }
 

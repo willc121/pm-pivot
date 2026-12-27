@@ -251,8 +251,9 @@
     flex-direction: column;
     align-items: flex-start;
   }
+  /* Larger text makes these larger too, as far as they fit. */
   .voices-told .say {
-    font-size: 1rem;
+    font-size: min(1rem, 7vw);
     line-height: 1.32;
   }
 }
@@ -263,7 +264,7 @@
     align-items: flex-end;
   }
   .voices-told .say {
-    font-size: 0.875rem;
+    font-size: min(0.875rem, 5.5vh);
   }
 }
 .voices-hint span:last-child {
@@ -310,6 +311,14 @@ html:not([data-still]) {
   .voices-told[data-on] {
     opacity: 1;
     transition: opacity 0.4s linear;
+  }
+  /* Over the wall, when there's no room above them. They make way for the one that comes forward. */
+  .voices-told[data-over] {
+    background: rgb(7 9 13 / 0.86);
+    box-shadow: 0 0 0 10px rgb(7 9 13 / 0.86);
+  }
+  .voices[data-picked] ~ .voices-told[data-over] {
+    opacity: 0;
   }
   .harvest-voices[data-used] .voices-hint {
     opacity: 0;
