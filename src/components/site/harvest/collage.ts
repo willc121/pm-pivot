@@ -75,7 +75,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     ({ w, h, bar } = next);
     const top = bar + 20;
     // Very large text can leave the wall no room above its words. Then it goes behind them.
-    const behind = told.offsetTop - bar - 36 < h / 10;
+    const behind = told.offsetTop - bar - 36 < h / 5;
     told.toggleAttribute("data-over", behind);
     foot = behind ? bar + 36 + h / 4 : told.offsetTop;
     room = { w: w - (w < 700 ? 16 : 28), h: foot - 16 - top, middle: 0 };
@@ -329,7 +329,7 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
   function come(piece: Piece, camera: Camera) {
     const { type, place, at } = piece;
     // Between the header and the words under the wall.
-    const [top, bottom] = [bar + 26, foot - 10];
+    const [top, bottom] = [bar + 26, told.hasAttribute("data-over") ? h - 16 : foot - 10];
     const [across, down] = [(w - 32) / place.w, (bottom - top) / place.h];
     const size = Math.min(across, down, Math.max(camera.scale * 1.15, (w < 700 ? 22 : 28) / type));
     const keep = (middle: number, half: number, low: number, high: number) => clamp(middle, low + half, high - half);
