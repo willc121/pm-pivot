@@ -372,21 +372,24 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     on("pointermove", (event: PointerEvent) => isMouse(event) && !mouse.moved() && mouse.moved(event) && point(event));
     on("pointerleave", (event: PointerEvent) => {
       window.clearTimeout(waiting);
-      if (event.pointerType === "mouse") pick(-1);
+      if (isMouse(event) && mouse.moved()) pick(-1);
     });
     on("click", (event: MouseEvent) => {
       // The first tap brings one forward. The next one opens it.
       const i = indexOf(event);
       if (!finger || i === picked) return;
       event.preventDefault();
+      mouse.rest();
       pick(i);
     });
     on("focusin", (event: FocusEvent) => {
       if (!(event.target as Element).matches(":focus-visible")) return;
+      // The cards slide around under a mouse that was left on the wall. It has to move again to take over.
+      mouse.rest();
       build();
       show();
       if (up(shown)) pick(indexOf(event));
-      else window.setTimeout(() => up(shown) && list.contains(document.activeElement) && pick(indexOf(event)), 120);
+      else window.setTimeout(() => up(shown) && document.activeElement === event.target && pick(indexOf(event)), 120);
     });
     on("focusout", () => pick(-1));
   }
