@@ -71,8 +71,9 @@ button {
   font-size: 12px;
   line-height: 1.5;
 }
+/* Only breaks after a hyphen when it doesn't fit on a line. */
 .unbroken {
-  white-space: nowrap;
+  display: inline-block;
 }
 .skip {
   position: fixed;
@@ -688,7 +689,9 @@ body:has(.mission-pane[data-shown="true"]) .stage:not([data-live]) .stage-still 
   display: block;
 }
 @media (hover: hover) {
-  a.name:hover {
+  /* A link's underline doesn't reach into an inline block by itself. */
+  a.name:hover,
+  a.name:hover .unbroken {
     text-decoration: underline;
     text-decoration-thickness: 0.035em;
     text-underline-offset: 0.13em;
@@ -833,7 +836,8 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   .harvest,
   .garmin,
   .checker {
-    --name: clamp(2rem, 11vw, 3.6rem);
+    /* With very large text, or zoomed in, the longest word still fits on a line. It's about 4.5 ems wide. */
+    --name: clamp(min(2rem, (100vw - 2 * var(--edge)) / 4.5), 11vw, 3.6rem);
   }
   .work-title {
     padding: 26px var(--edge) 0;
@@ -966,6 +970,9 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
       color: #8b919a;
       text-decoration: none;
       transition: color 0.25s linear;
+    }
+    .name .unbroken {
+      text-decoration: none;
     }
     .projects > li[data-on] .name {
       color: var(--bone);
@@ -1528,7 +1535,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   margin-left: auto;
   font-size: 28px;
 }
-.next-link:hover strong {
+.next-link:hover :is(strong, .unbroken) {
   text-decoration: underline;
   text-decoration-thickness: 0.035em;
   text-underline-offset: 0.13em;
@@ -1571,6 +1578,10 @@ main:not([data-page="home"]) ~ .footer {
   }
   .next-link .caption {
     display: none;
+  }
+  /* The longest word has to fit beside the arrow. */
+  .next-link strong {
+    font-size: min(clamp(2.1rem, min(4.3vw, 6.9vh), 6.5rem), (100vw - 2 * var(--edge) - 54px) / 4.5);
   }
 }
 

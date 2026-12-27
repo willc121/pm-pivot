@@ -172,7 +172,7 @@
   font-size: 14px;
   line-height: 1.5;
 }
-.say > span {
+.garmin .say > span {
   display: block;
 }
 .say[data-waiting] {

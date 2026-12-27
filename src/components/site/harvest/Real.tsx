@@ -37,7 +37,8 @@ export default function Real() {
         <p>
           Quantum computers may not be the only threat. That same month,{" "}
           <Source href="https://openai.com/index/joint-statement-recent-advances-cryptography/">OpenAI and Anthropic said</Source>{" "}
-          they had each found weaknesses in some of the encryption that protects the internet, while testing new AI models.
+          they had each found weaknesses in some of the encryption that protects the internet, while testing new AI
+          models.{" "}
           <Unbroken>
             They say the weaknesses don’t affect the new post-quantum standards, and aren’t an immediate threat to the
             public.
