@@ -1,0 +1,342 @@
+/* About: his photos with one of them open, and what they add up to. */
+.about {
+  background: var(--night);
+}
+/* The first screen of it, even while a phone's bars are showing. The photos get whatever height the words leave. */
+.about-pane {
+  min-height: 100svh;
+  padding-top: var(--bar);
+  display: grid;
+  grid-template: "shots shots" minmax(34svh, 1fr) "title facts" auto / minmax(0, 1.1fr) minmax(0, 5.3fr);
+  column-gap: 32px;
+  font-size: clamp(1.0625rem, 1.4vw, 1.75rem);
+  line-height: 1.3;
+}
+.shots {
+  grid-area: shots;
+  position: relative;
+  display: flex;
+  gap: 3px;
+}
+/* Softens the edge under the header. */
+.shots::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 76px;
+  background: linear-gradient(rgb(7 9 13 / 0.36), rgb(7 9 13 / 0));
+  pointer-events: none;
+}
+.shots li {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  transition: flex-grow 0.75s var(--ease);
+}
+.shots li[data-open] {
+  flex-grow: 8;
+}
+.shots button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #14171c;
+  cursor: pointer;
+}
+.shots img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--column);
+  filter: saturate(0.82) contrast(1.04) brightness(0.8);
+  transition: filter 0.5s linear;
+}
+.shots li[data-open] img {
+  filter: saturate(0.88) contrast(1.03) brightness(0.92);
+}
+/* Two lines, so one of them shows on any photo. */
+.shots button:focus-visible {
+  outline: none;
+}
+.shots button:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--bone);
+  box-shadow: inset 0 0 0 3px var(--night);
+}
+.about h2 {
+  grid-area: title;
+  margin-left: var(--edge);
+}
+.facts {
+  grid-area: facts;
+  display: grid;
+  grid-template-columns: 2.2fr 1.1fr 1.7fr;
+  column-gap: 32px;
+  margin-right: var(--edge);
+}
+.about h2,
+.facts {
+  margin-top: clamp(14px, 3.8svh, 44px);
+  margin-bottom: clamp(16px, 10svh, 120px);
+}
+.about h2,
+.facts li {
+  padding-top: clamp(8px, 1.8svh, 20px);
+  border-top: 1px solid transparent;
+}
+.facts li {
+  border-color: rgb(244 244 241 / 0.26);
+}
+
+/* On a screen that's taller than it's wide, they're on top of each other. */
+@media (max-aspect-ratio: 4/5) {
+  .shots {
+    flex-direction: column;
+  }
+  .shots li[data-open] {
+    flex-grow: 5;
+  }
+  .shots img {
+    object-position: var(--row);
+  }
+}
+@media (max-aspect-ratio: 4/5) and (max-width: 640px) {
+  .about-pane {
+    grid-template: "shots" minmax(34svh, 1fr) "facts" auto / minmax(0, 1fr);
+  }
+  .shots img {
+    object-position: var(--phone);
+  }
+  .about h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .facts {
+    display: block;
+    margin: clamp(4px, 1.4svh, 14px) var(--edge) clamp(10px, 2.6svh, 24px);
+  }
+  .facts li {
+    padding-block: clamp(7px, 1.5svh, 12px);
+    border: 0;
+    border-bottom: 1px solid rgb(244 244 241 / 0.24);
+  }
+}
+
+/* Their photos only load once someone is close. */
+html:not([data-still]) :is(.shots, .far):not([data-near]) img {
+  display: none;
+}
+
+/* How far away he is, over the same Black Hawk. The header is clear here, so the photo goes all the way up. */
+.far {
+  min-height: 100lvh;
+  overflow-x: clip;
+  background: var(--night);
+}
+.far picture {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+/* The helicopter and its dust belong between the header and the number, so the photo moves up as far as that takes. */
+.far img {
+  /* How tall the photo is, how far down it the helicopter is, and where that should be on the screen. */
+  --tall: max(62.5vw, 100lvh);
+  --craft: 0.312;
+  --want: calc(14lvh + 20px);
+  --up: clamp(0px, var(--craft) * var(--tall) - var(--want), var(--tall) - 100lvh);
+  position: absolute;
+  top: calc(-1 * var(--up));
+  left: 0;
+  width: 100%;
+  height: max(var(--tall), 100% + var(--up));
+  object-fit: cover;
+  filter: saturate(0.95) contrast(1.06) brightness(0.74);
+}
+.far::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: linear-gradient(
+    rgb(7 9 13 / 0.72),
+    rgb(7 9 13 / 0.08) 22%,
+    rgb(7 9 13 / 0) 40%,
+    rgb(7 9 13 / 0.5) 66%,
+    rgb(7 9 13 / 0.9) 97%,
+    var(--night)
+  );
+  pointer-events: none;
+}
+/* The top of the last screen fades in from the bottom of this one. */
+.far::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 auto;
+  height: calc(var(--bar) + 24vh);
+  background: var(--fade);
+  pointer-events: none;
+}
+.far-pane {
+  position: relative;
+  z-index: 2;
+  min-height: 100svh;
+  padding: calc(var(--bar) + 16px) var(--edge) clamp(14px, 4.4svh, 52px);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: opacity 0.5s linear;
+}
+/* `--wide` is how wide the number is at a size of 1. */
+.far-number {
+  --most: 20.5vw;
+  position: relative;
+  margin-left: -0.05em;
+  font-size: min(36svh, var(--most), (100vw - 2 * var(--edge)) / var(--wide));
+  line-height: 0.8;
+  letter-spacing: -0.055em;
+  white-space: nowrap;
+}
+.far-words {
+  display: grid;
+  max-width: 33em;
+  margin-top: clamp(14px, 4.2svh, 48px);
+  font-size: clamp(1.125rem, 1.67vw, 1.9rem);
+  line-height: 1.32;
+}
+.far-words > p {
+  grid-area: 1 / 1;
+}
+.far-words > p:last-child {
+  visibility: hidden;
+}
+.far-foot {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 40px;
+  margin-top: clamp(8px, 2.4svh, 26px);
+}
+.far-units {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+  font-size: clamp(1.0625rem, 1.4vw, 1.5rem);
+}
+.far-units button {
+  padding: 10px 0 5px;
+  border-bottom: 2px solid transparent;
+  color: rgb(244 244 241 / 0.62);
+  cursor: pointer;
+  transition: color 0.2s linear;
+}
+.far-units button[aria-pressed="true"] {
+  border-color: var(--signal);
+  color: var(--bone);
+}
+@media (hover: hover) {
+  .far-units button:hover {
+    color: var(--bone);
+  }
+}
+/* Goes under the units when there's too little room left for it. */
+.far-guess {
+  flex: 1 1 12em;
+  color: rgb(244 244 241 / 0.7);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+@media (max-width: 640px) {
+  .far-number {
+    --most: 23.5vw;
+  }
+  .far-words {
+    font-size: 1.1875rem;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .far img {
+    --tall: max(216.5vw, 100lvh);
+    --craft: 0.325;
+    --want: 28svh;
+  }
+}
+@media (max-aspect-ratio: 4/5) and (max-width: 640px) {
+  .far img {
+    --want: max(64px, 50svh - 205px);
+  }
+  .far-foot {
+    flex-flow: column;
+    align-items: flex-start;
+  }
+  .far-guess {
+    flex: none;
+    font-size: 0.875rem;
+  }
+}
+/* The narrowest ones only have room for the dust above the number if the words are smaller. */
+@media (max-aspect-ratio: 4/5) and (max-width: 340px) {
+  .far-words {
+    font-size: 1rem;
+  }
+}
+/* Phones on their side. */
+@media (min-aspect-ratio: 95/100) and (max-height: 499px) {
+  .far img {
+    --tall: max(62.5vw, 118lvh);
+    --want: 58px;
+  }
+  .far-pane {
+    padding-block: var(--bar) 10px;
+  }
+  .far-number {
+    font-size: min(29svh, var(--most), (100vw - 2 * var(--edge)) / var(--wide));
+  }
+  .far-words {
+    margin-top: 12px;
+    font-size: 1rem;
+  }
+  .far-foot {
+    margin-top: 4px;
+  }
+  .far-guess {
+    font-size: 0.8125rem;
+  }
+}
+/* It waits until they're here and it knows how far that is. */
+html:not([data-still]) .far:not([data-ready]) .far-pane {
+  opacity: 0;
+}
+
+/* Without scripts, pointing at a photo or tapping it still opens it. The units can't change, so there's nothing to press. */
+@media (scripting: none) {
+  .shots li:is(:hover, :focus-within) {
+    flex-grow: 8;
+  }
+  .shots:has(li:is(:hover, :focus-within)) li:not(:hover, :focus-within) {
+    flex-grow: 1;
+  }
+  .far-units {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shots :is(li, img),
+  .far-pane {
+    transition: none;
+  }
+}

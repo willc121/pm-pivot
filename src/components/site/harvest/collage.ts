@@ -1,7 +1,7 @@
 import { clamp } from "../frame";
+import { createMouse } from "../mouse";
 import { flight } from "./flight";
 import { ease, luck, mix, ramp, random } from "./math";
-import { createMouse } from "./mouse";
 import { pack, type Place, type Size } from "./pack";
 
 type Vector = [x: number, y: number, z: number];
@@ -370,20 +370,16 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
     let waiting = 0;
     let finger = false;
     on("pointerdown", (event: PointerEvent) => (finger = event.pointerType !== "mouse"));
-    const isMouse = ({ pointerType }: PointerEvent) => pointerType === "mouse";
     const point = (event: PointerEvent) => {
       // A pointer on its way across the wall isn't pointing at anything.
       window.clearTimeout(waiting);
       waiting = window.setTimeout(() => up(shown) && pick(indexOf(event)), picked < 0 ? 90 : 40);
     };
-    window.addEventListener("pointermove", (event) => isMouse(event) && mouse.see(event), { signal, passive: true });
     // When the wall lands under a mouse that isn't moving, all of it stays in view.
-    on("pointerover", (event: PointerEvent) => isMouse(event) && mouse.moved(event) && point(event));
-    // Once it moves, it may still be over the same one.
-    on("pointermove", (event: PointerEvent) => isMouse(event) && !mouse.moved() && mouse.moved(event) && point(event));
+    mouse.follow(list, point, signal);
     on("pointerleave", (event: PointerEvent) => {
       window.clearTimeout(waiting);
-      if (isMouse(event) && mouse.moved()) pick(-1);
+      if (event.pointerType === "mouse" && mouse.moved()) pick(-1);
     });
     on("click", (event: MouseEvent) => {
       // The first tap brings one forward. The next one opens it.

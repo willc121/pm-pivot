@@ -1,4 +1,6 @@
 import type { CSSProperties } from "react";
+import Distance from "@/components/site/about/Distance";
+import Shots from "@/components/site/about/Shots";
 import Headline from "@/components/site/Headline";
 import MotionToggle from "@/components/site/MotionToggle";
 import ScrambleLink from "@/components/site/ScrambleLink";
@@ -7,6 +9,7 @@ import Picture from "@/components/site/work/pictures";
 import Work from "@/components/site/work/Work";
 import { photo } from "@/content/photo";
 import { projects } from "@/content/projects";
+import "./about.css";
 
 export default function Home() {
   return (
@@ -38,17 +41,23 @@ export default function Home() {
       />
 
       <section id="about" className="about" data-scene="night" data-cover tabIndex={-1}>
-        <h2>About</h2>
-        <ul>
-          <li>Former Army MEDEVAC Black Hawk pilot</li>
-          <li>MIT Sloan</li>
-          <li>Product manager at Microsoft</li>
-        </ul>
+        <div className="about-pane">
+          <h2>About</h2>
+          <Shots />
+          <ul className="facts">
+            <li>Former Army MEDEVAC Black Hawk pilot</li>
+            <li>MIT Sloan</li>
+            <li>Product manager at Microsoft</li>
+          </ul>
+        </div>
       </section>
+
+      <Distance />
 
       <section
         id="contact"
         className="contact"
+        data-scene="night"
         tabIndex={-1}
         style={
           {

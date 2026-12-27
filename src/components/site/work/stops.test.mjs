@@ -69,11 +69,11 @@ function createPage(longest, round) {
   return page;
 }
 
-/** The homepage with this many projects, and two more parts after them: About and the end. */
+/** The homepage with this many projects, and three more parts after them: About, the distance and the end. */
 function open(count, { tall, round } = { tall: 900, round: Math.round }) {
   const shows = Array.from({ length: count }, (_, i) => showing(i));
   const out = list.pin + listLength(count);
-  const [about, end] = [out + 1, out + 1.5];
+  const [about, distance, end] = [out + 1, out + 2, out + 3];
   const page = createPage(end * tall, round);
   let shown = 0;
   const stops = createStops({
@@ -81,7 +81,7 @@ function open(count, { tall, round } = { tall: 900, round: Math.round }) {
     height: () => tall,
     shown: () => shown,
     pick: (index) => (shown = index),
-    after: () => [about, end],
+    after: () => [about, distance, end],
   });
   const rest = () => {
     page.wait(2000);
@@ -89,9 +89,9 @@ function open(count, { tall, round } = { tall: 900, round: Math.round }) {
   };
   return {
     /** Every stop on the way down, and on the way back up. */
-    down: [...shows, about, end],
-    up: [about, out, ...shows.slice(0, -1).reverse(), 0],
-    places: { last: shows.at(-1), out, about, end },
+    down: [...shows, about, distance, end],
+    up: [distance, about, out, ...shows.slice(0, -1).reverse(), 0],
+    places: { last: shows.at(-1), out, about, distance, end },
     from(place) {
       page.scrollTo(place * tall, { immediate: true });
       shown = projectAt(place, count);
@@ -132,18 +132,18 @@ for (const count of [4, 5]) {
   });
 }
 
-test("slow fingers move the page by hand, down through About and back up to the last project", () => {
+test("slow fingers move the page by hand, down through About and the distance and back up to the last project", () => {
   for (const screen of screens)
     for (const speed of [60, 300]) {
       const { places, from, push } = open(4, screen);
-      const { last, out, about, end } = places;
+      const { last, out, about, distance, end } = places;
       from(last);
-      const found = [0.5, 0.5, 1, -0.5, -0.5, -0.6].map((far) =>
+      const found = [0.5, 0.5, 1, 1.1, -1, -0.4, -0.6, -0.5, -0.6].map((far) =>
         push(Math.sign(far), drag(Math.abs(far) * screen.tall, speed)),
       );
       // The first 30 pixels can be fingers coming to rest, so they don't move the list.
       const rest = 30 / screen.tall;
-      const wanted = [out + 0.5 - rest, about - rest, end, about, out + 0.5, out];
+      const wanted = [out + 0.5 - rest, about - rest, distance - rest, end, distance, about + 0.6, about, out + 0.5, out];
       close(found, wanted, 6 / screen.tall, `${screen.name}, ${speed} pixels a second`);
     }
 });
@@ -152,5 +152,5 @@ test("another flick on the way to About goes on from there, and doesn't start ov
   const two = [...flick(4200).filter(([at]) => at < 400), ...flick(1500).map(([at, distance]) => [at + 448, distance])];
   const { places, from, push } = open(4);
   from(places.last);
-  close([push(1, two), push(-1, two)], [places.end, places.out], 0.002, "two flicks");
+  close([push(1, two), push(-1, two)], [places.distance, places.out], 0.002, "two flicks");
 });

@@ -1094,7 +1094,9 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   html:not([data-still], .lenis-smooth):has(.work) {
     scroll-snap-type: y mandatory;
   }
-  main[data-page="home"] > section:not(.work) {
+  /* The panes are as tall as the screen is while a phone's bars show, so the page can't rest further down in them. */
+  main[data-page="home"] > section:not(.work, .about, .far),
+  :is(.about-pane, .far-pane) {
     scroll-snap-align: start;
     scroll-snap-stop: always;
   }
@@ -1102,28 +1104,39 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   main[data-page="home"] > section:first-of-type {
     scroll-margin-bottom: -50lvh;
   }
-  /* How far a whole swipe is. It's over a screen, because a hard one runs on for a moment before the browser holds it. */
+  /*
+   * How far a whole swipe is. It's over a screen, because a hard one runs on for a moment before the browser holds it. That's
+   * about as far on any screen, so a phone held sideways needs the most room.
+   */
   main[data-page="home"] {
-    --swipe: 112lvh;
+    --swipe: max(112lvh, 65lvh + 400px);
+  }
+  /* iPhones hold it as the finger lifts, so they don't need that. Only browsers on iOS know this property. */
+  @supports (-webkit-touch-callout: none) {
+    main[data-page="home"] {
+      --swipe: 112lvh;
+    }
   }
   html:not([data-still]) {
     /*
-     * About is only about half a screen tall, so a finger could drag right past it. The mountain gets the rest of the screen
-     * under it, and "Let's talk." comes a whole swipe later. A phone held sideways needs even more room for that.
+     * About and the distance are a screen each, and what follows comes a whole swipe later. The room for that is outside them,
+     * because the page can rest anywhere inside a part that's taller than the screen.
      */
     .about {
-      min-height: min(450px, 100lvh);
-      align-content: start;
+      --room: calc(var(--swipe) - 100lvh);
+      min-height: 100lvh;
+      margin-bottom: var(--room);
+      box-shadow: 0 calc(var(--room) + 1px) var(--night);
     }
     .contact {
-      --room: max(170px, var(--swipe) - 450px);
+      --room: calc(var(--swipe) - 100lvh);
       --above: calc(var(--bar) + 5vh + var(--room));
       min-height: calc(100lvh - var(--foot) + var(--room));
       padding-top: var(--above);
       scroll-margin-top: calc(var(--room) * -1);
     }
-    /* The shade under About stays below the header once it gets there, because the header has no edge against it. */
-    .about::after {
+    /* The shade under the distance stays below the header once it gets there, because the header has no edge against it. */
+    .far::after {
       content: none;
     }
     .contact::before {
@@ -1134,7 +1147,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
       top: 0;
       display: block;
       height: var(--shade);
-      /* It starts a little inside About, or some screens show a line between them. */
+      /* It starts a little inside the distance, or some screens show a line between them. */
       margin: calc(var(--above) * -1 - 2px) calc(var(--edge) * -1) calc(var(--above) - var(--shade) + 2px);
       background: var(--fade);
       pointer-events: none;
@@ -1153,7 +1166,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   }
   /* About is a whole swipe away from the last one, whichever that is. */
   html:not([data-still]) .projects {
-    border-bottom: 12lvh solid var(--night);
+    border-bottom: calc(var(--swipe) - 100lvh) solid var(--night);
     > li:last-child {
       min-height: 100lvh;
     }
@@ -1585,32 +1598,6 @@ main:not([data-page="home"]) ~ .footer {
   }
 }
 
-/* About */
-.about {
-  padding: 17vh var(--edge) 10vh;
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  column-gap: clamp(40px, 6vw, 128px);
-  background: var(--night);
-  font-size: clamp(1.25rem, 1.75vw, 1.9rem);
-  line-height: 1.25;
-}
-.about::after {
-  content: "";
-  position: absolute;
-  inset: 100% 0 auto;
-  height: calc(var(--bar) + 24vh);
-  background: var(--fade);
-  pointer-events: none;
-}
-.about li {
-  padding-block: 22px 24px;
-  border-bottom: 1px solid rgb(244 244 241 / 0.24);
-}
-.about li:first-child {
-  padding-top: 0;
-}
-
 /* Contact */
 .contact {
   min-height: calc(100lvh - var(--foot));
@@ -1669,15 +1656,6 @@ main:not([data-page="home"]) ~ .footer {
 }
 
 /* Smaller screens */
-@media (max-width: 860px) {
-  .about {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .about {
-    padding-block: 104px 56px;
-    row-gap: 40px;
-  }
-}
 @media (max-width: 640px) {
   .bar {
     font-size: 15px;

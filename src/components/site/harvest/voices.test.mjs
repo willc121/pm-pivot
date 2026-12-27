@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { voices } from "../../../content/voices.ts";
+import { createMouse } from "../mouse.ts";
 import { flight, rests } from "./flight.ts";
-import { createMouse } from "./mouse.ts";
 
 test("there are 83 quotes, each its own, each linked to where it came from", () => {
   assert.equal(voices.length, 83);

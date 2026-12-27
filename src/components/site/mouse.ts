@@ -11,7 +11,7 @@ export function createMouse() {
   let seen: Spot | undefined;
   let from: Spot | undefined;
   let moved = false;
-  return {
+  const mouse = {
     /** It really moved, anywhere on the page. */
     see({ clientX, clientY }: Spot) {
       seen = { clientX, clientY };
@@ -28,5 +28,15 @@ export function createMouse() {
       from ??= { clientX: at.clientX, clientY: at.clientY };
       return (moved = Math.hypot(at.clientX - from.clientX, at.clientY - from.clientY) >= FAR);
     },
+    /** Calls `point` when the mouse moves onto part of `el`, but not when that part moves under the mouse. */
+    follow(el: HTMLElement, point: (event: PointerEvent) => void, signal: AbortSignal) {
+      const isMouse = ({ pointerType }: PointerEvent) => pointerType === "mouse";
+      window.addEventListener("pointermove", (event) => isMouse(event) && mouse.see(event), { signal, passive: true });
+      el.addEventListener("pointerover", (event) => isMouse(event) && mouse.moved(event) && point(event), { signal });
+      const move = (event: PointerEvent) => isMouse(event) && !mouse.moved() && mouse.moved(event) && point(event);
+      // Once it moves, it may still be over the same one.
+      el.addEventListener("pointermove", move, { signal });
+    },
   };
+  return mouse;
 }

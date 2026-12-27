@@ -39,8 +39,15 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
       shown: () => (picked < 0 ? byScroll : picked),
       pick: (index) => (picked = index),
       after: () => {
-        const end = document.documentElement.scrollHeight - window.innerHeight;
-        return parts.map((part) => Math.min(end, part.getBoundingClientRect().top + window.scrollY) / tall);
+        const screen = window.innerHeight;
+        const end = document.documentElement.scrollHeight - screen;
+        const stops = parts.flatMap((part) => {
+          const { top, height } = part.getBoundingClientRect();
+          const at = top + window.scrollY;
+          // With very large text one can be taller than the screen. It stops at both ends.
+          return height > screen * 1.05 ? [at, at + height - screen] : [at];
+        });
+        return stops.map((at) => Math.min(end, at) / tall);
       },
     });
     const stopping = () => wide.matches && !touch.matches && !isStill();

@@ -1,0 +1,136 @@
+"use client";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { plain, sizesOf } from "@/content/about";
+import { clamp, isStill, onFrame } from "../frame";
+import { tell, units, write, type Unit } from "./away";
+import { widthOf } from "./digits";
+import { arrive, load, near } from "./near";
+
+/** How long the number takes to count up when you get there, and to change units after that. In seconds. */
+const COUNT = 1.7;
+const CHANGE = 0.5;
+/** If the answer takes longer than this, it's MIT to Seattle instead. In milliseconds. */
+const PATIENCE = 3000;
+
+/** Kilometers from the visitor to Seattle, or null when nobody knows. */
+async function ask(): Promise<number | null> {
+  const late = new AbortController();
+  const timer = window.setTimeout(() => late.abort(), PATIENCE);
+  try {
+    const answer = await fetch("/api/distance", { cache: "no-store", signal: late.signal });
+    const { kilometers } = await answer.json();
+    return answer.ok && Number.isFinite(kilometers) ? kilometers : null;
+  } catch {
+    return null;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
+/** How far the visitor is from him, in one giant number. Without scripts, it's how far MIT is from Seattle. */
+export default function Distance() {
+  const section = useRef<HTMLElement>(null);
+  const [unit, setUnit] = useState<Unit>("miles");
+  const [away, setAway] = useState<number | null>();
+  /** Whether the number has come into view. It waits for that to count up, and only does it once. */
+  const [here, setHere] = useState(false);
+  const [shown, setShown] = useState(0);
+  const last = useRef(0);
+  const known = typeof away === "number";
+  const { amount, words } = tell(away ?? null, unit);
+  /** The longest number, and the longest words. */
+  const smoots = tell(away ?? null, "smoots");
+  const ready = away !== undefined && here;
+
+  useEffect(() => {
+    const el = section.current!;
+    const leaving = new AbortController();
+    const watching = [
+      near(el, { rootMargin: "60% 0px" }, () => {
+        load(el);
+        ask().then((answer) => leaving.signal.aborted || setAway(answer));
+      }),
+      near(el.querySelector(".far-number")!, { threshold: 0.9 }, () => setHere(true)),
+    ];
+    el.addEventListener("focusin", arrive, { signal: leaving.signal });
+    return () => {
+      leaving.abort();
+      watching.forEach((stop) => stop());
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const from = last.current;
+    const lasts = isStill() ? 0 : from ? CHANGE : COUNT;
+    let time = 0;
+    const stop = onFrame(({ dt }) => {
+      time += dt;
+      const t = lasts ? clamp(time / lasts) : 1;
+      last.current = from + (amount - from) * (1 - (1 - t) ** 4);
+      setShown(last.current);
+      if (t === 1) stop();
+    });
+    return stop;
+  }, [ready, amount]);
+
+  return (
+    <section
+      ref={section}
+      id="distance"
+      className="far"
+      data-scene="photo"
+      data-ready={ready ? "" : undefined}
+      aria-labelledby="far-title"
+    >
+      <picture>
+        <source
+          media="(max-aspect-ratio: 4/5)"
+          srcSet={sizesOf(plain.tall)}
+          sizes={`max(100vw, ${Math.round(100 * plain.tall.ratio)}vh)`}
+        />
+        <img
+          src={`/about/${plain.wide.file}-${plain.wide.widths[0]}.avif`}
+          srcSet={sizesOf(plain.wide)}
+          sizes={`max(100vw, ${Math.round(100 * plain.wide.ratio)}vh)`}
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+      <div className="far-pane">
+        <h2 id="far-title" className="sr-only">
+          How far are you from me?
+        </h2>
+        {/* As big as the longest one can be, so it doesn't change size with the unit. */}
+        <p className="far-number" aria-hidden="true" style={{ "--wide": widthOf(smoots.amount) } as CSSProperties}>
+          {write(ready ? shown : amount)}
+          {/* The header turns solid here, before the number goes under it. */}
+          <span className="anchor" data-scene="night" />
+        </p>
+        <div className="far-words">
+          <p aria-live={ready ? "polite" : "off"}>
+            <span className="sr-only">{write(amount)}</span> {words}
+          </p>
+          {/* Holds the place of the longest words, so the number stays put. */}
+          <p aria-hidden="true">{smoots.words}</p>
+        </div>
+        <div className="far-foot">
+          <div className="far-units" role="group" aria-label="Units">
+            {units.map((name) => (
+              <button key={name} type="button" aria-pressed={name === unit} onClick={() => setUnit(name)}>
+                {name}
+              </button>
+            ))}
+          </div>
+          {known && (
+            <p className="far-guess">
+              It’s a guess from your IP address, so it can be off. <span className="unbroken">I don’t save it.</span>
+            </p>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
