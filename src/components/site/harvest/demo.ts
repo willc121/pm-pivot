@@ -697,6 +697,8 @@ export function startDemo(root: HTMLElement) {
       // Right after Tab ends a scroll, the wall hasn't caught up with the page.
       if (done(progress) && (still || touch.matches || done(window.scrollY / view.H))) return;
       window.scrollTo({ top: timeline.where(2, touch.matches) * view.H, behavior: "instant" });
+      // A swipe that's still playing on a touch screen ends here too, or it would take the wall apart again.
+      player({ now: Infinity, dt: 0, scroll: window.scrollY, height: view.H, width: view.w, toolbar: 0 });
       // It's finished right away. Safari is about to scroll to the quote, so that has to be in its place by then.
       progress = timeline.moments[2].at;
       follow(window.scrollY, progress);
