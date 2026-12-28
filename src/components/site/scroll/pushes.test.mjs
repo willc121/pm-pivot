@@ -40,3 +40,17 @@ test("another flick moves again, even while the first one is still slowing down"
     assert.equal(moves([...first, ...flick(1500).map(([at, distance]) => [at + later, distance])]), 2, `${later} ms later`);
   }
 });
+
+test("after a pause, one click of a mouse wheel is a new push, whenever Tab ended the one before it", () => {
+  // Slow fingers move for a second. Tab comes while they do, as they stop, or once they're long gone.
+  for (const tab of [500, 970, 2000]) {
+    const pushes = createPushes();
+    for (let at = 0; at < 1000; at += 16) {
+      if (at > tab && at - 16 <= tab) pushes.use(tab, 500);
+      pushes.read(2.4, at);
+    }
+    pushes.rest();
+    if (tab > 1000) pushes.use(tab, 500);
+    assert.equal(pushes.read(120, 3000).used, false, `${tab} ms`);
+  }
+});

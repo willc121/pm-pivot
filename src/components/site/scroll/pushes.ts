@@ -5,7 +5,7 @@
  */
 
 /** After this long with nothing, any movement is a new push. In milliseconds, like every time here. */
-const QUIET = 150;
+export const QUIET = 150;
 /** Single events jump around, so the speed is averaged over about this long. */
 const SMOOTH = 40;
 /** Leftover movement keeps less than two thirds of its speed over this long. Fingers that are still moving keep more. */
@@ -118,6 +118,10 @@ export function createPushes() {
       rising = 0;
       peak = low = speed;
       Object.assign(before, { peak: before.speed, low: before.speed, rising: 0 });
+    },
+    /** Nothing came for that long, and the page wasn't frozen. Even one click of a mouse wheel is a new push after this. */
+    rest() {
+      trackpad = false;
     },
   };
 }

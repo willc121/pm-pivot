@@ -4,7 +4,7 @@ import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useLayoutEffect } from "react";
 import { jump, setDriver, steeredBy } from "./frame";
-import { createPushes } from "./scroll/pushes";
+import { createPushes, QUIET } from "./scroll/pushes";
 
 /** Which way a key moves the page by a screen, or 0 if it does something else where the focus is. */
 function stepOf({ key, target, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent) {
@@ -26,11 +26,17 @@ export default function SmoothScroll() {
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const pushes = createPushes();
+    let pause = 0;
     const lenis: Lenis = new Lenis({
       lerp: 0.1,
       virtualScroll: (data) => {
         const { event, deltaX, deltaY } = data;
         const scrolls = event.type === "wheel" && !event.ctrlKey && Math.abs(deltaY) > Math.abs(deltaX);
+        if (scrolls) {
+          // Timers don't run while the page is frozen, so this is a real pause.
+          window.clearTimeout(pause);
+          pause = window.setTimeout(pushes.rest, QUIET);
+        }
         // What's left of a push that Tab has ended.
         if (scrolls && pushes.read(deltaY, event.timeStamp).used) {
           event.preventDefault();
