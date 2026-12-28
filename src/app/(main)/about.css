@@ -330,7 +330,7 @@ html:not([data-still]) .far:not([data-ready]) .far-pane {
 /* Without scripts, pointing at a photo or tapping it still opens it. The units can't change, so there's nothing to press. */
 @media (scripting: none) {
   .shots li:is(:hover, :focus-within) {
-    flex-grow: 8;
+    flex-grow: 7;
   }
   .shots:has(li:is(:hover, :focus-within)) li:not(:hover, :focus-within) {
     flex-grow: 1;
