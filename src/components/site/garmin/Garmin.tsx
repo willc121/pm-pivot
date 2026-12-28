@@ -280,8 +280,10 @@ export default function Garmin({ children, history, fitness, story, captions, an
 
     // The question box can be reached with the keyboard from anywhere. Bring the page to it.
     const reach = (event: FocusEvent) => {
-      if (step === ask || isReturning() || !steps[ask].contains(event.target as HTMLElement)) return;
       const height = root.parentElement!.offsetHeight / timeline.end[swiped.matches ? "touch" : "wheel"];
+      // Right after Tab ends a scroll, the chart hasn't caught up with the page.
+      const there = step === ask && (swiped.matches || stepAt(window.scrollY / height) === ask);
+      if (there || isReturning() || !steps[ask].contains(event.target as HTMLElement)) return;
       window.scrollTo({ top: timeline.where(ask, swiped.matches) * height, behavior: "instant" });
     };
     root.addEventListener("focusin", reach);

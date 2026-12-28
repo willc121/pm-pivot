@@ -1079,7 +1079,9 @@ export function createScene(root: HTMLElement, onPick: (message: number) => void
     // Anything the keyboard can reach brings the page to it.
     on(root, "focusin", (event: FocusEvent) => {
       const at = (event.target as Element).closest<HTMLElement>("[data-for]")?.dataset.for as Step | undefined;
-      if (!at || at === now || dialog.open || isReturning()) return;
+      // Right after Tab ends a scroll, the web hasn't caught up with the page.
+      const there = at === now && (still || touch.matches || at === steps[stepAt(window.scrollY / H)].name);
+      if (!at || there || dialog.open || isReturning()) return;
       const i = steps.findIndex(({ name }) => name === at);
       window.scrollTo({ top: timeline.where(i, touch.matches) * H, behavior: "instant" });
     });

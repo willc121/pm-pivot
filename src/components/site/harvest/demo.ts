@@ -693,7 +693,9 @@ export function startDemo(root: HTMLElement) {
     listen();
     collage?.listen(() => {
       // The keyboard goes through the quotes on the finished wall.
-      if (progress >= flight.back.to && progress < flight.told.to) return;
+      const done = (at: number) => at >= flight.back.to && at < flight.told.to;
+      // Right after Tab ends a scroll, the wall hasn't caught up with the page.
+      if (done(progress) && (still || touch.matches || done(window.scrollY / view.H))) return;
       window.scrollTo({ top: timeline.where(2, touch.matches) * view.H, behavior: "instant" });
     });
     // They may have started before this was ready.

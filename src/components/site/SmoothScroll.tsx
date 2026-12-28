@@ -3,7 +3,8 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { useLayoutEffect } from "react";
-import { setDriver, steeredBy } from "./frame";
+import { jump, setDriver, steeredBy } from "./frame";
+import { createPushes } from "./scroll/pushes";
 
 /** Which way a key moves the page by a screen, or 0 if it does something else where the focus is. */
 function stepOf({ key, target, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent) {
@@ -24,11 +25,17 @@ export default function SmoothScroll() {
   // Layout effect, so it lets go of the old page before the next one sets its scroll position.
   useLayoutEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const pushes = createPushes();
     const lenis: Lenis = new Lenis({
       lerp: 0.1,
       virtualScroll: (data) => {
         const { event, deltaX, deltaY } = data;
         const scrolls = event.type === "wheel" && !event.ctrlKey && Math.abs(deltaY) > Math.abs(deltaX);
+        // What's left of a push that Tab has ended.
+        if (scrolls && pushes.read(deltaY, event.timeStamp).used) {
+          event.preventDefault();
+          return false;
+        }
         const steering = steeredBy();
         // An open dialog scrolls by itself.
         if (!scrolls || !steering || (event.target as Element).closest?.("[data-lenis-prevent]")) return true;
@@ -41,6 +48,11 @@ export default function SmoothScroll() {
     setDriver(lenis);
 
     const press = (event: KeyboardEvent) => {
+      // Tab ends any scroll that's going on, right where it was headed. The rest of it would leave behind what Tab lands on.
+      if (event.key === "Tab") {
+        if (lenis.isScrolling === "smooth") jump(lenis["animate"].to);
+        pushes.use(event.timeStamp, 500);
+      }
       const way = event.defaultPrevented ? 0 : stepOf(event);
       if (way && steeredBy()?.step(way, lenis, event.repeat)) event.preventDefault();
     };
