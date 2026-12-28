@@ -123,5 +123,9 @@ export function createPushes() {
     rest() {
       trackpad = false;
     },
+    /** Something else has taken over, so whatever comes next is a new push. */
+    forget() {
+      last = -Infinity;
+    },
   };
 }

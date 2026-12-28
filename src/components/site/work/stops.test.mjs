@@ -110,6 +110,12 @@ function open(count, { tall, round } = { tall: 900, round: Math.round }) {
       stops.step(way, page, false);
       return rest();
     },
+    /** Lands on a project, right where the page was going to be. */
+    tab(index) {
+      page.scrollTo(showing(index) * tall, { immediate: true });
+      shown = index;
+      stops.forget();
+    },
   };
 }
 const show = (places) => places.map((at) => at.toFixed(3)).join(" ");
@@ -154,6 +160,19 @@ test("another flick on the way to About goes on from there, and doesn't start ov
   const { places, from, push } = open(4);
   from(places.last);
   close([push(1, two), push(-1, two)], [places.distance, places.out], 0.002, "two flicks");
+});
+
+test("one click after Tab goes on from where Tab landed, whatever the wheel was doing before", () => {
+  // Fingers that stop suddenly leave a push that one click can pass for the rest of.
+  const before = { "slow fingers": drag(300, 150), "a flick": flick(4200).filter(([at]) => at < 1900) };
+  for (const screen of screens)
+    for (const [what, events] of Object.entries(before)) {
+      const { down, from, push, tab } = open(4, screen);
+      from(0);
+      push(1, events);
+      tab(1);
+      close([push(1, click)], [down[2]], 1.01 / screen.tall, `${screen.name}, after ${what}`);
+    }
 });
 
 test("when the window changes size, the page stays on the part it was resting on, and only then", () => {

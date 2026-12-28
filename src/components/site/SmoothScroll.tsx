@@ -58,6 +58,7 @@ export default function SmoothScroll() {
       if (event.key === "Tab") {
         if (lenis.isScrolling === "smooth") jump(lenis["animate"].to);
         pushes.use(event.timeStamp, 500);
+        steeredBy()?.forget();
       }
       const way = event.defaultPrevented ? 0 : stepOf(event);
       if (way && steeredBy()?.step(way, lenis, event.repeat)) event.preventDefault();

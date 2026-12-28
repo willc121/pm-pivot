@@ -63,6 +63,7 @@ export default function Work({ pictures }: { pictures: ReactNode[] }) {
     const letGo = steer({
       wheel: (delta, at, page) => (stopping() && stops.take(delta, at, page) ? 0 : delta),
       step: (way, page, held) => stopping() && stops.step(way, page, held),
+      forget: stops.forget,
     });
     const pointer = { x: -1, y: -1, travel: 0, over: -1, since: 0 };
     opened.at = performance.now();

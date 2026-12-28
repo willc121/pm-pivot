@@ -45,6 +45,7 @@ export function useStops({ moments }: Timeline) {
       wheel: (delta, at, page) => (stopping() ? stops.wheel(delta, at, page) : delta),
       step: (way, page, held) => stopping() && stops.step(way, page, held),
       reach: (top, page) => stopping() && stops.reach(top, page),
+      forget: stops.forget,
     });
     return () => {
       letGo();

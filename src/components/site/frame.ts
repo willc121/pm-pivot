@@ -74,6 +74,8 @@ export type Steering = {
   step: (way: number, page: Page, held: boolean) => boolean;
   /** Goes to a place a link points to, in pixels from the top. False leaves it to the page. */
   reach?: (top: number, page: Page) => boolean;
+  /** Tab has ended the push of the wheel that was going on, so the next movement is a new one. */
+  forget: () => void;
 };
 let steering: Steering | null = null;
 export const steeredBy = () => steering;

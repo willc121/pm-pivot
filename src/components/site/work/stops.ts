@@ -155,6 +155,7 @@ export function createStops({ count, height, shown, pick, after }: List) {
       else return pass(way, now) > 0;
       return true;
     },
+    forget: pushes.forget,
     moving,
     leave: () => window.clearTimeout(timer),
   };

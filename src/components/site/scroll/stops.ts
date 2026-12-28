@@ -129,5 +129,6 @@ export function createStops(list: () => Moment[], height: () => number) {
       going = 0;
       return false;
     },
+    forget: pushes.forget,
   };
 }
