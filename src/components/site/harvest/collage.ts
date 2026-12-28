@@ -398,9 +398,10 @@ export function createCollage(root: HTMLElement, signal: AbortSignal) {
       if (!isReturning()) {
         build();
         show();
+        // Settles where it is on the wall, so it comes forward from there.
+        void list.offsetWidth;
       }
-      if (up(shown)) pick(indexOf(event));
-      else window.setTimeout(() => up(shown) && document.activeElement === event.target && pick(indexOf(event)), 120);
+      if (root.hasAttribute("data-up")) pick(indexOf(event));
     });
     on("focusout", () => pick(-1));
   }

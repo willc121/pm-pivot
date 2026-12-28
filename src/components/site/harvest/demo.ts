@@ -697,6 +697,9 @@ export function startDemo(root: HTMLElement) {
       // Right after Tab ends a scroll, the wall hasn't caught up with the page.
       if (done(progress) && (still || touch.matches || done(window.scrollY / view.H))) return;
       window.scrollTo({ top: timeline.where(2, touch.matches) * view.H, behavior: "instant" });
+      // It's finished right away. Safari is about to scroll to the quote, so that has to be in its place by then.
+      progress = timeline.moments[2].at;
+      follow(window.scrollY, progress);
     });
     // They may have started before this was ready.
     if (message.value) takeInput();
