@@ -41,9 +41,16 @@
   }
 }
 
-/* The map's own names */
+/* The map's own names. They're part of the picture, so larger text leaves them as they are. */
 .stage .plan-map {
   mask-image: none;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+/* The words need all the room. */
+.plan-map[data-empty] > * {
+  opacity: 0 !important;
+  transition: opacity 0.2s linear !important;
 }
 .plan-map > *,
 .plan-map path {
@@ -107,8 +114,16 @@
 }
 
 /* The words */
+/*
+ * Larger text makes all of this larger too, as far as there's room. Decision.tsx turns --fit down from 1 when there isn't, and at 0
+ * it's as large as normal text. A phone can also make text larger by itself, after all of these sizes. --grown is how much, --more is
+ * how much of that stays, and --less takes back the rest.
+ */
 .decide-pane {
-  --small: clamp(0.8125rem, min(1.08vw, 1.7vh), 1.2rem);
+  --rem: min(1rem, 16px + (1rem - 16px) * var(--fit, 1));
+  --more: min(var(--grown, 1), 1 + (var(--grown, 1) - 1) * var(--fit, 1));
+  --less: calc(var(--more) / var(--grown, 1));
+  --small: clamp(0.8125 * var(--rem), min(1.08vw, 1.7vh), 1.2 * var(--rem));
   position: sticky;
   z-index: 0;
   top: 0;
@@ -118,6 +133,13 @@
   grid-template: "." 1fr "line" auto "head" auto "plans" auto "foot" auto / minmax(0, 1fr);
   text-shadow: var(--halo-night);
 }
+.decide-pane :is(h2, p, button, dt, dd) {
+  font-size: calc(var(--size) * var(--less));
+}
+/* Whoever has the patient, this stays on one line. */
+.decide-pane .decide-line {
+  font-size: min(var(--size) * var(--less), 3.6vw / var(--grown, 1));
+}
 /* Dark ground for the words, thinning out toward the route. */
 .plan-map::before {
   content: "";
@@ -126,6 +148,7 @@
   background: radial-gradient(ellipse 88% 66% at 0 100%, rgb(7 9 13 / 0.86) 44%, rgb(7 9 13 / 0.5) 74%, rgb(7 9 13 / 0));
 }
 .decide-note {
+  --size: 12px;
   position: absolute;
   top: calc(var(--bar) + 26px);
   left: var(--edge);
@@ -136,7 +159,7 @@
   align-items: baseline;
   gap: 1.1em;
   margin-bottom: clamp(8px, 1.5vh, 16px);
-  font-size: clamp(0.9375rem, min(1.35vw, 2.1vh), 1.6rem);
+  --size: clamp(0.9375 * var(--rem), min(1.35vw, 2.1vh), 1.6 * var(--rem));
   line-height: 1.2;
 }
 .decide-clock {
@@ -166,21 +189,21 @@
   text-wrap: balance;
 }
 .decide-ask h2 {
-  max-width: 19em;
-  font-size: clamp(1.45rem, min(2.85vw, 4.5vh), 3.5rem);
+  max-width: calc(19 * var(--size) * var(--more));
+  --size: clamp(1.45 * var(--rem), min(2.85vw, 4.5vh), 3.5 * var(--rem));
   line-height: 1.12;
 }
 .decide-ask p {
-  max-width: 50em;
+  max-width: calc(50 * var(--size) * var(--more));
   margin-top: clamp(6px, 1.1vh, 12px);
-  font-size: clamp(0.875rem, min(1.3vw, 2.05vh), 1.55rem);
+  --size: clamp(0.875 * var(--rem), min(1.3vw, 2.05vh), 1.55 * var(--rem));
   line-height: 1.35;
   text-wrap: pretty;
   color: rgb(244 244 241 / 0.86);
 }
 .decide-tell {
-  max-width: 23em;
-  font-size: clamp(1.2rem, min(2.3vw, 3.65vh), 2.8rem);
+  max-width: calc(23 * var(--size) * var(--more));
+  --size: clamp(1.2 * var(--rem), min(2.3vw, 3.65vh), 2.8 * var(--rem));
   line-height: 1.16;
 }
 .decide-plans {
@@ -216,36 +239,38 @@
 .decide-plan[data-on]::before {
   transform: scaleX(var(--flown, 1));
 }
-.decide-plan button {
+.decide-pick {
   display: flex;
   align-items: baseline;
   gap: 16px;
   width: 100%;
   padding: clamp(9px, 1.7vh, 18px) 0 0;
-  font-size: clamp(1rem, min(1.6vw, 2.5vh), 1.75rem);
+  --size: clamp(1 * var(--rem), min(1.6vw, 2.5vh), 1.75 * var(--rem));
   font-weight: 500;
   line-height: 1.15;
   text-align: left;
+}
+button.decide-pick {
   cursor: pointer;
 }
 /* The whole choice can be pressed. */
-.decide-plan button::after {
+button.decide-pick::after {
   content: "";
   position: absolute;
   inset: 0;
 }
-.decide-plan button:focus-visible {
+.decide-pick:focus-visible {
   outline: none;
 }
-.decide-plan:has(button:focus-visible) {
+.decide-plan:has(.decide-pick:focus-visible) {
   outline: 2px solid currentColor;
   outline-offset: 5px;
 }
 .decide-plan .arrow {
   flex: none;
   margin-left: auto;
-  width: 0.72em;
-  height: 0.72em;
+  width: calc(0.72 * var(--size) * var(--more));
+  height: calc(0.72 * var(--size) * var(--more));
 }
 .decide-plan dl {
   display: grid;
@@ -259,7 +284,7 @@
   justify-content: flex-end;
 }
 .decide-plan dd {
-  font-size: clamp(1.15rem, min(2.15vw, 3.4vh), 2.35rem);
+  --size: clamp(1.15 * var(--rem), min(2.15vw, 3.4vh), 2.35 * var(--rem));
   line-height: 1.12;
   letter-spacing: -0.01em;
 }
@@ -267,13 +292,13 @@
 .decide-hands,
 .decide-army,
 .decide-foot {
-  font-size: var(--small);
+  --size: var(--small);
   line-height: 1.35;
   color: rgb(244 244 241 / 0.8);
 }
 /* They're what the numbers mean. */
 .decide-plan dt {
-  font-size: clamp(0.8125rem, min(1.17vw, 1.85vh), 1.35rem);
+  --size: clamp(0.8125 * var(--rem), min(1.17vw, 1.85vh), 1.35 * var(--rem));
   line-height: 1.28;
   color: rgb(244 244 241 / 0.88);
   text-wrap: balance;
@@ -289,7 +314,7 @@
 /* A phone or a tablet held upright. The map is on top, each choice is a row, and what the numbers mean is only said once. */
 @media (max-aspect-ratio: 4/5) {
   .decide-pane {
-    --small: clamp(0.6875rem, min(3.2vw, 1.95svh), 1rem);
+    --small: clamp(0.6875 * var(--rem), min(3.2vw, 1.95svh), 1 * var(--rem));
     padding-bottom: clamp(10px, 2.1svh, 30px);
   }
   .plan-map::before {
@@ -298,7 +323,7 @@
   .decide-line {
     gap: 0.8em;
     margin-bottom: clamp(5px, 1.1svh, 14px);
-    font-size: clamp(0.71rem, min(3.6vw, 2.4svh), 1.35rem);
+    --size: clamp(0.71 * var(--rem), min(3.6vw, 2.4svh), 1.35 * var(--rem));
     white-space: nowrap;
   }
   .decide-ask h2,
@@ -311,15 +336,15 @@
     justify-self: stretch;
   }
   .decide-ask h2 {
-    font-size: clamp(1.15rem, min(6.1vw, 3.45svh), 2.4rem);
+    --size: clamp(1.15 * var(--rem), min(6.1vw, 3.45svh), 2.4 * var(--rem));
   }
   .decide-ask p {
     margin-top: clamp(4px, 0.9svh, 12px);
-    font-size: clamp(0.78rem, min(3.65vw, 2.2svh), 1.3rem);
+    --size: clamp(0.78 * var(--rem), min(3.65vw, 2.2svh), 1.3 * var(--rem));
     line-height: 1.3;
   }
   .decide-tell {
-    font-size: clamp(0.94rem, min(4.9vw, 2.75svh), 1.9rem);
+    --size: clamp(0.94 * var(--rem), min(4.9vw, 2.75svh), 1.9 * var(--rem));
   }
   .decide-plans {
     grid-template-columns: minmax(0, 1fr);
@@ -335,7 +360,7 @@
   .decide-keys {
     align-items: end;
     padding-bottom: clamp(3px, 0.7svh, 8px);
-    font-size: var(--small);
+    --size: var(--small);
     line-height: 1.22;
     color: rgb(244 244 241 / 0.8);
   }
@@ -344,9 +369,9 @@
     grid-template-rows: none;
     padding-bottom: clamp(4px, 1svh, 14px);
   }
-  .decide-plan button {
+  .decide-pick {
     padding-top: clamp(5px, 1.05svh, 14px);
-    font-size: clamp(0.9rem, min(4.1vw, 2.55svh), 1.5rem);
+    --size: clamp(0.9 * var(--rem), min(4.1vw, 2.55svh), 1.5 * var(--rem));
   }
   .decide-costs {
     align-items: baseline;
@@ -368,7 +393,7 @@
   .decide-plan dd,
   .decide-hands {
     margin: 0;
-    font-size: clamp(0.95rem, min(4.4vw, 2.85svh), 1.7rem);
+    --size: clamp(0.95 * var(--rem), min(4.4vw, 2.85svh), 1.7 * var(--rem));
     line-height: 1.15;
     letter-spacing: -0.01em;
     color: inherit;
@@ -384,12 +409,14 @@
 }
 /* On a phone the route comes too close to the corner, so this sits on top of the clock and moves with it. */
 @media (max-aspect-ratio: 4/5) and (max-width: 640px) {
+  .decide-pane {
+    grid-template: "." 1fr "note" auto "line" auto "head" auto "plans" auto "foot" auto / minmax(0, 1fr);
+  }
   .decide-note {
+    --size: 11px;
     position: static;
-    grid-area: line;
-    align-self: start;
-    margin-top: calc(-1.5em - 5px);
-    font-size: 11px;
+    grid-area: note;
+    margin-bottom: 5px;
   }
   :root:not([data-still]) .decide {
     &:not([data-stop="2"]) .decide-note {
@@ -404,7 +431,7 @@
 /* A phone on its side */
 @media (min-aspect-ratio: 4/5) and (max-height: 500px) {
   .decide-pane {
-    --small: clamp(0.65rem, min(1.6vw, 3.1svh), 0.8rem);
+    --small: clamp(0.65 * var(--rem), min(1.6vw, 3.1svh), 0.8 * var(--rem));
     padding-bottom: 9px;
   }
   /* The map ends not far from here on a screen this small. */
@@ -416,27 +443,27 @@
   }
   .decide-line {
     margin-bottom: 4px;
-    font-size: clamp(0.75rem, 3.8svh, 0.95rem);
+    --size: clamp(0.75 * var(--rem), 3.8svh, 0.95 * var(--rem));
   }
   .decide-ask h2 {
-    font-size: clamp(0.98rem, 4.9svh, 1.3rem);
+    --size: clamp(0.98 * var(--rem), 4.9svh, 1.3 * var(--rem));
   }
   .decide-ask p {
-    max-width: 27em;
+    max-width: calc(27 * var(--size) * var(--more));
     margin-top: 3px;
-    font-size: clamp(0.7rem, 3.4svh, 0.85rem);
+    --size: clamp(0.7 * var(--rem), 3.4svh, 0.85 * var(--rem));
     line-height: 1.3;
   }
   .decide-tell {
-    font-size: clamp(0.86rem, 4.2svh, 1.1rem);
+    --size: clamp(0.86 * var(--rem), 4.2svh, 1.1 * var(--rem));
   }
   .decide-plans {
     gap: 14px;
     margin-top: 6px;
   }
-  .decide-plan button {
+  .decide-pick {
     padding-top: 6px;
-    font-size: clamp(0.74rem, min(1.8vw, 3.8svh), 0.95rem);
+    --size: clamp(0.74 * var(--rem), min(1.8vw, 3.8svh), 0.95 * var(--rem));
   }
   .decide-plan .arrow {
     display: none;
@@ -447,13 +474,13 @@
     margin-top: 3px;
   }
   .decide-plan dd {
-    font-size: clamp(0.92rem, 4.6svh, 1.15rem);
+    --size: clamp(0.92 * var(--rem), 4.6svh, 1.15 * var(--rem));
   }
   .decide-plan dt,
   .decide-hands,
   .decide-army,
   .decide-foot {
-    font-size: var(--small);
+    --size: var(--small);
     line-height: 1.24;
   }
   .decide-hands {
@@ -466,6 +493,9 @@
 
 /* With motion, the numbers wait until their plan has flown or the page gets to the second stop. */
 :root:not([data-still]) .decide {
+  .decide-plan dd {
+    white-space: nowrap;
+  }
   .decide-pane > :not(.sr-only) {
     transition:
       opacity 0.35s linear,
@@ -555,6 +585,9 @@
   .decide-still .tag[data-place="mazar"] span {
     transform: translate(46px, -62%);
   }
+  .decide-still .tag[data-place="maymana"] span {
+    transform: translate(-7%, 23px);
+  }
   .decide-still .tag small {
     text-align: left;
   }
@@ -607,11 +640,17 @@
   [data-still] .decide-still .tag[data-place="mazar"] span {
     transform: translate(34px, -58%);
   }
+  [data-still] .decide-still .tag[data-place="maymana"] span {
+    transform: translate(-50%, 22px);
+  }
+}
+@media (max-width: 350px) {
+  [data-still] .decide-still .tag[data-place="mazar"] span {
+    font-size: 12px;
+    transform: translate(30px, -58%);
+  }
 }
 @media (scripting: none) {
-  .decide-plan button {
-    pointer-events: none;
-  }
   .decide-plan .arrow {
     display: none;
   }

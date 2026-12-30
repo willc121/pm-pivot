@@ -1,5 +1,6 @@
 import { decision as words } from "@/content/medevac";
 import { placeIds, plotPlan } from "./planPlot";
+import type { Room } from "./journey";
 import { places, type PlanId } from "./plans";
 import { ARROW, type Point } from "./plot";
 import { toScreen, type Projection } from "./terrain/camera";
@@ -48,23 +49,47 @@ export default function PlanMap() {
 }
 
 const clamp = (x: number, low = 0, high = 1) => Math.max(low, Math.min(high, x));
+type Box = { left: number; top: number; right: number; bottom: number };
+/** The letters of a name, without the space its line has around them. */
+const letters = ({ left, top, right, bottom }: Box): Box => ({ left, top: top + 2, right, bottom: bottom - 1 });
+/** How far apart two boxes are, or how much they overlap if it's below 0. */
+const between = (a: Box, b: Box) => Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
 
 /** Returns what draws one moment of a plan. */
 export function createPlanMap(root: HTMLElement) {
   const all = (selector: string) => [...root.querySelectorAll<HTMLElement>(selector)];
   const [before, planned, flown] = ["before", "planned", "flown"].map((line) => all(`[data-line=${line}]`)[0]);
-  const spots = placeIds.map((id) => ({ id, els: all(`[data-place=${id}]`) }));
+  const spots = placeIds.map((id) => ({
+    id,
+    els: all(`[data-place=${id}]`),
+    /** Where its name is, from the place itself. */
+    name: { left: 0, top: 0, right: 0, bottom: 0 },
+  }));
   const fleet = crafts.map(({ who }) => ({
     who,
     craft: all(`.craft[data-who=${who}]`),
     tag: all(`.tag[data-who=${who}]`)[0],
     wide: 0,
+    high: 0,
     /** Where its name is, from the aircraft itself, and how much of it shows. */
     name: { x: 0, y: 0 },
     shown: 0,
   }));
   const patient = all(".patient")[0];
   let measured = "";
+  const measure = () => {
+    for (const one of fleet) ({ width: one.wide, height: one.high } = one.tag.firstElementChild!.getBoundingClientRect());
+    for (const spot of spots) {
+      const tag = spot.els[1];
+      const [from, name] = [tag.getBoundingClientRect(), tag.firstElementChild!.getBoundingClientRect()];
+      spot.name = {
+        left: name.left - from.left,
+        top: name.top - from.top,
+        right: name.right - from.left,
+        bottom: name.bottom - from.top,
+      };
+    }
+  };
   const move = (el: HTMLElement, { x, y }: Point, turn = "") => {
     el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)${turn}`;
   };
@@ -76,11 +101,19 @@ export function createPlanMap(root: HTMLElement) {
     hide() {
       root.style.visibility = "hidden";
     },
-    /** Draws a moment, and returns true while a name is still fading. `tight` is how a phone is held, and the words start at `floor`. */
+    /** Draws a moment, and returns true while a name is still fading. `tight` is how a phone is held, and `room` is what the words leave. */
     draw(
       view: Projection,
       { plan, now }: { plan: PlanId | null; now: number },
-      { width, tight, floor, shown, dt }: { width: number; tight: "" | "upright" | "sideways"; floor: number; shown: number; dt: number },
+      { width, tight, room, empty, shown, dt }: {
+        width: number;
+        tight: "" | "upright" | "sideways";
+        room: Room;
+        /** There's no room for it at all. */
+        empty: boolean;
+        shown: number;
+        dt: number;
+      },
     ) {
       root.style.opacity = shown.toFixed(3);
       root.style.visibility = shown > 0.001 ? "visible" : "hidden";
@@ -92,9 +125,10 @@ export function createPlanMap(root: HTMLElement) {
       flown.setAttribute("d", p.flown);
       const edge = Math.max(20, width * 0.028);
       root.dataset.tight = tight;
+      root.toggleAttribute("data-empty", empty);
       const { pickup, maymana, mazar, bagram } = p.site;
       // The pickup is done, so it only shows where there's room.
-      const old = !tight && pickup.x - 32 >= edge && pickup.y + 46 <= floor ? 1 : 0;
+      const old = !tight && pickup.x - 32 >= edge && pickup.y + 46 <= room.top ? 1 : 0;
       // Close to the edge there's only room for one name at Maymana, and the plane has come to get the patient.
       const away = Math.hypot(p.lead.plane.x - maymana.x, p.lead.plane.y - maymana.y);
       const alone = p.here.plane ? clamp((away - 100) / 30) : 1;
@@ -106,9 +140,15 @@ export function createPlanMap(root: HTMLElement) {
         }
       }
       move(patient, p.patient);
-      if (measured !== `${plan} ${width}`) {
-        measured = `${plan} ${width}`;
-        for (const one of fleet) one.wide = one.tag.firstElementChild!.getBoundingClientRect().width;
+      if (measured !== `${plan} ${width} ${tight}`) {
+        measured = `${plan} ${width} ${tight}`;
+        measure();
+      }
+      const taken: Box[] = [{ left: 0, top: room.top, right: room.right, bottom: Infinity }];
+      for (const { id, name } of spots) {
+        const { x, y } = p.site[id];
+        const box = { left: x + name.left, top: y + name.top, right: x + name.right, bottom: y + name.bottom };
+        if (id !== "pickup" || old) taken.push(letters(box));
       }
       for (const one of fleet) {
         p.craft[one.who].forEach((c, i) => {
@@ -134,13 +174,18 @@ export function createPlanMap(root: HTMLElement) {
           if (maymana.x - 30 - one.wide < edge) goal *= alone;
           if (tight) goal *= clamp((dy - (tight === "upright" ? 12 : 17)) / 10);
         } else if (tight && far < (x + name.x > maymana.x + 64 ? 0.6 : 0.86)) goal = 0;
+        const [left, top] = [clamp(x + name.x, edge, width - edge - one.wide), y + name.y];
+        // It makes way for the names of places and for the words.
+        const box = letters({ left, top, right: left + one.wide, bottom: top + one.high });
+        const free = taken.every((other) => between(box, other) >= 3);
+        if (!free) goal = 0;
         // It doesn't slide across the route to get to the other side.
         if (Math.hypot(name.x - one.name.x, name.y - one.name.y) > 40) one.shown = 0;
         one.name = name;
-        one.shown += (goal - one.shown) * (1 - Math.exp(-dt / 0.1));
+        one.shown += (goal - one.shown) * (1 - Math.exp(-dt / (free ? 0.1 : 0.04)));
         if (Math.abs(goal - one.shown) < 0.01) one.shown = goal;
         else settling = true;
-        move(one.tag, { x: clamp(x + name.x, edge, width - edge - one.wide), y: y + name.y });
+        move(one.tag, { x: left, y: top });
         show(one.tag, one.shown);
       }
       return settling;

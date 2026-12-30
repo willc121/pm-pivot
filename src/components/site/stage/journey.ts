@@ -280,11 +280,12 @@ export function pictured(view: Viewport): Scene {
   return { mix, chart: { ...chart, look: { ...chart.look, footRange } } };
 }
 
-/** What the words of a stop leave of the map, in pixels: they start at `top` and end at `right`, and the choices fill what's under `floor`. */
+/** Where the words of a stop are, in pixels. They start at `top` and end at `right`, and the choices fill what's under `floor`. */
 export type Room = { top: number; right: number; floor: number };
 
-/** The way around the mountains, as big as it gets without touching the header or the words. */
-function around(view: Viewport, { top, right, floor }: Room) {
+/** The way around the mountains, as big as it gets without touching the header or the words. It's null if there's no room for it. */
+function around(view: Viewport, { top, floor, ...words }: Room) {
+  const right = words.right + 24;
   const { width: w, height: h } = view;
   const { maymana, mazar, bagram } = places;
   const middle: Spot = [(maymana.at[0] + bagram.at[0]) / 2, (mazar.at[1] + bagram.at[1]) / 2];
@@ -323,27 +324,29 @@ function around(view: Viewport, { top, right, floor }: Room) {
       return overhead(middle, scale, [x / w, (y + down * 0.45) / h], view);
     }
   }
-  return overhead(middle, 0.2, [0.5, 0.3], view);
+  return null;
 }
 
 /** The map after the white panel, where the plane breaks down. It has two stops `gap` screens apart, and `rooms` says what each one's words leave. */
 export function decision(view: Viewport, rooms: readonly [Room, Room], gap: number) {
-  const [first, second] = rooms.map((room) => around(view, room));
-  const closer = (camera: ReturnType<typeof around>, by: number) => ({ ...camera, distance: camera.distance / by, heading: 0 });
+  const fits = rooms.map((room) => around(view, room));
+  const rest = overhead(mix(places.maymana.at, places.bagram.at, 0.5), 0.8, [0.5, 0.4], view);
+  const [first, second] = [fits[0] ?? fits[1] ?? rest, fits[1] ?? fits[0] ?? rest];
+  const closer = (camera: ReturnType<typeof overhead>, by: number) => ({ ...camera, distance: camera.distance / by, heading: 0 });
   const camera = flightPath([
     { at: -0.9, ...closer(first, 0.95) },
     { at: 0, ...closer(first, 1) },
     { at: gap, ...closer(second, 1) },
     { at: gap + 1, ...closer(second, 1.03) },
   ]);
-  // The words are over the map on a wide screen, and under it on a phone.
+  // The words are over the map on a wide screen, and under it on a phone. Without room for the route, all of it goes dark.
   const upright = isPortrait(view.width, view.height);
   const ground = (by: number) => {
-    const [a, b] = rooms.map(({ top, floor }) => (upright ? top : floor) / view.height + by);
+    const [a, b] = rooms.map(({ top, floor }, i) => (fits[i] ? (upright ? top : floor) / view.height : -0.2) + by);
     return curve([[0, a], [gap, b]]);
   };
   const [from, to] = upright ? [ground(-0.05), ground(0.13)] : [ground(-0.12), ground(0.02)];
-  return (s: number): Scene & { chart: Shot } => ({
+  const at = (s: number): Scene & { chart: Shot } => ({
     mix: 1,
     chart: {
       camera: camera(s),
@@ -362,6 +365,7 @@ export function decision(view: Viewport, rooms: readonly [Room, Room], gap: numb
       map: { now: times.nextLaunch, shown: 0, wide: 1 },
     },
   });
+  return { at, empty: fits.map((fit) => !fit) };
 }
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;

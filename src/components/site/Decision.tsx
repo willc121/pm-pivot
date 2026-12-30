@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { decision as words } from "@/content/medevac";
 import Arrow from "./Arrow";
 import { letGo, tabbedTo } from "./focus";
@@ -18,6 +18,7 @@ const PACE = 240 / 7;
 const HOME = 3;
 
 const [changes, times] = words.hands;
+const never = () => () => {};
 
 /** Where the plane breaks down. A plan flies on the map when someone picks it, and the second stop shows what all three cost. */
 export default function Decision() {
@@ -31,6 +32,8 @@ export default function Decision() {
   const [stop, setStop] = useState(0);
   /** Without motion the map is a picture, and it starts with the last plan. */
   const shown = on ?? (stop ? null : "halfway");
+  /** Without scripts nobody can pick, so the choices are only words. */
+  const Choice = useSyncExternalStore(never, () => "button" as const, () => "p" as const);
 
   useEffect(() => {
     const el = root.current!;
@@ -52,13 +55,53 @@ export default function Decision() {
     const map = { el, gap: GAP.wheel, rooms: [none, none] as [typeof none, typeof none], plan: null as PlanId | null, now: asked };
     stage.decision = map;
 
-    // Both stops share the same words box. What's under the choices only shows at the second one, so until then the rest sits lower.
-    const measure = () => {
-      const drop = pane.clientHeight - parseFloat(getComputedStyle(pane).paddingBottom) - choices.offsetTop - choices.offsetHeight;
+    const note = find("note");
+    const site = document.querySelector(".wordmark");
+    /**
+     * Where everything goes. Both stops share the same words box. What's under the choices only shows at the second one, so until
+     * then the rest sits lower. It fits if both stops start under the header, and no word sticks out of its column.
+     */
+    const place = () => {
+      const { paddingBottom } = getComputedStyle(pane);
+      const end = pane.clientHeight - parseFloat(paddingBottom);
+      const drop = end - choices.offsetTop - choices.offsetHeight;
       const head = Math.min(ask.offsetTop, tell.offsetTop);
       const [first, second] = [ask, tell].map((heading) => heading.offsetTop - head);
-      Object.entries({ drop, first, second }).forEach(([name, far]) => pane.style.setProperty(`--${name}`, `${far}px`));
-      const right = (heading: HTMLElement) => heading.offsetLeft + heading.offsetWidth + 24;
+      // On a phone held upright the note sits on the first line and moves with it. Otherwise it stays under the header.
+      const moves = getComputedStyle(note).position === "static";
+      const top = (moves ? note : line).offsetTop;
+      // The name of the site can get taller than the header.
+      const bar = parseFloat(getComputedStyle(pane).getPropertyValue("--bar"));
+      const roof = moves ? Math.max(bar, site?.getBoundingClientRect().bottom ?? 0) : note.offsetTop + note.offsetHeight;
+      const fits =
+        Math.min(top + first + drop, top + second) >= roof &&
+        foot.offsetTop + foot.offsetHeight <= end + 1 &&
+        [...pane.querySelectorAll("h2, .decide-pick, dl > div, dd, .decide-keys span, .decide-hands")].every(
+          (column) => column.scrollWidth <= column.clientWidth + 1,
+        );
+      return { drop, first, second, fits };
+    };
+    const measure = () => {
+      // The still version is as long as it needs to be.
+      if (isStill()) return pane.removeAttribute("style");
+      const set = (name: string, value: number | string) => pane.style.setProperty(name, String(value));
+      set("--grown", 1);
+      set("--fit", 1);
+      // One line of the note is always 1.5 times its size, so this is how much larger the browser has made it.
+      const size = parseFloat(getComputedStyle(note).getPropertyValue("--size"));
+      set("--grown", (note.getBoundingClientRect().height / (1.5 * size)).toFixed(2));
+      // Larger text gets as large as there's room for.
+      if (!place().fits) {
+        let most = 0;
+        for (let step = 0.5; step > 0.02; step /= 2) {
+          set("--fit", most + step);
+          if (place().fits) most += step;
+        }
+        set("--fit", most);
+      }
+      const { drop, first, second } = place();
+      Object.entries({ drop, first, second }).forEach(([name, far]) => set(`--${name}`, `${far}px`));
+      const right = (heading: HTMLElement) => heading.offsetLeft + heading.offsetWidth;
       const question = ask.querySelector("h2")!;
       map.gap = touch.matches ? GAP.touch : GAP.wheel;
       map.rooms = [
@@ -66,8 +109,10 @@ export default function Decision() {
         { top: line.offsetTop + second, right: right(tell), floor: choices.offsetTop },
       ];
     };
-    const observer = new ResizeObserver(measure);
-    for (const item of [pane, line, ask, choices, tell, foot]) observer.observe(item);
+    // Measuring changes the sizes it watches, so it waits for the next frame.
+    let stale = false;
+    const observer = new ResizeObserver(() => (stale = true));
+    for (const item of [pane, note, line, ask, choices, tell, foot]) observer.observe(item);
     measure();
 
     let at = 0;
@@ -95,6 +140,7 @@ export default function Decision() {
       if (!map.plan || !moving) return;
       moving = false;
       count(map.plan);
+      stale = true;
       if (!picked || watched.has(map.plan)) return;
       watched.add(map.plan);
       setFlown([...watched]);
@@ -107,6 +153,10 @@ export default function Decision() {
     };
 
     const leave = onFrame(({ dt, height }) => {
+      if (stale) {
+        stale = false;
+        measure();
+      }
       if (isStill()) {
         // If the map stops working in the middle of a flight, the numbers and the line still get to the end.
         if (at) {
@@ -203,10 +253,18 @@ export default function Decision() {
             const told = stop !== 1 || flown.includes(id);
             return (
               <div key={id} className="decide-plan" data-plan={id} data-on={shown === id || undefined} data-told={told || undefined}>
-                <button type="button" aria-pressed={shown === id} onClick={() => pick.current(id)} onMouseDown={letGo}>
+                <Choice
+                  className="decide-pick"
+                  {...(Choice === "button" && {
+                    type: "button",
+                    "aria-pressed": shown === id,
+                    onClick: () => pick.current(id),
+                    onMouseDown: letGo,
+                  })}
+                >
                   {words.plans[id]}
                   <Arrow />
-                </button>
+                </Choice>
                 <div className="decide-costs" aria-hidden={told ? undefined : true}>
                   <dl>
                     {[

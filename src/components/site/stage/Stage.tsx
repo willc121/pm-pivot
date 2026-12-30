@@ -324,7 +324,7 @@ export default function Stage() {
 
       // How far past the question the page is, in screens.
       const into = progress - goal - top / height;
-      let scene = end < 1 ? closing(clamp(1 - end)) : sheet && takeOver ? takeOver(into) : take!(progress, frame.y);
+      let scene = end < 1 ? closing(clamp(1 - end)) : sheet && takeOver ? takeOver.at(into) : take!(progress, frame.y);
       const loaded = engine.has(current);
       if (!loaded) live = 0;
       else live ||= now;
@@ -380,11 +380,12 @@ export default function Stage() {
       const lead = pinned ? height - frame.y - frame.height - 46 : 0;
       const floor = current === "medevac" && progress > 0.5 ? textHeight(view) : lead;
       label(projection, scene.chart, portrait, floor, visible);
-      if (sheet && choice) {
+      if (sheet && choice && takeOver) {
         const shown = visible * ramp(into, -0.5, -0.15);
         const tight = portrait ? (width <= 640 ? "upright" : "") : height <= 500 ? "sideways" : "";
-        const floor = choice.rooms[into > choice.gap / 2 ? 1 : 0].top;
-        if (planMap?.draw(projection, choice, { width, tight, floor, shown, dt })) awake = 3;
+        const stop = into > choice.gap / 2 ? 1 : 0;
+        const [room, empty] = [choice.rooms[stop], takeOver.empty[stop]];
+        if (planMap?.draw(projection, choice, { width, tight, room, empty, shown, dt })) awake = 3;
       }
     });
 
