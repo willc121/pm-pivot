@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
 import Arrow from "@/components/site/Arrow";
+import Decision from "@/components/site/Decision";
 import { FillText } from "@/components/site/Fill";
 import Headline from "@/components/site/Headline";
 import Next from "@/components/site/Next";
@@ -11,7 +12,9 @@ import { patientWith, steps, times, zulu } from "@/components/site/stage/mission
 import MissionText from "@/components/site/stage/MissionText";
 import StepMap from "@/components/site/stage/StepMap";
 import Why from "@/components/site/Why";
+import { decision } from "@/content/medevac";
 import { medevac, projects } from "@/content/projects";
+import "./decide.css";
 
 const title = "MEDEVAC C2 | Will Chung";
 const description = "A simulated medical evacuation, from the first call to the hospital, and who has the patient at each step.";
@@ -53,6 +56,9 @@ export default function Medevac() {
                 So I built a simulation that tracks the landing and the handoff separately. The patient, calls and times
                 are simulated.
               </p>
+              <a className="text-button" href="#decide">
+                {decision.skip}
+              </a>
               <p className="step-note caption">Simulated exercise</p>
             </div>
           </Headline>
@@ -100,6 +106,8 @@ export default function Medevac() {
           </a>
         </div>
       </section>
+
+      <Decision />
 
       <Next after={medevac} />
     </main>

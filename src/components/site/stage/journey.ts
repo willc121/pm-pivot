@@ -3,6 +3,7 @@
 import type { Frame as Tick } from "../frame";
 import { createPlayer, createTimeline } from "../scroll/timeline";
 import { mix, sites, times } from "./mission";
+import { places } from "./plans";
 import type { Camera, Spot, Viewport } from "./terrain/camera";
 import type { Look } from "./terrain/engine";
 import { curve, flightPath, type Key } from "./terrain/path";
@@ -277,6 +278,90 @@ export function pictured(view: Viewport): Scene {
   const [from, to] = footing(h - top - tall, h);
   const footRange = [down(from * h) / view.height, down(to * h) / view.height] as const;
   return { mix, chart: { ...chart, look: { ...chart.look, footRange } } };
+}
+
+/** What the words of a stop leave of the map, in pixels: they start at `top` and end at `right`, and the choices fill what's under `floor`. */
+export type Room = { top: number; right: number; floor: number };
+
+/** The way around the mountains, as big as it gets without touching the header or the words. */
+function around(view: Viewport, { top, right, floor }: Room) {
+  const { width: w, height: h } = view;
+  const { maymana, mazar, bagram } = places;
+  const middle: Spot = [(maymana.at[0] + bagram.at[0]) / 2, (mazar.at[1] + bagram.at[1]) / 2];
+  const edge = Math.max(20, w * 0.028);
+  const bar = w > 640 ? Math.min(84, h * 0.14) : 60;
+  const at = ([east, north]: Spot, scale: number, x: number, y: number) => [
+    x + (east - middle[0]) * scale,
+    y - (north - middle[1]) * scale,
+  ];
+  const phone = isPortrait(w, h) ? w <= 640 : h <= 500;
+  // How far each place reaches with its name and its aircraft: to the left, to the right, and down.
+  const names = [
+    [maymana.at, 36, 58, phone ? 41 : 50],
+    [mazar.at, 56, phone ? 122 : 56, 34],
+    [bagram.at, 32, 32, phone ? 41 : 50],
+  ] as const;
+  const clear = (scale: number, x: number, y: number) => {
+    const [[west, start], [east, stop]] = [at(maymana.at, scale, x, y), at(bagram.at, scale, x, y)];
+    // The plane's straight line passes over the end of the heading.
+    const past = (right - west) / (east - west);
+    return (
+      names.every(([place, left, across, down]) => {
+        const [px, py] = at(place, scale, x, y);
+        return px - left >= edge && px + across <= w - edge && py + down <= (px - left < right ? top : floor);
+      }) && (past <= 0 || past >= 1 || start + (stop - start) * past + 26 <= top)
+    );
+  };
+  for (let scale = 4.2; scale > 0.2; scale *= 0.985) {
+    const y = bar + (!phone ? 24 : w > 640 ? 36 : 20) + (mazar.at[1] - middle[1]) * scale;
+    const wide = (bagram.at[0] - middle[0]) * scale;
+    for (const aside of [0, 0.25, 0.5, 0.75, 1]) {
+      const x = w / 2 + (w / 2 - edge - 32 - wide) * aside;
+      if (!clear(scale, x, y)) continue;
+      let down = 0;
+      while (clear(scale, x, y + down + 4)) down += 4;
+      return overhead(middle, scale, [x / w, (y + down * 0.45) / h], view);
+    }
+  }
+  return overhead(middle, 0.2, [0.5, 0.3], view);
+}
+
+/** The map after the white panel, where the plane breaks down. It has two stops `gap` screens apart, and `rooms` says what each one's words leave. */
+export function decision(view: Viewport, rooms: readonly [Room, Room], gap: number) {
+  const [first, second] = rooms.map((room) => around(view, room));
+  const closer = (camera: ReturnType<typeof around>, by: number) => ({ ...camera, distance: camera.distance / by, heading: 0 });
+  const camera = flightPath([
+    { at: -0.9, ...closer(first, 0.95) },
+    { at: 0, ...closer(first, 1) },
+    { at: gap, ...closer(second, 1) },
+    { at: gap + 1, ...closer(second, 1.03) },
+  ]);
+  // The words are over the map on a wide screen, and under it on a phone.
+  const upright = isPortrait(view.width, view.height);
+  const ground = (by: number) => {
+    const [a, b] = rooms.map(({ top, floor }) => (upright ? top : floor) / view.height + by);
+    return curve([[0, a], [gap, b]]);
+  };
+  const [from, to] = upright ? [ground(-0.05), ground(0.13)] : [ground(-0.12), ground(0.02)];
+  return (s: number): Scene & { chart: Shot } => ({
+    mix: 1,
+    chart: {
+      camera: camera(s),
+      look: {
+        exposure: 1.55,
+        foot: 0.96,
+        head: 0.6,
+        footRange: [from(s), to(s)],
+        window: everywhere,
+        paper: 0,
+        night: 0,
+        cool: 1,
+        clear: 0,
+      },
+      // It has names of its own.
+      map: { now: times.nextLaunch, shown: 0, wide: 1 },
+    },
+  });
 }
 
 const between = (a: number, b: number, t: number) => a + (b - a) * t;

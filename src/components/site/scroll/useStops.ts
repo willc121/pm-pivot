@@ -12,7 +12,7 @@ import type { Moment, Timeline } from "./timeline";
 export function useStops({ moments }: Timeline) {
   useEffect(() => {
     // Each part says how many seconds it takes to get there.
-    const parts = [...document.querySelectorAll<HTMLElement>("main > [data-takes]")];
+    const parts = [...document.querySelectorAll<HTMLElement>("main > [data-takes], main > section > .mark[data-takes]")];
     const touch = window.matchMedia(TOUCH);
     let after: Moment[] = [];
     const measure = () => {

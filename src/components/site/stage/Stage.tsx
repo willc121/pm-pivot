@@ -9,11 +9,13 @@ import type { Pair } from "./flight";
 import {
   blend,
   closing,
+  decision,
   headlineOut,
   home,
   isPortrait,
   mission,
   missionAt,
+  paperTurn,
   pictured,
   textHeight,
   viewport,
@@ -23,6 +25,7 @@ import {
   type Shot,
 } from "./journey";
 import { sites, type Site } from "./mission";
+import PlanMap, { createPlanMap } from "./PlanMap";
 import { ARROW, plot, type Point } from "./plot";
 import { stage as shared } from "./shared";
 import { toScreen, type Projection } from "./terrain/camera";
@@ -150,6 +153,10 @@ export default function Stage() {
     let current: Page | undefined;
     let parts: Record<"window" | "contact" | "cover" | "photo" | "dusk" | "night" | "grain" | "foot", HTMLElement | null>;
     let take: ReturnType<typeof home> | ReturnType<typeof mission> | null = null;
+    /** The part where the plane breaks down, and what draws its map. */
+    let takeOver: ReturnType<typeof decision> | null = null;
+    let planMap: ReturnType<typeof createPlanMap> | null = null;
+    let drawn = "";
     let shape = "";
     let progress = -1;
     let started = 0;
@@ -221,7 +228,8 @@ export default function Stage() {
         canvas.current!.style.opacity = "0";
         map.current!.style.visibility = "hidden";
         root.current!.removeAttribute("data-map");
-        document.documentElement.removeAttribute("data-paper");
+        planMap = null;
+        for (const name of ["data-paper", "data-sheet"]) document.documentElement.removeAttribute(name);
         return;
       }
       canvas.current!.style.transition = "";
@@ -241,6 +249,8 @@ export default function Stage() {
         grain: root.current!.querySelector("[data-grain]"),
         foot: main.querySelector("[data-foot]"),
       };
+      const plans = root.current!.querySelector<HTMLElement>("[data-plan-map]");
+      planMap = plans && createPlanMap(plans);
       carry = last && !hiddenAt ? { from: last, at: now } : null;
       shape = "";
       progress = -1;
@@ -284,6 +294,12 @@ export default function Stage() {
           : goal + (progress - goal) * Math.exp(-dt / 0.07);
       if (Math.abs(goal - progress) < 1e-4) progress = goal;
 
+      // The white panel is blank by now, so it covers the map by itself while the map changes behind it.
+      const choice = current === "medevac" ? shared.decision : null;
+      const top = choice ? choice.el.getBoundingClientRect().top : 0;
+      const sheet = !!choice && progress >= paperTurn[2];
+      document.documentElement.toggleAttribute("data-sheet", sheet);
+
       const end = parts.contact ? parts.contact.getBoundingClientRect().top / height : 2;
       const behind = end >= 1 && !!parts.cover && parts.cover.getBoundingClientRect().top <= 0;
       if (!(shared.covered || behind) || end < 1) hiddenAt = 0;
@@ -292,14 +308,18 @@ export default function Stage() {
       if (hiddenAt && now - hiddenAt > 700) return;
 
       const frame = measure(pinned);
-      const key = [width, height, toolbar, pinned, upright.matches, frame.width, frame.height, pinned ? frame.y : ""].join();
+      const rooms = choice && choice.rooms.flatMap(({ top, right, floor }) => [top, right, floor]);
+      const key = [width, height, toolbar, pinned, upright.matches, frame.width, frame.height, pinned ? frame.y : "", rooms].join();
       if (key !== shape) {
         shape = key;
         take = current === "home" ? home(view, frame, pinned, upright.matches) : mission(view, frame, toolbar);
+        takeOver = choice && decision(view, choice.rooms, choice.gap);
         awake = 3;
       }
 
-      let scene = end < 1 ? closing(clamp(1 - end)) : take!(progress, frame.y);
+      // How far past the question the page is, in screens.
+      const into = progress - goal - top / height;
+      let scene = end < 1 ? closing(clamp(1 - end)) : sheet && takeOver ? takeOver(into) : take!(progress, frame.y);
       const loaded = engine.has(current);
       if (!loaded) live = 0;
       else live ||= now;
@@ -312,7 +332,9 @@ export default function Stage() {
       const open = current === "home" && end >= 1 && scene.mix * ready < 1;
       if (!open) sky.current!.hidden = true;
       const flying = open && !isPaused() && pair?.fly(dt);
-      if (progress !== before || drifting || flying || carry || engine.busy || ready < 1) awake = 3;
+      const moment = choice ? `${choice.plan} ${choice.now}` : "";
+      if (progress !== before || moment !== drawn || drifting || flying || carry || engine.busy || ready < 1) awake = 3;
+      drawn = moment;
       if (awake-- <= 0) return;
 
       // On a direct visit, start exactly on top of the loading picture. Settle once it has faded out.
@@ -335,7 +357,10 @@ export default function Stage() {
       canvas.current!.style.opacity = visible.toFixed(3);
       if (parts.grain) parts.grain.hidden = visible >= 1 || end < 1;
       root.current!.toggleAttribute("data-map", visible > 0.1);
-      document.documentElement.toggleAttribute("data-paper", visible > 0 && (scene.chart?.look.paper ?? 0) > 0.15);
+      // The header is over the panel until the last of it has gone by.
+      const white = sheet ? top > 80 : (scene.chart?.look.paper ?? 0) > 0.15;
+      document.documentElement.toggleAttribute("data-paper", visible > 0 && white);
+      if (!sheet || !visible) planMap?.hide();
       if (!scene.chart || !visible) return void (map.current!.style.visibility = "hidden");
 
       // Weak graphics chips get fewer pixels before they get dropped frames.
@@ -350,6 +375,12 @@ export default function Stage() {
       const lead = pinned ? height - frame.y - frame.height - 46 : 0;
       const floor = current === "medevac" && progress > 0.5 ? textHeight(view) : lead;
       label(projection, scene.chart, portrait, floor, visible);
+      if (sheet && choice) {
+        const shown = visible * ramp(into, -0.5, -0.15);
+        const tight = portrait ? (width <= 640 ? "upright" : "") : height <= 500 ? "sideways" : "";
+        const floor = choice.rooms[into > choice.gap / 2 ? 1 : 0].top;
+        if (planMap?.draw(projection, choice, { width, tight, floor, shown, dt })) awake = 3;
+      }
     });
 
     return () => {
@@ -357,7 +388,7 @@ export default function Stage() {
       leaving.abort();
       pair?.dispose();
       engine?.dispose();
-      document.documentElement.removeAttribute("data-paper");
+      for (const name of ["data-paper", "data-sheet"]) document.documentElement.removeAttribute(name);
     };
   }, []);
 
@@ -418,6 +449,7 @@ export default function Stage() {
           </b>
         ))}
       </div>
+      {page === "medevac" && <PlanMap />}
     </div>
   );
 }

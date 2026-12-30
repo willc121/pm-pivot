@@ -4,7 +4,7 @@ import type { Spot } from "./terrain/camera";
 
 const KM_PER_LAT = 60 * 1.852;
 const KM_PER_LON = KM_PER_LAT * Math.cos((35.5 * Math.PI) / 180);
-const place = (lat: number, lon: number): Spot => [(lon - 63.5) * KM_PER_LON, (lat - 34.2) * KM_PER_LAT];
+export const place = (lat: number, lon: number): Spot => [(lon - 63.5) * KM_PER_LON, (lat - 34.2) * KM_PER_LAT];
 
 export const sites = {
   pickup: { name: "Pickup", at: place(35.92, 63.95) },
@@ -14,7 +14,7 @@ export const sites = {
 export type Site = keyof typeof sites;
 
 /** Minutes since 0000Z. */
-const z = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(2, 4));
+export const z = (clock: string) => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(2, 4));
 export function zulu(minutes: number) {
   const m = Math.floor(minutes + 1e-6);
   return `${String(Math.floor(m / 60)).padStart(2, "0")}${String(m % 60).padStart(2, "0")}Z`;

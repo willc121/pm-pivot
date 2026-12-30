@@ -7,6 +7,12 @@ export type Craft = Point & { angle: number; moving: boolean };
 export type Route = { from: Point; to: Point; at: Point; moving: boolean; started: boolean };
 
 const SPREAD = 15;
+/** The two Black Hawks fly side by side with the patient between them. */
+export const wing = (pair: Craft, side: number, spread = SPREAD): Craft => ({
+  ...pair,
+  x: pair.x - Math.sin(pair.angle) * spread * side - (side > 0 ? Math.cos(pair.angle) * 5 : 0),
+  y: pair.y + Math.cos(pair.angle) * spread * side - (side > 0 ? Math.sin(pair.angle) * 5 : 0),
+});
 
 export function plot(now: number, project: (at: Spot) => Point) {
   const site = {} as Record<Site, Point>;
@@ -22,13 +28,7 @@ export function plot(now: number, project: (at: Spot) => Point) {
     return { ...at, angle, moving };
   });
   const [pair, transport] = craft;
-  // The two Black Hawks fly side by side with the patient between them.
-  const wing = (side: number): Craft => ({
-    ...pair,
-    x: pair.x - Math.sin(pair.angle) * SPREAD * side - (side > 0 ? Math.cos(pair.angle) * 5 : 0),
-    y: pair.y + Math.cos(pair.angle) * SPREAD * side - (side > 0 ? Math.sin(pair.angle) * 5 : 0),
-  });
-  return { site, routes, pair, craft: [wing(-1), wing(1), transport], patient: project(patientAt(now)) };
+  return { site, routes, pair, craft: [wing(pair, -1), wing(pair, 1), transport], patient: project(patientAt(now)) };
 }
 export type Plot = ReturnType<typeof plot>;
 
