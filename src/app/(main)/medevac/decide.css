@@ -152,6 +152,7 @@
   position: absolute;
   top: calc(var(--bar) + 26px);
   left: var(--edge);
+  white-space: nowrap;
 }
 .decide-line {
   grid-area: line;
@@ -491,11 +492,15 @@ button.decide-pick::after {
   }
 }
 
-/* With motion, the numbers wait until their plan has flown or the page gets to the second stop. */
-:root:not([data-still]) .decide {
-  .decide-plan dd {
+/* The numbers stay on one line, except where the columns are too narrow for that. */
+@media (max-aspect-ratio: 4/5), (min-width: 560px) {
+  :root:not([data-still]) .decide .decide-plan dd {
     white-space: nowrap;
   }
+}
+
+/* With motion, the numbers wait until their plan has flown or the page gets to the second stop. */
+:root:not([data-still]) .decide {
   .decide-pane > :not(.sr-only) {
     transition:
       opacity 0.35s linear,
