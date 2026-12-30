@@ -6,11 +6,14 @@
   height: calc((var(--gap) + 1) * 100lvh + 100svh);
   margin-bottom: -100svh;
 }
-/* The panel is part of the map until it's blank. After that it covers the map by itself, and the map changes behind it. */
+/*
+ * The panel is part of the map until it's blank. After that it covers the map by itself, and the map changes behind it. If the map
+ * stops working, there's nothing to cover.
+ */
 :root:not([data-sheet]) .decide {
   background: var(--night);
 }
-[data-sheet] .paper {
+:root:not([data-still])[data-sheet] .paper {
   background: var(--paper);
   /* A hard swipe gets ahead of the map, so it reaches most of a screen up. */
   box-shadow: 0 -40lvh var(--paper), 0 -80lvh var(--paper);

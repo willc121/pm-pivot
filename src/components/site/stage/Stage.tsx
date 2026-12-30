@@ -81,7 +81,12 @@ export default function Stage() {
 
   useEffect(() => {
     if (isStill()) return;
-    const giveUp = () => document.documentElement.setAttribute("data-still", "");
+    /** Takes back what it has told the header and the white panel about the map. */
+    const forget = () => ["data-paper", "data-sheet"].forEach((name) => document.documentElement.removeAttribute(name));
+    const giveUp = () => {
+      document.documentElement.setAttribute("data-still", "");
+      forget();
+    };
     const small = window.matchMedia("(max-width: 640px)").matches;
     const wideScreen = window.matchMedia(PINNED);
     const touch = window.matchMedia(TOUCH);
@@ -229,7 +234,7 @@ export default function Stage() {
         map.current!.style.visibility = "hidden";
         root.current!.removeAttribute("data-map");
         planMap = null;
-        for (const name of ["data-paper", "data-sheet"]) document.documentElement.removeAttribute(name);
+        forget();
         return;
       }
       canvas.current!.style.transition = "";
@@ -388,7 +393,7 @@ export default function Stage() {
       leaving.abort();
       pair?.dispose();
       engine?.dispose();
-      for (const name of ["data-paper", "data-sheet"]) document.documentElement.removeAttribute(name);
+      forget();
     };
   }, []);
 

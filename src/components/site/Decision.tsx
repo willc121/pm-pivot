@@ -108,7 +108,12 @@ export default function Decision() {
 
     const leave = onFrame(({ dt, height }) => {
       if (isStill()) {
-        if (at) setStop((at = 0));
+        // If the map stops working in the middle of a flight, the numbers and the line still get to the end.
+        if (at) {
+          finish();
+          el.style.removeProperty("--flown");
+          setStop((at = 0));
+        }
         return;
       }
       const into = -el.getBoundingClientRect().top / height;
