@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 import { decision as words } from "@/content/medevac";
-import { flyAll, helped, isLate, limits, type Answer, type Trip, type Wrong } from "./days";
+import { flyAll, helped, isLate, limits, type Delays, type Trip } from "./days";
 import { print } from "./dayWords";
 import { across, blockOf, SCALE, stack } from "./piles";
 import { planIds } from "./plans";
 import Scale from "./Scale";
 
 /** How many dots fit across the scale and on top of each other. */
-const [COLUMNS, ROWS] = [176, 44];
+const [COLUMNS, ROWS] = [216, 60];
 /** How many fit across the block of the next person's days. */
 const WIDE = 80;
 
@@ -51,25 +51,27 @@ function Block({ trips }: { trips: Trip[] }) {
   );
 }
 
-/** The third stop without motion or scripts. The switches still work if there are scripts. */
+/** The third stop without motion or scripts. The sliders still work if there are scripts. */
 export default function StillDays({
-  wrong,
+  delays,
   answer,
   numbers,
   children,
 }: {
-  wrong: Wrong;
-  answer: Answer | null;
+  delays: Delays;
+  answer: string | null;
   numbers: Record<(typeof planIds)[number], { what: string; says: string }[]>;
-  /** The switches. */
+  /** The sliders. */
   children: ReactNode;
 }) {
-  const all = flyAll(wrong);
+  const all = flyAll(delays);
   return (
     <div className="decide-real">
       <h2 id="decide-real">{words.days.ask}</h2>
       {children}
-      <p className="decide-tell">{answer && words.days.answers[answer]}</p>
+      <p className="decide-tell" aria-live="polite">
+        {answer}
+      </p>
       <div className="decide-plans">
         {planIds.map((id) => (
           <div key={id} className="decide-plan">
@@ -80,7 +82,7 @@ export default function StillDays({
                   <div key={what}>
                     <dt>
                       {what}
-                      {i === 1 && wrong.call && <Block trips={all[id]} />}
+                      {i === 1 && <Block trips={all[id]} />}
                     </dt>
                     <dd>{says}</dd>
                   </div>

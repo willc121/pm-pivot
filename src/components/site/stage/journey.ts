@@ -352,7 +352,7 @@ function crowded(view: Viewport, { floor, crowd }: Room) {
   const middle: Spot = [(maymana.at[0] + bagram.at[0]) / 2, (mazar.at[1] + bagram.at[1]) / 2];
   const edge = Math.max(16, w * 0.02);
   const phone = isPortrait(w, h) ? w <= 640 : h <= 500;
-  const roof = phone ? (w > 640 ? 84 : 80) : Math.min(84, h * 0.14) + 24;
+  const roof = phone ? (w > 640 ? 74 : 70) : Math.min(84, h * 0.14) + 24;
 
   /** Everything that needs room at this size, from the middle of the route. It's null if a crowd would cover the name of another place. */
   const layout = (scale: number) => {
@@ -360,7 +360,7 @@ function crowded(view: Viewport, { floor, crowd }: Room) {
     const box = ([x, y]: number[], left: number, top: number, right: number, bottom: number): Box => [x + left, y + top, x + right, y + bottom];
     const names = [
       phone ? box(m, -36, 18, 36, 38) : box(m, -10, 18, 70, 46),
-      phone ? box(z, 30, -36, 168, -4) : box(z, -80, -60, 80, -18),
+      phone ? box(z, 30, -26, 168, 6) : box(z, -80, -60, 80, -18),
       phone ? box(b, -56, 6, -8, 24) : box(b, -72, 10, -10, 36),
     ];
     const { across, spots } = crowdSize(count, scale);

@@ -4,7 +4,7 @@ export const decision = {
   note: "Simulated exercise",
   ask: "Now say the plane coming for the patient needs a two-hour repair. What would you do?",
   situation:
-    "The patient can leave Maymana at 1125Z. Only the hospital at Bagram can do the next operation, and the surgeon wants them there within five hours. There’s no spare plane.",
+    "The patient can leave Maymana at 1125Z. Only the hospital at Bagram can do the next operation, and the surgeon wants them there by 1540Z, five hours from now. There’s no spare plane, but two Black Hawks are ready to go.",
   plans: {
     wait: "Wait for the plane",
     there: "Fly the Black Hawks to Bagram",
@@ -26,31 +26,53 @@ export const decision = {
     /** What the note in the corner goes on with. */
     note: ", real weather",
     ask: "What else could go wrong?",
-    switches: { breaks: "Something else breaks", weather: "Bad weather", call: "Someone else gets hurt" },
-    /** With something on, one of these takes the question's place. A test works them out from the days: stage/days.test.mjs. */
-    answers: {
-      call: "All three still get there in time. But meeting halfway often leaves no helicopter ready for the next person.",
-      weather:
-        "Weather stops the Black Hawks one day in five. The plane picks the patient up instead, so all three still get there in time.",
-      "weather call":
-        "Weather stops the Black Hawks one day in five, and the plane picks the patient up instead. But meeting halfway often leaves no helicopter ready for the next person.",
-      breaks: "Now waiting works only one day in four. Meeting halfway still works almost every day.",
-      "breaks call":
-        "Now waiting works only one day in four. Meeting halfway still works almost every day, but usually leaves no helicopter ready for the next person.",
-      "breaks weather": "Now waiting works only one day in four. Meeting halfway still works more than four days in five.",
-      "breaks weather call":
-        "Now waiting works only one day in four. Meeting halfway still works more than four days in five, but usually leaves no helicopter ready for the next person.",
-    },
-    /** What the two numbers are here. The second one only counts the next person if someone else gets hurt. */
+    /** What the sliders set, and what they say. */
+    sliders: { repair: "Maintenance delay", weather: "Weather delay", detour: "Route detour" },
+    none: "none",
+    /** It's extra time, on top of the two-hour repair and everything else. The second one is for a screen reader. */
+    upTo: (delay: string) => `up to ${delay}`,
+    more: (time: string) => [`+${time}`, `${time} more`],
+    /** At the place on the first slider where the best plan changes, while the handle is past it and while it isn't. */
+    mark: { past: "Drag back to here and waiting is best", before: "Past here, halfway is better for this patient" },
+    /** Both in one, where there's no "here". */
+    turns: (delay: string) => `Up to ${delay}, waiting is best. Past that, halfway is better for this patient.`,
+    /** Once something can go wrong, one of these takes the question's place. What's missing comes from the lists below. */
+    waiting: (works: string) => `Waiting is still the best plan. It works ${works}, and Maymana keeps its helicopters.`,
+    halfway: (works: string, leaves: string) =>
+      `Now waiting works ${works}. Meeting halfway is better for this patient, but ${leaves} leaves no helicopter ready for the next person.`,
+    /** On how many of the days waiting works: at least this part of them. */
+    works: [
+      [1, "every day"],
+      [0.93, "almost every day"],
+      [0.87, "nine days in ten"],
+      [0.81, "more than four days in five"],
+      [0.77, "four days in five"],
+      [0.71, "three days in four"],
+      [0.63, "two days in three"],
+      [0.53, "more than half the time"],
+      [0.47, "only half the time"],
+      [0.37, "less than half the time"],
+      [0.3, "only one day in three"],
+      [0.22, "only one day in four"],
+    ],
+    leaves: [
+      [0.9, "almost always"],
+      [0.6, "usually"],
+      [0.4, "often"],
+      [0, "sometimes"],
+    ],
+    /** What the two numbers are here. */
     inTime: "of days, the patient gets there in time",
     ready: "of days, Maymana’s helicopters are ready for the next person",
-    without: "without a helicopter at Maymana, on a good day",
+    /** Before the clock. On a phone there's only room for the short one. */
+    after: { wait: "Waiting, after", there: "Flying to Bagram, after", halfway: "Meeting halfway, after" },
+    shortly: "After",
     /** Next to the clock: before the first one lands, and then after how many days there are of each. */
     tally: { each: "Each dot is one day", inTime: "days in time", late: "too late" },
     /** On the line in each pile. */
     limit: "limit",
-    print: (days: string, from: string, to: string) =>
-      `The weather is real, from the ${days} days between ${from} and ${to} when both airfields and the pass reported it. Two things are guesses: the repair takes up to four hours longer, and the next person gets hurt within six hours. If the Black Hawks get stuck, the patient waits for the plane in the hospital at Mazar-e-Sharif.`,
+    print: (from: string, to: string) =>
+      `Each dot is this mission on one real day of weather, from ${from} to ${to}. On one in five, the weather holds the Black Hawks up. Each day gets random delays, up to what you set. If the plane can get the patient there sooner, it takes over. Someone else gets hurt at a random time in the next six hours.`,
     /** In the footer. */
     credit: [
       "Weather: ",

@@ -56,7 +56,8 @@ test("the numbers come from the times", () => {
 
 test("what the first two stops say is still true if the times change", () => {
   assert.ok(words.ask.includes("two-hour repair") && plans.wait.flights.plane[0].leaves - asked === 120);
-  assert.ok(words.situation.includes("can leave Maymana at 1125Z") && words.situation.includes("within five hours") && limits.patient === 300);
+  assert.ok(words.situation.includes("can leave Maymana at 1125Z"));
+  assert.ok(words.situation.includes(`by ${zulu(asked + limits.patient)}, five hours from now`) && limits.patient === 300);
   const [waits, ...others] = planIds.map((id) => costs(id));
   assert.ok(words.answer.startsWith("All three get the patient there in time."));
   assert.ok([waits, ...others].every(({ hospital }) => hospital <= limits.patient));

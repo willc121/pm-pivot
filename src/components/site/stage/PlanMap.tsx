@@ -1,7 +1,7 @@
 import { decision as words } from "@/content/medevac";
 import { placeIds, plotPlan, plotWays } from "./planPlot";
 import type { Room } from "./journey";
-import { createCrowd, crowdSize, crowdWays, trailSide } from "./crowd";
+import { createCrowd, crowdSize, crowdWays, trailSide, usedBy } from "./crowd";
 import type { Trip } from "./days";
 import { back, cut, pass, places, type PlanId } from "./plans";
 import { ARROW, type Point } from "./plot";
@@ -150,9 +150,7 @@ export function createPlanMap(root: HTMLElement) {
           root.style.setProperty("--west", `${west}px`);
         }
         const been = crowd.draw(view, days);
-        if (lines.of !== days.trips) {
-          lines = { of: days.trips, used: crowdWays.flatMap((way, i) => (days.trips.some(({ legs }) => legs.some((leg) => leg.way === way)) ? [i] : [])) };
-        }
+        if (lines.of !== days.trips) lines = { of: days.trips, used: usedBy(days.trips) };
         // Only what's still ahead. It's drawn from the other end, so the dashes stay where they are.
         const ahead = lines.used.map((i) => cut(back(crowdWays[i]), 1 - been[i])).filter((way) => way.length > 1);
         trace(planned, plotWays(ahead, (at) => toScreen(view, at)));
@@ -191,19 +189,22 @@ export function createPlanMap(root: HTMLElement) {
         const box = { left: x + name.left, top: y + name.top, right: x + name.right, bottom: y + name.bottom };
         if (id !== "pickup" || old) taken.push(letters(box));
       }
-      // The pass has its name on the way over it. On a phone, a crowd at Bagram needs that room.
+      // The pass has its name on the right, or on the left if a crowd at Bagram needs that room.
       const bend = toScreen(view, pass[2]);
       const off = (tight ? 9 : 12) + (days ? trailSide(view.scale) : 0);
-      const over = { left: bend.x + off, top: bend.y - salang.high - (tight ? 0 : 1) };
-      const sign = { ...over, right: over.left + salang.wide, bottom: over.top + salang.high };
-      let named = !!plan && plan !== "wait" && sign.right <= width - edge / 2 && taken.every((other) => between(sign, other) >= 2);
-      if (days) {
-        // Everyone has to fit next to Bagram.
-        const { across, spots } = crowdSize(days.trips.length, view.scale);
-        const [x, y] = [bagram.x + spots[2][0], bagram.y + spots[2][1]];
-        named &&= Math.hypot(clamp(x, sign.left, sign.right) - x, clamp(y, sign.top, sign.bottom) - y) >= across + 2;
-      }
-      move(salang.tag, { x: over.left, y: over.top });
+      const signs = [bend.x + off, bend.x - off - salang.wide].map((left) => {
+        const top = bend.y - salang.high / 2;
+        return { left, top, right: left + salang.wide, bottom: top + salang.high };
+      });
+      const crowded = days && crowdSize(days.trips.length, view.scale);
+      const sign = signs.find((sign) => {
+        if (sign.left < edge / 2 || sign.right > width - edge / 2 || taken.some((other) => between(sign, other) < 2)) return false;
+        if (!crowded) return true;
+        const [x, y] = [bagram.x + crowded.spots[2][0], bagram.y + crowded.spots[2][1]];
+        return Math.hypot(clamp(x, sign.left, sign.right) - x, clamp(y, sign.top, sign.bottom) - y) >= crowded.across + 4;
+      });
+      const named = !!sign && !!plan && (!!days || plan !== "wait");
+      move(salang.tag, { x: (sign ?? signs[0]).left, y: signs[0].top });
       show(salang.tag, named ? 1 : 0);
       if (named) taken.push(sign);
       for (const one of fleet) {

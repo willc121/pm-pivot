@@ -1,22 +1,22 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { weather } from "@/content/days";
 import { decision as words } from "@/content/medevac";
 import Arrow from "./Arrow";
 import { letGo, tabbedTo } from "./focus";
 import { clamp, isStill, jump, onFrame, TOUCH } from "./frame";
-import { answerTo, type Answer, type Wrong } from "./stage/days";
-import { numbersFor, print, spoken, write1000 } from "./stage/dayWords";
-import { layDays } from "./stage/layDays";
+import { start as atStart, type Delays } from "./stage/days";
+import { answerTo, longestAnswer, numbersFor, print, spoken, write1000 } from "./stage/dayWords";
+import { inside, layDays } from "./stage/layDays";
 import { zulu } from "./stage/mission";
 import { arrives, asked, costs, ends, handoffs, holder, planIds, say, write, type PlanId } from "./stage/plans";
-import { createDays, every, put } from "./stage/realDays";
+import { createDays, put, stepOf } from "./stage/realDays";
 import Scale from "./stage/Scale";
 import { stage } from "./stage/shared";
 import StillDays from "./stage/StillDays";
 import StillPlan from "./stage/StillPlan";
-import Switches, { type Pressable } from "./stage/Switches";
+import Sliders, { type Moves } from "./stage/Sliders";
 
 /** How far apart its stops are, in screens. A finger drags the page along with it, so they're further apart there. */
 const GAP = { wheel: 0.7, touch: 1.25 };
@@ -26,35 +26,33 @@ const PACE = 240 / 7;
 const HOME = 3;
 
 const [changes, times] = words.hands;
-const { answers, tally: legend } = words.days;
+const legend = words.days.tally;
 /** How many days there are. */
 const total = weather.length;
 const never = () => () => {};
 
 /**
  * Where the plane breaks down. A plan flies on the map when someone picks it, and the second stop shows what all three cost. At the
- * third one they all fly on every real day, and the visitor turns on what else could go wrong.
+ * third one they all fly on every real day, and the visitor sets how long everything that could go wrong can take.
  */
 export default function Decision() {
   const root = useRef<HTMLElement>(null);
   const pick = useRef<(id: PlanId) => void>(() => {});
-  const turn = useRef<(id: keyof Wrong) => void>(() => {});
-  /** Moves the clock to where the heading starts now. */
-  const reheaded = useRef(() => {});
+  const moves = useRef<Moves>({ slide: () => {}, drop: () => {} });
   /** The plan on the map. */
   const [on, setOn] = useState<PlanId | null>(null);
   /** The ones they have watched. */
   const [flown, setFlown] = useState<PlanId[]>([]);
-  /** What else goes wrong at the third stop. */
-  const [wrong, setWrong] = useState(every);
-  /** The switches have turned on by themselves, or been pressed. Until then the heading asks. */
+  /** What the sliders at the third stop say. */
+  const [delays, setDelays] = useState(atStart);
+  /** They have moved by themselves, or someone has moved one. Until then the heading asks. */
   const [settled, setSettled] = useState(false);
   /** Which stop it's at, 1 to 3. It's 0 without scripts or motion, where everything shows. */
   const [stop, setStop] = useState(0);
   /** Without motion the map is a picture, and it starts with the last plan. */
   const shown = on ?? (stop ? null : "halfway");
   /** Without scripts nobody can pick, so the choices are only words. */
-  const Choice = useSyncExternalStore<Pressable>(never, () => "button", () => "p");
+  const Choice = useSyncExternalStore<"button" | "p">(never, () => "button", () => "p");
 
   useEffect(() => {
     const el = root.current!;
@@ -88,15 +86,16 @@ export default function Decision() {
     });
     const tally = [...el.querySelectorAll<HTMLElement>("[data-tally]")];
     /** Reads out the numbers of all three plans, or of some of them. */
-    const read = (now: Wrong, ids?: PlanId[]) => (status.textContent = spoken(now, ids));
-    const days = createDays(all, {
-      changed: setWrong,
-      settled(now) {
-        setSettled(true);
-        read(now);
-      },
+    const read = (now: Delays, ids?: PlanId[]) => (status.textContent = spoken(now, ids));
+    const days = createDays(all, other, {
+      changed: setDelays,
+      settled: () => setSettled(true),
+      // What the heading says by then.
+      read: () => (status.textContent = other.querySelector("h2[data-on]")!.textContent),
     });
     const site = document.querySelector(".wordmark");
+    /** Only its words. The link has more room around it than that. */
+    const named = () => (site ? inside(site).bottom : 0);
     let at = 0;
     /**
      * Where everything goes. Both stops share the same words box. What's under the choices only shows at the second one, so until
@@ -113,7 +112,7 @@ export default function Decision() {
       const top = (moves ? note : line).offsetTop;
       // The name of the site can get taller than the header.
       const bar = parseFloat(getComputedStyle(pane).getPropertyValue("--bar"));
-      const header = site?.getBoundingClientRect().bottom ?? 0;
+      const header = named();
       const roof = moves ? Math.max(bar, header) : note.offsetTop + note.offsetHeight;
       const noted = moves || note.offsetTop >= header - 1;
       const fits =
@@ -170,11 +169,10 @@ export default function Decision() {
     const observer = new ResizeObserver(() => (stale = true));
     for (const item of [pane, note, line, ask, choices, tell, foot]) observer.observe(item);
     measure();
-    reheaded.current = measure;
 
     let moving = false;
-    /** What's on in the still version. */
-    let still = every;
+    /** What the sliders say in the still version. */
+    let still = atStart;
     /** Whether they picked this one. Otherwise it only flies because they went on without picking. */
     let picked = false;
     let pace = PACE;
@@ -222,11 +220,13 @@ export default function Decision() {
       setFlown([...watched]);
       read(days.pick(id), [id]);
     };
-    turn.current = (id) => {
-      if (!isStill()) return days.turn(id);
-      const next = { ...still, [id]: !still[id] };
-      setWrong((still = next));
-      read(next);
+    moves.current = {
+      slide(id, minutes) {
+        if (!isStill()) return days.slide(id, minutes);
+        still = { ...still, [id]: stepOf(id, minutes) };
+        setDelays(still);
+      },
+      drop: days.drop,
     };
 
     const appear = (item: HTMLElement) => item.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
@@ -314,15 +314,15 @@ export default function Decision() {
       if (isStill() || !tabbedTo(target as Element)) return;
       const tops = marks.map((mark) => mark.getBoundingClientRect().top);
       const last = tops.length - 1;
-      const switches = other.contains(target as Element);
-      // They're about to press one, so none of them should change by itself.
-      if (switches) days.skip();
-      if (tops.some((top, i) => Math.abs(top) < 2 && (i === last || !switches))) return;
+      const sliders = other.contains(target as Element);
+      // They're about to move one, so none of them should move by itself.
+      if (sliders) days.skip();
+      if (tops.some((top, i) => Math.abs(top) < 2 && (i === last || !sliders))) return;
       const before = relatedTarget as Element | null;
       const away = !!before && !el.contains(before);
       const after = away && !!(el.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING);
       const nearest = tops.reduce((best, top, i) => (Math.abs(top) < Math.abs(tops[best]) ? i : best), 0);
-      jump(window.scrollY + tops[switches || after ? last : away ? 0 : nearest]);
+      jump(window.scrollY + tops[sliders || after ? last : away ? 0 : nearest]);
     };
     el.addEventListener("focusin", follow);
     return () => {
@@ -335,15 +335,12 @@ export default function Decision() {
 
   /** At the third stop, the numbers are for every day. */
   const real = stop === 3;
-  const said = settled || !stop ? answerTo(wrong) : null;
-  useLayoutEffect(() => reheaded.current(), [said]);
-  const numbers = useMemo(() => numbersFor(wrong, !!stop), [wrong, stop]);
-  /** What the second number is. Both of them take up room, so nothing moves when it changes. */
-  const seconds = [words.days.without, words.days.ready].map((what, i) => (
-    <span key={what} data-on={!!i === wrong.call || undefined}>
-      {what}
-    </span>
-  ));
+  const answer = useMemo(() => answerTo(delays), [delays]);
+  const said = settled || !stop ? answer : null;
+  const numbers = useMemo(() => numbersFor(delays), [delays]);
+  const sliders = (about: string, still?: boolean) => (
+    <Sliders delays={delays} about={about} moves={Choice === "button" ? moves : null} still={still} />
+  );
 
   return (
     <section
@@ -353,7 +350,7 @@ export default function Decision() {
       data-scene="terrain"
       data-stop={stop}
       data-picked={on ?? undefined}
-      data-call={wrong.call || undefined}
+      data-answered={settled || undefined}
       tabIndex={-1}
       aria-labelledby="decide-ask"
       style={{ "--gap": GAP.wheel, "--gap-touch": GAP.touch } as CSSProperties}
@@ -374,6 +371,10 @@ export default function Decision() {
         </p>
         <StillPlan plan={shown ?? "halfway"} />
         <p className="decide-line" aria-hidden="true">
+          <span className="decide-after">{words.days.after[shown ?? "halfway"]}</span>
+          <span className="decide-after" data-short>
+            {words.days.shortly}
+          </span>
           <span className="decide-clock">{zulu(asked)}</span>
           <span className="decide-holder">
             <i className="patient" />
@@ -407,7 +408,7 @@ export default function Decision() {
             </span>
             <span>
               <span className="decide-then">{words.without}</span>
-              <span className="decide-days">{seconds}</span>
+              <span className="decide-days">{words.days.ready}</span>
             </span>
             <span>
               <span className="decide-then">{changes}</span>
@@ -434,7 +435,7 @@ export default function Decision() {
                   <dl>
                     {[
                       { what: words.hospital, minutes: hospital, then: words.days.inTime },
-                      { what: words.without, minutes: busy, then: seconds },
+                      { what: words.without, minutes: busy, then: words.days.ready },
                     ].map(({ what, minutes, then }, i) => (
                       <div key={what}>
                         <dt>
@@ -479,18 +480,23 @@ export default function Decision() {
             <h2 id="decide-else" data-on={!said || undefined}>
               {words.days.ask}
             </h2>
-            {(Object.keys(answers) as Answer[]).map((id) => (
-              <h2 key={id} data-on={id === said || undefined}>
-                {answers[id]}
-              </h2>
-            ))}
+            <h2 data-on={!!said || undefined}>{answer}</h2>
+            {/* It changes while someone moves a slider, so there's always room for the longest one. */}
+            <p aria-hidden="true">{longestAnswer}</p>
           </div>
-          <Switches as={Choice} wrong={wrong} about="decide-else" press={(id) => turn.current(id)} />
+          {sliders("decide-else")}
         </div>
-        <p className="decide-rest">{print}</p>
+        <p className="decide-rest">
+          {print}
+          <span className="decide-noted" aria-hidden="true">
+            {" "}
+            {words.note}
+            {words.days.note}.
+          </span>
+        </p>
         {!stop && (
-          <StillDays wrong={wrong} answer={said} numbers={numbers}>
-            <Switches as={Choice} wrong={wrong} about="decide-real" press={(id) => turn.current(id)} />
+          <StillDays delays={delays} answer={said} numbers={numbers}>
+            {sliders("decide-real", true)}
           </StillDays>
         )}
         <p className="sr-only" role="status" />

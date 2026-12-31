@@ -54,7 +54,7 @@ export default function Medevac() {
               <p className="caption">{medevac.year}</p>
               <p className="reason">
                 So I built a simulation that tracks the landing and the handoff separately. The patient, calls and times
-                are simulated.
+                are simulated. The Z after a time means UTC, the clock every pilot uses.
               </p>
               <a className="text-button" href="#decide">
                 {decision.skip}

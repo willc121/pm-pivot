@@ -1,6 +1,6 @@
 // Every day at once on the map. Each dot is where the patient is on that day. At the limit, every one that isn't at Bagram turns orange.
 import { clamp } from "../frame";
-import { isLate, limits, pickup, type Trip } from "./days";
+import { isLate, legsOf, limits, pickup, type Trip } from "./days";
 import { COLORS } from "./piles";
 import { asked, cut, north, pass, places, straight } from "./plans";
 import type { Point } from "./plot";
@@ -24,8 +24,10 @@ const ends: [Stay, Stay][] = [
 export const limitAt = asked + limits.patient;
 /** How long it takes after that until the last ones have turned orange. In minutes, and a quarter of a second. */
 const TURN = 14;
-/** Most of the days leave at the same minute, and then they'd be one dot. So they fly in a flock, up to this many minutes ahead or behind. */
+/** Most of the days leave at the same time, and then they'd be one dot. So they fly in a flock, up to this many minutes ahead or behind. */
 const SPREAD = 17;
+/** How many have to leave within ten minutes to fly in one. */
+const FLOCK = 90;
 /** The first of a flock takes off this many minutes before the plan says. At Maymana that's when the patient can leave. */
 const EARLY = 10;
 /** How long it takes to get in line after they leave, and out of it before they land. In minutes. */
@@ -87,20 +89,21 @@ const known = new WeakMap<Trip[], Flock>();
 function flock(trips: Trip[]): Flock {
   const before = known.get(trips);
   if (before) return before;
-  const together = new Map<number, number>();
-  for (const { legs } of trips) for (const { leaves } of legs) together.set(leaves, (together.get(leaves) ?? 0) + 1);
+  const flights = trips.map((trip) => legsOf(trip).map(({ way, ...times }): Flight => ({ way: crowdWays.indexOf(way), ...times })));
+  const together = new Map<string, number>();
+  const group = ({ way, leaves }: Flight) => `${way} ${Math.round(leaves / 10)}`;
+  for (const flight of flights.flat()) together.set(group(flight), (together.get(group(flight)) ?? 0) + 1);
   const dots = trips.map((trip, day): Dot => {
-    const { legs } = trip;
     // Everyone's place in a sunflower that gets stretched along the way. The days are shuffled first.
     const seed = (day * 787) % trips.length;
     const [far, turn] = [((seed + 0.5) / trips.length) ** 0.56, seed * GOLDEN];
     const ahead = far * Math.cos(turn) * SPREAD;
     return {
-      legs: legs.map(({ way, leaves, lands }) => {
-        const at = { way: crowdWays.indexOf(way), leaves, lands };
-        if (together.get(leaves)! <= 30) return at;
-        // The last of a flock lands right on time. So at the limit, everyone who makes it is there.
-        return { ...at, leaves: leaves + ahead + SPREAD - EARLY, lands: lands + (ahead - SPREAD) / 2 };
+      legs: flights[day].map((flight) => {
+        if (together.get(group(flight))! <= FLOCK) return flight;
+        // The last of a flock lands right on time. So at the limit, everyone who makes it is there, and nobody else is.
+        const lands = flight.lands + (ahead - SPREAD) / 2;
+        return { ...flight, leaves: flight.leaves + ahead + SPREAD - EARLY, lands: flight.lands > limitAt ? Math.max(lands, limitAt + 1) : lands };
       }),
       side: far * Math.sin(turn),
       turn: (seed * 2.399) % (2 * Math.PI),
@@ -130,6 +133,11 @@ function flock(trips: Trip[]): Flock {
 }
 /** When each day's dot gets to the hospital on the map. */
 export const landings = (trips: Trip[]) => flock(trips).dots.map(({ legs }) => legs.at(-1)!.lands);
+/** Which of the lines they take. */
+export const usedBy = (trips: Trip[]) => {
+  const { dots } = flock(trips);
+  return crowdWays.flatMap((_, i) => (dots.some(({ legs }) => legs.some(({ way }) => way === i)) ? [i] : []));
+};
 /** When the first one leaves. */
 export const firstOut = (trips: Trip[]) => Math.min(...flock(trips).dots.map(({ legs }) => legs[0].leaves));
 
