@@ -98,7 +98,7 @@ const far = (a: Spot, b: Spot) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 /** How long a way is, in kilometers. */
 export const lengthOf = (way: Spot[]) => way.slice(1).reduce((sum, to, i) => sum + far(way[i], to), 0);
 /** The first `part` of a way, from 0 to 1. Its last point is how far that is. */
-function cut(way: Spot[], part: number): Spot[] {
+export function cut(way: Spot[], part: number): Spot[] {
   let left = lengthOf(way) * Math.max(0, Math.min(1, part));
   const done: Spot[] = [way[0]];
   for (let i = 1; i < way.length && left > 0; i++) {

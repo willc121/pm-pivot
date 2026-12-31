@@ -29,7 +29,7 @@ const ease = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 
-const draw = (ways: Spot[][], project: (at: Spot) => Point) =>
+export const plotWays = (ways: Spot[][], project: (at: Spot) => Point) =>
   ways.flatMap((way) => way.map(project).map(({ x, y }, i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`)).join("");
 
 /** `apart` is how far two Black Hawks fly from the middle between them, in pixels. */
@@ -72,9 +72,9 @@ export function plotPlan(id: PlanId | null, now: number, project: (at: Spot) => 
   return {
     site,
     /** The leg from the pickup, which they've already flown. */
-    before: draw([[places.pickup.at, places.maymana.at]], project),
-    planned: draw(!id || id === "wait" ? [straight] : [north, pass], project),
-    flown: draw(flown, project),
+    before: plotWays([[places.pickup.at, places.maymana.at]], project),
+    planned: plotWays(!id || id === "wait" ? [straight] : [north, pass], project),
+    flown: plotWays(flown, project),
     craft: {
       plane: [plane],
       pair: [wing(pair, -1, apart), wing(pair, 1, apart)],

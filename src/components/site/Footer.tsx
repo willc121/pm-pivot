@@ -1,3 +1,5 @@
+import DaysCredit from "./DaysCredit";
+
 export default function Footer() {
   return (
     <footer className="footer caption">
@@ -8,6 +10,7 @@ export default function Footer() {
           AWS Terrain Tiles
         </a>
         . GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+        <DaysCredit />
       </p>
     </footer>
   );

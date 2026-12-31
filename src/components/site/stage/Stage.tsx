@@ -313,7 +313,7 @@ export default function Stage() {
       if (hiddenAt && now - hiddenAt > 700) return;
 
       const frame = measure(pinned);
-      const rooms = choice && choice.rooms.flatMap(({ top, right, floor }) => [top, right, floor]);
+      const rooms = choice && JSON.stringify(choice.rooms);
       const key = [width, height, toolbar, pinned, upright.matches, frame.width, frame.height, pinned ? frame.y : "", rooms].join();
       if (key !== shape) {
         shape = key;
@@ -337,7 +337,7 @@ export default function Stage() {
       const open = current === "home" && end >= 1 && scene.mix * ready < 1;
       if (!open) sky.current!.hidden = true;
       const flying = open && !isPaused() && pair?.fly(dt);
-      const moment = choice ? `${choice.plan} ${choice.now}` : "";
+      const moment = choice ? `${choice.plan} ${choice.now} ${choice.crowd?.now}` : "";
       if (progress !== before || moment !== drawn || drifting || flying || carry || engine.busy || ready < 1) awake = 3;
       drawn = moment;
       if (awake-- <= 0) return;
@@ -383,7 +383,7 @@ export default function Stage() {
       if (sheet && choice && takeOver) {
         const shown = visible * ramp(into, -0.5, -0.15);
         const tight = portrait ? (width <= 640 ? "upright" : "") : height <= 500 ? "sideways" : "";
-        const stop = into > choice.gap / 2 ? 1 : 0;
+        const stop = clamp(Math.round(into / choice.gap), 0, choice.rooms.length - 1);
         const [room, empty] = [choice.rooms[stop], takeOver.empty[stop]];
         if (planMap?.draw(projection, choice, { width, tight, room, empty, shown, dt })) awake = 3;
       }

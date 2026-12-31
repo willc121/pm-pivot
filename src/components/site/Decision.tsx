@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { weather } from "@/content/days";
 import { decision as words } from "@/content/medevac";
 import Arrow from "./Arrow";
 import { letGo, tabbedTo } from "./focus";
-import { isStill, jump, onFrame, TOUCH } from "./frame";
+import { clamp, isStill, jump, onFrame, TOUCH } from "./frame";
+import { answerTo, type Answer, type Wrong } from "./stage/days";
+import { numbersFor, print, spoken, write1000 } from "./stage/dayWords";
+import { layDays } from "./stage/layDays";
 import { zulu } from "./stage/mission";
 import { arrives, asked, costs, ends, handoffs, holder, planIds, say, write, type PlanId } from "./stage/plans";
+import { createDays, every } from "./stage/realDays";
+import Scale from "./stage/Scale";
 import { stage } from "./stage/shared";
+import StillDays from "./stage/StillDays";
 import StillPlan from "./stage/StillPlan";
+import Switches, { type Pressable } from "./stage/Switches";
 
-/** How far apart its two stops are, in screens. A finger drags the page along with it, so they're further apart there. */
+/** How far apart its stops are, in screens. A finger drags the page along with it, so they're further apart there. */
 const GAP = { wheel: 0.7, touch: 1.25 };
 /** How many minutes go by in a second. Waiting for the plane takes the longest, and that's 7 seconds. */
 const PACE = 240 / 7;
@@ -18,22 +26,35 @@ const PACE = 240 / 7;
 const HOME = 3;
 
 const [changes, times] = words.hands;
+const { answers, tally: legend } = words.days;
+/** How many days there are. */
+const total = weather.length;
 const never = () => () => {};
 
-/** Where the plane breaks down. A plan flies on the map when someone picks it, and the second stop shows what all three cost. */
+/**
+ * Where the plane breaks down. A plan flies on the map when someone picks it, and the second stop shows what all three cost. At the
+ * third one they all fly on every real day, and the visitor turns on what else could go wrong.
+ */
 export default function Decision() {
   const root = useRef<HTMLElement>(null);
   const pick = useRef<(id: PlanId) => void>(() => {});
+  const turn = useRef<(id: keyof Wrong) => void>(() => {});
+  /** Moves the clock to where the heading starts now. */
+  const reheaded = useRef(() => {});
   /** The plan on the map. */
   const [on, setOn] = useState<PlanId | null>(null);
   /** The ones they have watched. */
   const [flown, setFlown] = useState<PlanId[]>([]);
-  /** Which stop it's at, 1 or 2. It's 0 without scripts or motion, where everything shows. */
+  /** What else goes wrong at the third stop. */
+  const [wrong, setWrong] = useState(every);
+  /** The switches have turned on by themselves, or been pressed. Until then the heading asks. */
+  const [settled, setSettled] = useState(false);
+  /** Which stop it's at, 1 to 3. It's 0 without scripts or motion, where everything shows. */
   const [stop, setStop] = useState(0);
   /** Without motion the map is a picture, and it starts with the last plan. */
   const shown = on ?? (stop ? null : "halfway");
   /** Without scripts nobody can pick, so the choices are only words. */
-  const Choice = useSyncExternalStore(never, () => "button" as const, () => "p" as const);
+  const Choice = useSyncExternalStore<Pressable>(never, () => "button", () => "p");
 
   useEffect(() => {
     const el = root.current!;
@@ -51,12 +72,32 @@ export default function Decision() {
     const status = el.querySelector<HTMLElement>("[role=status]")!;
     const marks = [...el.querySelectorAll<HTMLElement>(".mark")];
     const touch = window.matchMedia(TOUCH);
-    const none = { top: 0, right: 0, floor: 0 };
-    const map = { el, gap: GAP.wheel, rooms: [none, none] as [typeof none, typeof none], plan: null as PlanId | null, now: asked };
+    const map: NonNullable<typeof stage.decision> = { el, gap: GAP.wheel, rooms: [], plan: null, now: asked, crowd: null };
     stage.decision = map;
 
-    const note = find("note");
+    const [note, keys, other, rest] = ["note", "keys", "else", "rest"].map(find);
+    const all = planIds.map((id) => {
+      const plan = el.querySelector<HTMLElement>(`.decide-plan[data-plan=${id}]`)!;
+      return {
+        id,
+        plan,
+        canvas: plan.querySelector<HTMLCanvasElement>(".decide-dots")!,
+        block: plan.querySelector<HTMLCanvasElement>(".decide-block")!,
+        numbers: [...plan.querySelectorAll<HTMLElement>("[data-count]")],
+      };
+    });
+    const tally = [...el.querySelectorAll<HTMLElement>("[data-tally]")];
+    /** Reads out the numbers of all three plans, or of some of them. */
+    const read = (now: Wrong, ids?: PlanId[]) => (status.textContent = spoken(now, ids));
+    const days = createDays(all, {
+      changed: setWrong,
+      settled(now) {
+        setSettled(true);
+        read(now);
+      },
+    });
     const site = document.querySelector(".wordmark");
+    let at = 0;
     /**
      * Where everything goes. Both stops share the same words box. What's under the choices only shows at the second one, so until
      * then the rest sits lower. It fits if both stops start under the header, and no word sticks out of its column.
@@ -76,14 +117,22 @@ export default function Decision() {
       const fits =
         Math.min(top + first + drop, top + second) >= roof &&
         foot.offsetTop + foot.offsetHeight <= end + 1 &&
-        [...pane.querySelectorAll("h2, .decide-pick, dl > div, dd, .decide-keys span, .decide-hands")].every(
+        [...pane.querySelectorAll(".decide-ask h2, .decide-tell, .decide-pick, dd, .decide-hands")].every(
           (column) => column.scrollWidth <= column.clientWidth + 1,
+        ) &&
+        // What the numbers mean at the third stop is in these columns, too, and it's wider.
+        [...(getComputedStyle(keys).display === "none" ? choices : keys).querySelectorAll<HTMLElement>(".decide-then")].every(
+          ({ offsetWidth, parentElement }) => !offsetWidth || offsetWidth <= parentElement!.clientWidth + 1,
         );
-      return { drop, first, second, fits };
+      return { drop, first, second, roof, fits };
     };
     const measure = () => {
+      delete pane.dataset.third;
       // The still version is as long as it needs to be.
-      if (isStill()) return pane.removeAttribute("style");
+      if (isStill()) {
+        ["style", "data-less", "data-full"].forEach((name) => pane.removeAttribute(name));
+        return;
+      }
       const set = (name: string, value: number | string) => pane.style.setProperty(name, String(value));
       set("--grown", 1);
       set("--fit", 1);
@@ -99,7 +148,8 @@ export default function Decision() {
         }
         set("--fit", most);
       }
-      const { drop, first, second } = place();
+      const { drop, first, second, roof, fits } = place();
+      pane.toggleAttribute("data-full", !fits);
       Object.entries({ drop, first, second }).forEach(([name, far]) => set(`--${name}`, `${far}px`));
       const right = (heading: HTMLElement) => heading.offsetLeft + heading.offsetWidth;
       const question = ask.querySelector("h2")!;
@@ -108,15 +158,21 @@ export default function Decision() {
         { top: line.offsetTop + first + drop, right: right(question), floor: choices.offsetTop + drop },
         { top: line.offsetTop + second, right: right(tell), floor: choices.offsetTop },
       ];
+      // The third stop has sizes of its own.
+      pane.dataset.third = "";
+      map.rooms.push(layDays({ pane, note, line, choices, keys, other, rest, plans: all }, { roof, count: total, ...days }));
+      if (at < 3) delete pane.dataset.third;
     };
     // Measuring changes the sizes it watches, so it waits for the next frame.
     let stale = false;
     const observer = new ResizeObserver(() => (stale = true));
     for (const item of [pane, note, line, ask, choices, tell, foot]) observer.observe(item);
     measure();
+    reheaded.current = measure;
 
-    let at = 0;
     let moving = false;
+    /** What's on in the still version. */
+    let still = every;
     /** Whether they picked this one. Otherwise it only flies because they went on without picking. */
     let picked = false;
     let pace = PACE;
@@ -149,7 +205,28 @@ export default function Decision() {
       setOn(id);
       if (isStill()) return;
       finish();
-      start(id, true);
+      if (at < 3) return start(id, true);
+      [map.plan, map.now, picked] = [id, ends(id), true];
+      watched.add(id);
+      setFlown([...watched]);
+      read(days.pick(id), [id]);
+    };
+    turn.current = (id) => {
+      if (!isStill()) return days.turn(id);
+      const next = { ...still, [id]: !still[id] };
+      setWrong((still = next));
+      read(next);
+    };
+
+    const appear = (item: HTMLElement) => item.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+    /** From all of the days back to one, after its plan is over. */
+    const single = () => {
+      still = days.leave();
+      map.crowd = null;
+      if (map.plan) map.now = ends(map.plan);
+      planIds.forEach((id) => count(id));
+      el.style.removeProperty("--flown");
+      ["data-landed", "data-late"].forEach((name) => el.removeAttribute(name));
     };
 
     const leave = onFrame(({ dt, height }) => {
@@ -160,6 +237,7 @@ export default function Decision() {
       if (isStill()) {
         // If the map stops working in the middle of a flight, the numbers and the line still get to the end.
         if (at) {
+          if (at === 3) single();
           finish();
           el.style.removeProperty("--flown");
           setStop((at = 0));
@@ -167,11 +245,30 @@ export default function Decision() {
         return;
       }
       const into = -el.getBoundingClientRect().top / height;
-      const here = into > map.gap / 2 ? 2 : 1;
-      if (here !== at) setStop((at = here));
-      el.toggleAttribute("data-near", into > -0.35 && into < map.gap + 1);
+      const here = clamp(Math.round(into / map.gap), 0, 2) + 1;
+      if (here !== at) {
+        const before = at;
+        setStop((at = here));
+        pane.toggleAttribute("data-third", at === 3);
+        if (before === 3) single();
+        if (at === 3) {
+          finish();
+          if (!map.plan) start("halfway", false);
+          moving = false;
+          days.arrive(map.plan!);
+        }
+      }
+      el.toggleAttribute("data-near", into > -0.35 && into < 2 * map.gap + 1);
       if (at === 2 && !map.plan && into > map.gap - 0.1) start("halfway", false);
       if (at === 1 && map.plan && !picked) start(null, false);
+      if (at === 3) {
+        const { crowd, inTime, late, part } = days.draw(dt);
+        map.crowd = crowd;
+        [inTime, late].map(write1000).forEach((text, i) => tally[i].textContent !== text && (tally[i].textContent = text));
+        el.style.setProperty("--flown", part.toFixed(4));
+        el.toggleAttribute("data-landed", inTime + late > 0);
+        el.toggleAttribute("data-late", late > 0);
+      }
 
       const { plan } = map;
       if (plan && moving) {
@@ -181,28 +278,39 @@ export default function Decision() {
         if (map.now === ends(plan)) {
           finish();
           const { hospital, busy } = costs(plan);
-          if (picked) status.textContent = `${words.plans[plan]}: ${say(hospital)} ${words.hospital}. ${words.busy} for ${say(busy)}.`;
+          if (picked) status.textContent = `${words.plans[plan]}: ${say(hospital)} ${words.hospital}, ${say(busy)} ${words.without}.`;
         }
         el.style.setProperty("--flown", String((map.now - asked) / (ends(plan) - asked)));
       }
-      const time = zulu(map.now);
-      if (clock.textContent !== time) clock.textContent = time;
+      // With all of the days it says how long it has been, like the piles do.
+      const time = map.crowd ? write(map.crowd.now - asked + 1e-6) : zulu(map.now);
+      if (clock.textContent !== time) {
+        if (clock.textContent!.endsWith("Z") === !!map.crowd) appear(clock);
+        clock.textContent = time;
+      }
       const who = holder(plan, map.now);
       if (name.textContent !== who) {
+        const [before, after] = words.patient;
+        name.previousElementSibling!.textContent = plan && map.now >= arrives(plan) ? after : before;
         name.textContent = who;
-        name.animate?.([{ opacity: 0 }, { opacity: 1 }], 350);
+        appear(name);
       }
     });
 
     /** Tab can get to a choice from outside, and then the browser scrolls to somewhere between the stops. */
     const follow = ({ target, relatedTarget }: FocusEvent) => {
       if (isStill() || !tabbedTo(target as Element)) return;
-      const [first, second] = marks.map((mark) => mark.getBoundingClientRect().top);
-      if (Math.abs(first) < 2 || Math.abs(second) < 2) return;
+      const tops = marks.map((mark) => mark.getBoundingClientRect().top);
+      const last = tops.length - 1;
+      const switches = other.contains(target as Element);
+      // They're about to press one, so none of them should change by itself.
+      if (switches) days.skip();
+      if (tops.some((top, i) => Math.abs(top) < 2 && (i === last || !switches))) return;
       const before = relatedTarget as Element | null;
       const away = !!before && !el.contains(before);
       const after = away && !!(el.compareDocumentPosition(before) & Node.DOCUMENT_POSITION_FOLLOWING);
-      jump(window.scrollY + (after || (!away && -first > second) ? second : first));
+      const nearest = tops.reduce((best, top, i) => (Math.abs(top) < Math.abs(tops[best]) ? i : best), 0);
+      jump(window.scrollY + tops[switches || after ? last : away ? 0 : nearest]);
     };
     el.addEventListener("focusin", follow);
     return () => {
@@ -213,6 +321,18 @@ export default function Decision() {
     };
   }, []);
 
+  /** At the third stop, the numbers are for every day. */
+  const real = stop === 3;
+  const said = settled || !stop ? answerTo(wrong) : null;
+  useLayoutEffect(() => reheaded.current(), [said]);
+  const numbers = useMemo(() => numbersFor(wrong, !!stop), [wrong, stop]);
+  /** What the second number is. Both of them take up room, so nothing moves when it changes. */
+  const seconds = [words.days.without, words.days.ready].map((what, i) => (
+    <span key={what} data-on={!!i === wrong.call || undefined}>
+      {what}
+    </span>
+  ));
+
   return (
     <section
       ref={root}
@@ -221,20 +341,45 @@ export default function Decision() {
       data-scene="terrain"
       data-stop={stop}
       data-picked={on ?? undefined}
+      data-call={wrong.call || undefined}
       tabIndex={-1}
       aria-labelledby="decide-ask"
       style={{ "--gap": GAP.wheel, "--gap-touch": GAP.touch } as CSSProperties}
     >
       <span className="mark" data-takes="1.5" />
-      <span className="mark" data-takes="1" style={{ "--at": GAP.wheel, "--at-touch": GAP.touch } as CSSProperties} />
+      {[1, 2].map((i) => (
+        <span
+          key={i}
+          className="mark"
+          data-takes="1"
+          style={{ "--at": GAP.wheel * i, "--at-touch": GAP.touch * i } as CSSProperties}
+        />
+      ))}
       <div className="decide-pane" data-scene="night" data-when="still">
-        <p className="decide-note caption">Simulated exercise</p>
+        <p className="decide-note caption">
+          {words.note}
+          <span className="decide-days">{words.days.note}</span>
+        </p>
         <StillPlan plan={shown ?? "halfway"} />
         <p className="decide-line" aria-hidden="true">
           <span className="decide-clock">{zulu(asked)}</span>
           <span className="decide-holder">
             <i className="patient" />
-            <span>Patient with</span> <strong className="decide-name">{holder(null, asked)}</strong>
+            <span>{words.patient[0]}</span> <strong className="decide-name">{holder(null, asked)}</strong>
+          </span>
+          <span className="decide-tally">
+            <span className="decide-each">
+              <i className="patient" />
+              {legend.each}
+            </span>
+            <span>
+              <i className="patient" />
+              <b data-tally>0</b> {legend.inTime}
+            </span>
+            <span>
+              <i className="patient" data-late />
+              <b data-tally>0</b> {legend.late}
+            </span>
           </span>
         </p>
         <div className="decide-ask">
@@ -244,9 +389,17 @@ export default function Decision() {
         <div className="decide-plans">
           {/* On phones each of these is said once, above all three. */}
           <p className="decide-keys" aria-hidden="true">
-            <span>{words.hospital}</span>
-            <span>{words.busy}</span>
-            <span>{changes}</span>
+            <span>
+              <span className="decide-then">{words.hospital}</span>
+              <span className="decide-days">{words.days.inTime}</span>
+            </span>
+            <span>
+              <span className="decide-then">{words.without}</span>
+              <span className="decide-days">{seconds}</span>
+            </span>
+            <span>
+              <span className="decide-then">{changes}</span>
+            </span>
           </p>
           {planIds.map((id) => {
             const { hospital, busy } = costs(id);
@@ -268,13 +421,20 @@ export default function Decision() {
                 <div className="decide-costs" aria-hidden={told ? undefined : true}>
                   <dl>
                     {[
-                      [words.hospital, hospital] as const,
-                      [words.busy, busy] as const,
-                    ].map(([what, minutes]) => (
+                      { what: words.hospital, minutes: hospital, then: words.days.inTime },
+                      { what: words.without, minutes: busy, then: seconds },
+                    ].map(({ what, minutes, then }, i) => (
                       <div key={what}>
-                        <dt>{what}</dt>
+                        <dt>
+                          <span className="decide-then" aria-hidden={real || undefined}>
+                            {what}
+                          </span>
+                          <span className="decide-days" aria-hidden={!real || undefined}>
+                            {then}
+                          </span>
+                        </dt>
                         <dd>
-                          <span className="sr-only">{say(minutes)}</span>
+                          <span className="sr-only">{real ? numbers[id][i].says : say(minutes)}</span>
                           <span data-count aria-hidden="true">
                             {write(minutes)}
                           </span>
@@ -287,7 +447,12 @@ export default function Decision() {
                     {times[handoffs(id)]}
                     <span>.</span>
                   </p>
-                  {id === "halfway" && <p className="decide-army">{words.army}</p>}
+                  {id === "halfway" && <p className="decide-crews">{words.crews}</p>}
+                </div>
+                <div className="decide-pile" aria-hidden="true">
+                  <canvas className="decide-dots" />
+                  <canvas className="decide-block" />
+                  <Scale plan={id} />
                 </div>
               </div>
             );
@@ -297,6 +462,25 @@ export default function Decision() {
         <div className="decide-foot">
           <p>{words.print}</p>
         </div>
+        <div className="decide-else">
+          <div className="decide-heads">
+            <h2 id="decide-else" data-on={!said || undefined}>
+              {words.days.ask}
+            </h2>
+            {(Object.keys(answers) as Answer[]).map((id) => (
+              <h2 key={id} data-on={id === said || undefined}>
+                {answers[id]}
+              </h2>
+            ))}
+          </div>
+          <Switches as={Choice} wrong={wrong} about="decide-else" press={(id) => turn.current(id)} />
+        </div>
+        <p className="decide-rest">{print}</p>
+        {!stop && (
+          <StillDays wrong={wrong} answer={said} numbers={numbers}>
+            <Switches as={Choice} wrong={wrong} about="decide-real" press={(id) => turn.current(id)} />
+          </StillDays>
+        )}
         <p className="sr-only" role="status" />
       </div>
     </section>

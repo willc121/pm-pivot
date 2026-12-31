@@ -2,6 +2,7 @@
 // Positions are in screen heights from the top of the page.
 import type { Frame as Tick } from "../frame";
 import { createPlayer, createTimeline } from "../scroll/timeline";
+import { crowdSize } from "./crowd";
 import { mix, sites, times } from "./mission";
 import { places } from "./plans";
 import type { Camera, Spot, Viewport } from "./terrain/camera";
@@ -281,7 +282,14 @@ export function pictured(view: Viewport): Scene {
 }
 
 /** Where the words of a stop are, in pixels. They start at `top` and end at `right`, and the choices fill what's under `floor`. */
-export type Room = { top: number; right: number; floor: number };
+export type Room = {
+  top: number;
+  right: number;
+  floor: number;
+  /** For every day at once: how many dots it needs room for, and where the words are. */
+  crowd?: { count: number; words: Box[] };
+};
+export type Box = [left: number, top: number, right: number, bottom: number];
 
 /** The way around the mountains, as big as it gets without touching the header or the words. It's null if there's no room for it. */
 function around(view: Viewport, { top, floor, ...words }: Room) {
@@ -299,7 +307,7 @@ function around(view: Viewport, { top, floor, ...words }: Room) {
   // How far each place reaches with its name and its aircraft: to the left, to the right, and down.
   const names = [
     [maymana.at, 36, 58, phone ? 41 : 50],
-    [mazar.at, 56, phone ? 122 : 56, 34],
+    [mazar.at, phone ? 56 : 80, phone ? 166 : 80, 34],
     [bagram.at, 32, 32, phone ? 41 : 50],
   ] as const;
   const clear = (scale: number, x: number, y: number) => {
@@ -316,8 +324,9 @@ function around(view: Viewport, { top, floor, ...words }: Room) {
   for (let scale = 4.2; scale > 0.2; scale *= 0.985) {
     const y = bar + (!phone ? 24 : w > 640 ? 36 : 20) + (mazar.at[1] - middle[1]) * scale;
     const wide = (bagram.at[0] - middle[0]) * scale;
-    for (const aside of [0, 0.25, 0.5, 0.75, 1]) {
-      const x = w / 2 + (w / 2 - edge - 32 - wide) * aside;
+    // In the middle, or else as far to one side as it has to be. Only a phone needs the left one, for the long name at the fuel stop.
+    for (const aside of phone ? [0, 0.25, 0.5, 0.75, 1, -0.25, -0.5, -0.75, -1] : [0, 0.25, 0.5, 0.75, 1]) {
+      const x = w / 2 + (w / 2 - edge - (aside < 0 ? 36 : 32) - wide) * aside;
       if (!clear(scale, x, y)) continue;
       let down = 0;
       while (clear(scale, x, y + down + 4)) down += 4;
@@ -327,23 +336,100 @@ function around(view: Viewport, { top, floor, ...words }: Room) {
   return null;
 }
 
-/** The map after the white panel, where the plane breaks down. It has two stops `gap` screens apart, and `rooms` says what each one's words leave. */
-export function decision(view: Viewport, rooms: readonly [Room, Room], gap: number) {
-  const fits = rooms.map((room) => around(view, room));
+/** The ground is dark further west than this, in kilometers. */
+const WEST = -108;
+/** Below this many pixels for a kilometer, the crowds cover more of the route than they leave. */
+const LEAST = 0.3;
+
+/**
+ * The same way with every day on it at once. Their crowds need room at both ends, so on a wide screen the map can have the side the
+ * words leave. It's null if there's no room for it.
+ */
+function crowded(view: Viewport, { floor, crowd }: Room) {
+  const { width: w, height: h } = view;
+  const { maymana, mazar, bagram } = places;
+  const { count, words } = crowd!;
+  const middle: Spot = [(maymana.at[0] + bagram.at[0]) / 2, (mazar.at[1] + bagram.at[1]) / 2];
+  const edge = Math.max(16, w * 0.02);
+  const phone = isPortrait(w, h) ? w <= 640 : h <= 500;
+  const roof = phone ? (w > 640 ? 84 : 80) : Math.min(84, h * 0.14) + 24;
+
+  /** Everything that needs room at this size, from the middle of the route. It's null if a crowd would cover the name of another place. */
+  const layout = (scale: number) => {
+    const [m, z, b] = [maymana, mazar, bagram].map(({ at }) => [(at[0] - middle[0]) * scale, (middle[1] - at[1]) * scale]);
+    const box = ([x, y]: number[], left: number, top: number, right: number, bottom: number): Box => [x + left, y + top, x + right, y + bottom];
+    const names = [
+      phone ? box(m, -36, 18, 36, 38) : box(m, -10, 18, 70, 46),
+      phone ? box(z, 30, -36, 168, -4) : box(z, -80, -60, 80, -18),
+      phone ? box(b, -56, 6, -8, 24) : box(b, -72, 10, -10, 36),
+    ];
+    const { across, spots } = crowdSize(count, scale);
+    const discs = [m, z, b].map(([x, y], i) => [x + spots[i][0], y + spots[i][1]]);
+    const covers = discs.some(([x, y], i) =>
+      names.some((name, k) => k !== i && Math.hypot(Math.max(name[0] - x, 0, x - name[2]), Math.max(name[1] - y, 0, y - name[3])) < across + 3),
+    );
+    const marks = [m, z, b].map((at) => box(at, -10, -10, 10, 10));
+    return covers ? null : { m, z, b, boxes: [...names, ...marks, ...discs.map((at) => box(at, -across, -across, across, across))] };
+  };
+  /** How high and how low the middle can be there. */
+  const free = ({ m, z, b, boxes }: NonNullable<ReturnType<typeof layout>>, x: number) => {
+    let [high, low] = [roof - z[1], Infinity];
+    for (const [left, top, right, bottom] of boxes) {
+      if (x + left < edge || x + right > w - edge) return null;
+      [high, low] = [Math.max(high, -top), Math.min(low, floor - bottom)];
+      for (const word of words) {
+        if (x + left >= word[2] || x + right <= word[0]) continue;
+        // The words above it are the header and the note. The rest go on to the bottom of the screen.
+        if (word[3] < h) high = Math.max(high, word[3] - top);
+        else low = Math.min(low, word[1] - bottom);
+      }
+    }
+    // The plane's straight line passes over the end of the words.
+    for (const [left, top, right, bottom] of words) {
+      const end = Math.min(x + b[0], right) - x - m[0];
+      if (bottom >= h && x + m[0] + end > Math.max(x + m[0], left)) low = Math.min(low, top - 18 - m[1] - ((b[1] - m[1]) * end) / (b[0] - m[0]));
+    }
+    return high <= low ? { x, y: high + (low - high) * 0.45 } : null;
+  };
+  /** The largest it can be with its middle no further right than `most`, in the middle of what's free there. */
+  const best = (most: (scale: number) => number) => {
+    for (let scale = 4.2; scale > LEAST; scale *= 0.985) {
+      const parts = layout(scale);
+      const spots = [];
+      for (let x = 0; parts && x <= Math.min(w, most(scale)); x += 6) {
+        const spot = free(parts, x);
+        if (spot) spots.push(spot);
+        else if (spots.length) break;
+      }
+      if (spots.length) return { scale, ...spots[spots.length >> 1] };
+    }
+    return null;
+  };
+  const any = best(() => w);
+  if (!any) return null;
+  // It's nicer with ground on both sides, if that doesn't make it much smaller.
+  const full = best((scale) => (middle[0] - WEST) * scale);
+  const { scale, x, y } = full && full.scale > any.scale * 0.84 ? full : any;
+  return overhead(middle, scale, [x / w, y / h], view);
+}
+export const crowdFits = (view: Viewport, room: Room) => crowded(view, room) !== null;
+
+/** The map after the white panel, where the plane breaks down. Its stops are `gap` screens apart, and `rooms` says what each one's words leave. */
+export function decision(view: Viewport, rooms: readonly Room[], gap: number) {
+  const fits = rooms.map((room) => (room.crowd ? crowded(view, room) : around(view, room)));
   const rest = overhead(mix(places.maymana.at, places.bagram.at, 0.5), 0.8, [0.5, 0.4], view);
-  const [first, second] = [fits[0] ?? fits[1] ?? rest, fits[1] ?? fits[0] ?? rest];
+  // Without room for it, the map is where it was, or where it's going to be.
+  const stops = fits.map((fit, i) => fit ?? fits.slice(0, i).findLast(Boolean) ?? fits.find(Boolean) ?? rest);
   const closer = (camera: ReturnType<typeof overhead>, by: number) => ({ ...camera, distance: camera.distance / by, heading: 0 });
   const camera = flightPath([
-    { at: -0.9, ...closer(first, 0.95) },
-    { at: 0, ...closer(first, 1) },
-    { at: gap, ...closer(second, 1) },
-    { at: gap + 1, ...closer(second, 1.03) },
+    { at: -0.9, ...closer(stops[0], 0.95) },
+    ...stops.map((stop, i) => ({ at: gap * i, ...closer(stop, 1) })),
+    { at: gap * (stops.length - 1) + 1, ...closer(stops.at(-1)!, 1.03) },
   ]);
   // The words are over the map on a wide screen, and under it on a phone. Without room for the route, all of it goes dark.
   const upright = isPortrait(view.width, view.height);
   const ground = (by: number) => {
-    const [a, b] = rooms.map(({ top, floor }, i) => (fits[i] ? (upright ? top : floor) / view.height : -0.2) + by);
-    return curve([[0, a], [gap, b]]);
+    return curve(rooms.map(({ top, floor }, i) => [gap * i, (fits[i] ? (upright ? top : floor) / view.height : -0.2) + by]));
   };
   const [from, to] = upright ? [ground(-0.05), ground(0.13)] : [ground(-0.12), ground(0.02)];
   const at = (s: number): Scene & { chart: Shot } => ({

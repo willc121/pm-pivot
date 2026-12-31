@@ -1,7 +1,7 @@
 import { decision as words } from "@/content/medevac";
 import { z } from "./mission";
 import { placeIds, plotPlan } from "./planPlot";
-import { places, type PlanId } from "./plans";
+import { pass, places, type PlanId } from "./plans";
 import { ARROW, type Point } from "./plot";
 import { FRAME, stillViews } from "./StepMap";
 import { projection, toScreen } from "./terrain/camera";
@@ -49,6 +49,11 @@ export default function StillPlan({ plan }: { plan: PlanId }) {
           </span>
         </b>
       ))}
+      <b className="tag" data-pass style={place(toScreen(view, pass[2]))}>
+        <span>
+          <small>{words.map.pass}</small>
+        </span>
+      </b>
     </div>
   );
 }

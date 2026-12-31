@@ -3,7 +3,7 @@
  * the question, and what each plan costs. The next section slides over it.
  */
 .decide {
-  height: calc((var(--gap) + 1) * 100lvh + 100svh);
+  height: calc((2 * var(--gap) + 1) * 100lvh + 100svh);
   margin-bottom: -100svh;
 }
 /*
@@ -78,11 +78,21 @@
 .plan-map[data-tight="sideways"] .tag[data-place="mazar"] span {
   transform: translate(calc(-100% - 40px), -33px);
 }
-.plan-map .tag[data-who] {
+.plan-map .tag:is([data-who], [data-pass]) {
   transition: none;
 }
-.plan-map .tag[data-who] span {
+.plan-map .tag:is([data-who], [data-pass]) span {
   transform: none;
+}
+/* There's snow behind it. */
+:is(.plan-map, .decide-still) .tag[data-pass] small {
+  margin: 0;
+  font-size: 12px;
+  text-shadow: var(--halo-night), var(--halo-night);
+}
+.plan-map:not([data-tight=""]) .tag[data-pass] small {
+  margin: 0;
+  font-size: 10.5px;
 }
 .plan-map:not([data-tight=""]) .tag {
   font-size: 13px;
@@ -154,6 +164,10 @@
   left: var(--edge);
   white-space: nowrap;
 }
+/* The words need its place. */
+:root:not([data-still]) .decide:not([data-stop="3"]) [data-full] .decide-note {
+  opacity: 0;
+}
 .decide-line {
   grid-area: line;
   display: flex;
@@ -168,7 +182,7 @@
   font-family: var(--font-mono);
   font-size: 1.12em;
 }
-.decide-holder .patient {
+:is(.decide-holder, .decide-tally) .patient {
   margin-right: 0.55em;
   vertical-align: 0.1em;
 }
@@ -199,7 +213,7 @@
   margin-top: clamp(6px, 1.1vh, 12px);
   --size: clamp(0.875 * var(--rem), min(1.3vw, 2.05vh), 1.55 * var(--rem));
   line-height: 1.35;
-  text-wrap: pretty;
+  text-wrap: balance;
   color: rgb(244 244 241 / 0.86);
 }
 .decide-tell {
@@ -254,11 +268,14 @@
 button.decide-pick {
   cursor: pointer;
 }
-/* The whole choice can be pressed. */
+/* The whole choice can be pressed, even where its numbers aren't here yet. */
 button.decide-pick::after {
   content: "";
   position: absolute;
   inset: 0;
+}
+button.decide-pick ~ .decide-costs {
+  pointer-events: none;
 }
 .decide-pick:focus-visible {
   outline: none;
@@ -291,7 +308,7 @@ button.decide-pick::after {
 }
 .decide-plan dt,
 .decide-hands,
-.decide-army,
+.decide-crews,
 .decide-foot {
   --size: var(--small);
   line-height: 1.35;
@@ -399,7 +416,7 @@ button.decide-pick::after {
     letter-spacing: -0.01em;
     color: inherit;
   }
-  .decide-army {
+  .decide-crews {
     grid-column: 1 / -1;
     margin-top: 1px;
   }
@@ -420,11 +437,14 @@ button.decide-pick::after {
     margin-bottom: 5px;
   }
   :root:not([data-still]) .decide {
-    &:not([data-stop="2"]) .decide-note {
+    &:not([data-stop="2"], [data-stop="3"]) .decide-note {
       transform: translateY(calc(var(--drop, 0px) + var(--first, 0px)));
     }
     &[data-stop="2"] .decide-note {
       transform: translateY(var(--second, 0px));
+    }
+    &[data-stop="3"] .decide-note {
+      transform: translateY(var(--noted, 0px));
     }
   }
 }
@@ -479,7 +499,7 @@ button.decide-pick::after {
   }
   .decide-plan dt,
   .decide-hands,
-  .decide-army,
+  .decide-crews,
   .decide-foot {
     --size: var(--small);
     line-height: 1.24;
@@ -514,10 +534,10 @@ button.decide-pick::after {
   .decide-plan,
   .decide-plan :is(dt, dd),
   .decide-hands,
-  .decide-army {
+  .decide-crews {
     transition: opacity 0.35s linear;
   }
-  &:not([data-stop="2"]) {
+  &:not([data-stop="2"], [data-stop="3"]) {
     .decide-line {
       transform: translateY(calc(var(--drop, 0px) + var(--first, 0px)));
     }
@@ -525,9 +545,11 @@ button.decide-pick::after {
     .decide-plans {
       transform: translateY(var(--drop, 0px));
     }
+    /* They're still there, over the choices. */
     .decide-tell,
     .decide-foot {
       opacity: 0;
+      pointer-events: none;
     }
     .decide-tell {
       transform: translateY(calc(var(--drop, 0px) + 1.2rem));
@@ -537,7 +559,7 @@ button.decide-pick::after {
     }
     &:not([data-picked]) .decide-keys,
     .decide-plan:not([data-told], [data-on]) :is(dt, dd),
-    .decide-plan:not([data-told]) :is(.decide-hands, .decide-army) {
+    .decide-plan:not([data-told]) :is(.decide-hands, .decide-crews) {
       opacity: 0;
     }
     &[data-picked] .decide-plan:not([data-on]) {
@@ -564,8 +586,476 @@ button.decide-pick::after {
   }
 }
 
-/* The still version: the map is a picture of whichever plan is picked, and everything shows. */
-.decide-still {
+/*
+ * The third stop. layDays.ts says where everything goes. What only shows there is on top of what the other two show, and the rest moves.
+ */
+.decide-pane[data-third] {
+  --fit: var(--fit-days, 1) !important;
+}
+.decide-else,
+.decide-rest {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+}
+.decide-else {
+  top: var(--else, 0);
+}
+/* The question and its answers share one place, and end at the same line. */
+.decide-heads {
+  display: grid;
+  justify-items: start;
+}
+.decide-heads h2 {
+  grid-area: 1 / 1;
+  align-self: end;
+  max-width: calc(22.5 * var(--size) * var(--more));
+  --size: clamp(1.1 * var(--rem), min(2.05vw, 3.25vh), 2.5 * var(--rem));
+  line-height: 1.17;
+}
+.decide-switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  margin-top: clamp(8px, 1.7vh, 20px);
+}
+/* All three fit next to each other, even in a narrow window. */
+.decide-switch {
+  --size: max(0.6875 * var(--rem), min(clamp(0.875 * var(--rem), min(1.22vw, 1.95vh), 1.45 * var(--rem)), (100vw - 78px) / 31.7));
+  position: relative;
+  padding: 0.55em 0.9em 0.62em;
+  border: 1px solid rgb(244 244 241 / 0.42);
+  background: rgb(7 9 13 / 0.55);
+  font-weight: 500;
+  line-height: 1.2;
+  text-shadow: none;
+  cursor: pointer;
+  transition:
+    background-color 0.16s linear,
+    border-color 0.16s linear,
+    color 0.16s linear;
+}
+/* Orange is only for what's past the limit. */
+.decide-switch[aria-checked="true"] {
+  border-color: var(--bone);
+  background: var(--bone);
+  color: var(--night);
+}
+/* A finger needs more room than the words do. */
+@media (hover: none) and (pointer: coarse) {
+  .decide-switch::after {
+    content: "";
+    position: absolute;
+    inset: -7px 0;
+  }
+}
+.decide-rest {
+  --size: var(--small);
+  top: var(--rest, 0);
+  line-height: 1.35;
+  text-wrap: pretty;
+  color: rgb(244 244 241 / 0.8);
+}
+/* What the numbers mean here. The second one means one of two things. */
+.decide-days {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: grid;
+  opacity: 0;
+}
+@media (min-aspect-ratio: 4/5) {
+  .decide-plan dt {
+    position: relative;
+  }
+  .decide-plan .decide-days {
+    top: var(--more-line, 0);
+    width: calc(var(--two, 100%) - 14px);
+  }
+  .decide-plan dl > :nth-child(2) .decide-days {
+    left: var(--beside, 0);
+    width: var(--wide, 100%);
+  }
+}
+.decide-days > span {
+  grid-area: 1 / 1;
+}
+:is(.decide-days > span, .decide-heads h2):not([data-on]) {
+  visibility: hidden;
+}
+/* The dots, and the line where the patient's time is up. */
+.decide-pile {
+  position: absolute;
+  top: var(--above, 100%);
+  left: var(--pile-left, 0);
+  right: 0;
+  height: var(--pile, 0);
+  opacity: 0;
+  pointer-events: none;
+  border-bottom: 1px solid rgb(244 244 241 / 0.34);
+}
+.decide-dots {
+  position: absolute;
+  bottom: 0;
+  left: -12px;
+}
+.decide-block {
+  position: absolute;
+  top: var(--block-top, 0);
+  left: var(--block-left, 0);
+  opacity: 0;
+}
+[data-call] .decide-block {
+  opacity: 1;
+}
+.decide-limit {
+  position: absolute;
+  top: var(--under, 0);
+  bottom: 0;
+  width: 1px;
+  margin-left: -0.5px;
+  background: rgb(244 244 241 / 0.62);
+}
+.decide-pane .decide-scale {
+  --size: 12px;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: calc(1.2 * var(--size) * var(--more) + 5px);
+  font-family: var(--font-mono);
+  line-height: 1.2;
+  color: rgb(244 244 241 / 0.78);
+}
+.decide-scale span {
+  position: absolute;
+  top: 5px;
+  white-space: nowrap;
+  transform: translateX(-100%);
+}
+/* The one for the limit starts at its line. */
+.decide-scale span:nth-child(2) {
+  transform: translateX(-1px);
+}
+.decide-pile {
+  container-type: inline-size;
+}
+@container (max-width: 190px) {
+  .decide-scale span:last-child {
+    display: none;
+  }
+}
+.decide-line {
+  position: relative;
+}
+/* The clock says how many hours it has been here, and that's longer. */
+.decide-tally {
+  position: absolute;
+  left: 8.1em;
+  display: flex;
+  gap: 1.2em;
+  opacity: 0;
+  white-space: nowrap;
+}
+.decide-tally b {
+  font-weight: 400;
+}
+.decide-tally > span {
+  opacity: 0;
+  transition: opacity 0.3s linear;
+}
+.decide-each {
+  position: absolute;
+}
+.decide:not([data-landed]) .decide-each,
+[data-landed] .decide-tally > :not(.decide-each) {
+  opacity: 1;
+}
+.patient[data-late] {
+  background: var(--signal);
+}
+/* What the note goes on with. */
+.decide-note {
+  .decide-days {
+    position: static;
+    display: inline;
+  }
+}
+@media (max-aspect-ratio: 4/5) {
+  .decide-heads h2 {
+    max-width: none;
+    --size: clamp(0.94 * var(--rem), min(4.5vw, 2.42svh), 1.9 * var(--rem));
+  }
+  /* All three fit next to each other, on two lines if they have to. */
+  .decide-switches {
+    flex-wrap: nowrap;
+    gap: 5px;
+    margin-top: clamp(6px, 1.05svh, 14px);
+  }
+  .decide-switch {
+    --size: clamp(0.6875 * var(--rem), min((100vw - 60px) / 28.7, 2.1svh), 1.2 * var(--rem));
+    flex: 0 1 auto;
+    padding: 0.6em 0.42em 0.68em;
+    line-height: 1.12;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .decide-rest,
+  .decide-keys .decide-days {
+    --size: clamp(0.6875 * var(--rem), min(2.95vw, 1.8svh), 1 * var(--rem));
+  }
+  .decide-rest {
+    line-height: 1.32;
+  }
+  /* Each plan is a row, and each of its numbers has its dots beside it. */
+  .decide-keys {
+    position: relative;
+  }
+  .decide-keys .decide-days {
+    height: calc(var(--labels, 0px) - 3px);
+    font-size: calc(var(--size) * var(--less));
+    text-wrap: balance;
+    align-content: end;
+  }
+  .decide-keys > :nth-child(1) .decide-days {
+    width: calc(var(--two, 0px) - 10px);
+  }
+  .decide-keys > :nth-child(2) .decide-days {
+    left: var(--two, 0px);
+    width: auto;
+    right: 0;
+  }
+  .decide-pane .decide-scale {
+    --size: 10.5px;
+    height: calc(1.15 * var(--size) * var(--more) + 1px);
+  }
+  .decide-scale span {
+    top: 1px;
+  }
+  /* The planned time is beside its stack, and the rest is only under the last pile. */
+  :root:not([data-still]) .decide-scale span:first-child {
+    top: auto;
+    bottom: calc(100% + 2px);
+    left: var(--start, 0) !important;
+    line-height: 1;
+    transform: translateX(calc(-100% - 5px));
+    transition: left 0.7s var(--ease);
+  }
+  :root:not([data-still]) .decide-plan:not(:last-child) .decide-scale span:not(:first-child) {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 4/5) and (max-height: 500px) {
+  .decide-heads h2 {
+    --size: clamp(0.86 * var(--rem), 4.3svh, 1.1 * var(--rem));
+  }
+  .decide-switches {
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .decide-switch {
+    --size: clamp(0.6875 * var(--rem), min((100vw - 60px) / 31.1, 3.6svh), 0.9 * var(--rem));
+    padding: 0.42em 0.8em 0.48em;
+  }
+  .decide-rest {
+    line-height: 1.24;
+  }
+  .decide-pane .decide-scale {
+    --size: 10px;
+    height: calc(1.2 * var(--size) * var(--more) + 2px);
+  }
+  .decide-scale span {
+    top: 2px;
+  }
+}
+:root:not([data-still]) .decide {
+  .decide-pile,
+  .decide-block,
+  .decide-days,
+  .decide-then,
+  .decide-holder,
+  .decide-tally {
+    transition: opacity 0.35s linear;
+  }
+  .decide-plan,
+  .decide-plan dd {
+    transition:
+      opacity 0.35s linear,
+      transform 0.7s var(--ease);
+  }
+  .decide-heads h2 {
+    opacity: 0;
+    transition:
+      opacity 0.2s linear,
+      visibility 0s 0.2s;
+  }
+  .decide-heads h2[data-on] {
+    opacity: 1;
+    transition:
+      opacity 0.35s linear 0.15s,
+      visibility 0s;
+  }
+  &:not([data-stop="3"]) {
+    .decide-else,
+    .decide-rest {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .decide-else {
+      transform: translateY(1.4rem);
+    }
+  }
+  &[data-stop="3"] {
+    .decide-line {
+      transform: translateY(var(--third, 0px));
+    }
+    .decide-ask,
+    .decide-tell {
+      opacity: 0;
+      transform: translateY(-0.8rem);
+    }
+    :is(.decide-ask, .decide-tell, .decide-foot) {
+      pointer-events: none;
+    }
+    .decide-foot,
+    .decide-hands,
+    .decide-crews,
+    .decide-then,
+    .decide-holder,
+    [data-less~="clock"] .decide-line,
+    [data-less~="note"] .decide-note {
+      opacity: 0;
+    }
+    .decide-plans {
+      transform: translateY(var(--up, 0px));
+    }
+    .decide-plan {
+      transform: translateY(var(--slide, 0px));
+    }
+    .decide-pile,
+    .decide-days,
+    .decide-tally {
+      opacity: 1;
+    }
+    [data-less~="piles"] .decide-pile,
+    [data-less~="block"] .decide-block {
+      opacity: 0;
+    }
+    .decide-plan dl > :nth-child(2) dd {
+      transform: translateX(var(--beside, 0px));
+    }
+    /* Orange is only for what's too late. */
+    &:not([data-late]) .decide-clock {
+      color: inherit;
+    }
+    .decide-plan::before {
+      background: var(--bone);
+    }
+    /* The whole plan can still be pressed, with its dots. */
+    button.decide-pick::after {
+      inset: 0 0 auto;
+      height: max(100%, var(--tall, 0px));
+    }
+    .decide-plan:has(.decide-pick:focus-visible) {
+      outline: none;
+    }
+    .decide-pick:focus-visible::after {
+      outline: 2px solid currentColor;
+      outline-offset: 5px;
+    }
+  }
+}
+/* The map's crowd. The ground gets dark toward the words before it ends. */
+.plan-map .crowd,
+.plan-map .fade {
+  opacity: 0;
+}
+/* --west is where the map's middle meridian is, and --km is a kilometer. */
+.plan-map .fade {
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--night) calc(var(--west, 0px) - 81 * var(--km, 1px)),
+      rgb(7 9 13 / 0.6) calc(var(--west, 0px) - 28 * var(--km, 1px)),
+      rgb(7 9 13 / 0) calc(var(--west, 0px) + 68 * var(--km, 1px))
+    ),
+    linear-gradient(
+      90deg,
+      rgb(7 9 13 / 0) calc(var(--west, 0px) + 740 * var(--km, 1px)),
+      rgb(7 9 13 / 0.6) calc(var(--west, 0px) + 855 * var(--km, 1px)),
+      var(--night) calc(var(--west, 0px) + 915 * var(--km, 1px))
+    );
+}
+.plan-map[data-crowd] {
+  .crowd,
+  .fade {
+    opacity: 1;
+  }
+  /* Its crowd grows to the right. */
+  .tag[data-place="bagram"] span {
+    transform: translate(calc(-100% - 12px), 13px);
+  }
+  &:not([data-tight=""]) .tag[data-place="bagram"] span {
+    transform: translate(calc(-100% - 9px), 8px);
+  }
+  /* A full crowd at Maymana needs the other side. */
+  &[data-tight="sideways"] .tag[data-place="mazar"] span {
+    text-align: left;
+    transform: translate(33px, calc(-100% - 5px));
+  }
+  &[data-tight="sideways"] .tag small {
+    text-align: left;
+  }
+  .craft,
+  .patient,
+  .tag[data-who] {
+    opacity: 0 !important;
+  }
+}
+/* The footer credits the numbers behind it on this page. It gets a line taller at each of these, and still ends the last screen. */
+.footer-days {
+  display: block;
+}
+:root:has(main[data-page="medevac"]) {
+  --foot: 100px;
+  @media (max-width: 1220px) {
+    --foot: 118px;
+  }
+  @media (max-width: 1040px) {
+    --foot: 136px;
+  }
+  @media (max-width: 900px) {
+    --foot: 154px;
+  }
+}
+main[data-page="medevac"] {
+  .next .web-picture img {
+    min-height: 0;
+    height: clamp(220px, calc(96svh - 320px - var(--foot)), 720px);
+  }
+}
+@media (max-width: 860px) {
+  main[data-page="medevac"] {
+    .next .web-picture img {
+      height: min(58svh, 520px);
+    }
+    ~ .footer {
+      height: auto;
+      padding-top: 18px;
+    }
+  }
+}
+
+/* The still version: the map is a picture of whichever plan is picked, and everything shows. The third stop has its own part. */
+.decide-still,
+.decide-real {
+  display: none;
+}
+[data-still] .decide-pane > :is(.decide-else, .decide-rest),
+[data-still] .decide-pane > .decide-plans .decide-pile,
+[data-still] :is(.decide-days, .decide-tally) {
   display: none;
 }
 [data-still] {
@@ -579,7 +1069,7 @@ button.decide-pick::after {
     position: static;
     height: auto;
     padding: 0;
-    grid-template: "map head" 1fr "map note" auto "plans plans" auto "tell foot" auto / minmax(0, 7fr) minmax(0, 5fr);
+    grid-template: "map head" 1fr "map note" auto "plans plans" auto "tell foot" auto "real real" auto / minmax(0, 7fr) minmax(0, 5fr);
     column-gap: clamp(32px, 4vw, 72px);
   }
   .decide-still {
@@ -595,6 +1085,9 @@ button.decide-pick::after {
   }
   .decide-still .tag small {
     text-align: left;
+  }
+  .decide-still .tag[data-pass] span {
+    transform: translate(calc(-100% - 11px), -60%);
   }
   .decide-line {
     display: none;
@@ -621,10 +1114,80 @@ button.decide-pick::after {
   .decide-foot {
     align-self: end;
   }
+  .decide-real {
+    display: block;
+    grid-area: real;
+    margin-top: clamp(56px, 11vh, 120px);
+  }
+  .decide-real h2 {
+    --size: clamp(1.45 * var(--rem), min(2.85vw, 4.5vh), 3.5 * var(--rem));
+    line-height: 1.12;
+  }
+  .decide-real .decide-tell {
+    max-width: calc(26 * var(--size) * var(--more));
+    margin-top: clamp(20px, 3.4vh, 38px);
+  }
+  .decide-real .decide-plan {
+    grid-row: span 3;
+    padding-bottom: 0;
+  }
+  /* It isn't in a hurry for room, so phones say what every number means, too. */
+  .decide-real {
+    .decide-costs,
+    .decide-scale {
+      display: block;
+    }
+    .decide-plan dl {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .decide-plan dl > div {
+      display: flex;
+    }
+    .decide-plan dt {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+    :is(.decide-pile, .decide-rest) {
+      position: relative;
+      inset: auto;
+      height: auto;
+      opacity: 1;
+    }
+  }
+  .decide-real .decide-pile {
+    margin: 14px 0 28px;
+  }
+  .decide-real .decide-rest {
+    max-width: calc(76 * var(--size) * var(--more));
+    margin-top: clamp(40px, 6vh, 64px);
+  }
+  .decide-real .decide-note {
+    margin-top: 14px;
+  }
+}
+.still-dots {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: var(--bone);
+  stroke-width: 0.9;
+  stroke-dasharray: 0.9 0.1;
+}
+.still-dots .late {
+  stroke: var(--signal);
+}
+.still-block {
+  max-width: 220px;
+  margin-top: 9px;
 }
 @media (max-width: 860px) {
   [data-still] .decide-pane {
-    grid-template: "head" auto "map" auto "note" auto "plans" auto "tell" auto "foot" auto / minmax(0, 1fr);
+    grid-template: "head" auto "map" auto "note" auto "plans" auto "tell" auto "foot" auto "real" auto / minmax(0, 1fr);
   }
   [data-still] :is(.decide-still, .decide-foot) {
     margin-top: 20px;
@@ -642,21 +1205,41 @@ button.decide-pick::after {
     height: 20px;
     margin: -10px;
   }
-  [data-still] .decide-still .tag[data-place="mazar"] span {
-    transform: translate(34px, -58%);
-  }
   [data-still] .decide-still .tag[data-place="maymana"] span {
     transform: translate(-50%, 22px);
+  }
+  .decide-still .tag[data-place="mazar"] small {
+    width: 12ch;
+    margin-top: 3px;
+    font-size: 11px;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  [data-still] .decide-still .tag[data-place="mazar"] span {
+    transform: translate(34px, -9px);
+  }
+  .decide-still .tag[data-pass] small {
+    font-size: 10.5px;
   }
 }
 @media (max-width: 350px) {
   [data-still] .decide-still .tag[data-place="mazar"] span {
     font-size: 12px;
-    transform: translate(30px, -58%);
+    transform: translate(30px, -9px);
   }
 }
+/* Without scripts nothing can be pressed, so nothing looks like it could be. */
 @media (scripting: none) {
   .decide-plan .arrow {
     display: none;
+  }
+  .decide-switches {
+    gap: 0 1.4em;
+  }
+  .decide-switch {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: auto;
   }
 }

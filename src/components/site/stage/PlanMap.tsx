@@ -1,7 +1,9 @@
 import { decision as words } from "@/content/medevac";
-import { placeIds, plotPlan } from "./planPlot";
+import { placeIds, plotPlan, plotWays } from "./planPlot";
 import type { Room } from "./journey";
-import { places, type PlanId } from "./plans";
+import { createCrowd, crowdSize, crowdWays, trailSide } from "./crowd";
+import type { Trip } from "./days";
+import { back, cut, pass, places, type PlanId } from "./plans";
 import { ARROW, type Point } from "./plot";
 import { toScreen, type Projection } from "./terrain/camera";
 
@@ -20,6 +22,8 @@ export default function PlanMap() {
         <path className="plan" data-line="planned" />
         <path className="trail" data-line="flown" />
       </svg>
+      <i className="fade" />
+      <canvas className="crowd" />
       {placeIds.map((id) => (
         <i key={id} className="node" data-place={id} />
       ))}
@@ -39,6 +43,11 @@ export default function PlanMap() {
           </span>
         </b>
       ))}
+      <b className="tag" data-pass>
+        <span>
+          <small>{words.map.pass}</small>
+        </span>
+      </b>
       {crafts.map(({ who }) => (
         <b key={who} className="tag" data-who={who}>
           <span>{words.map[who]}</span>
@@ -76,9 +85,11 @@ export function createPlanMap(root: HTMLElement) {
     shown: 0,
   }));
   const patient = all(".patient")[0];
+  const salang = { tag: all("[data-pass]")[0], wide: 0, high: 0 };
+  const crowd = createCrowd(root.querySelector("canvas")!);
   let measured = "";
   const measure = () => {
-    for (const one of fleet) ({ width: one.wide, height: one.high } = one.tag.firstElementChild!.getBoundingClientRect());
+    for (const one of [...fleet, salang]) ({ width: one.wide, height: one.high } = one.tag.firstElementChild!.getBoundingClientRect());
     for (const spot of spots) {
       const tag = spot.els[1];
       const [from, name] = [tag.getBoundingClientRect(), tag.firstElementChild!.getBoundingClientRect()];
@@ -104,7 +115,7 @@ export function createPlanMap(root: HTMLElement) {
     /** Draws a moment, and returns true while a name is still fading. `tight` is how a phone is held, and `room` is what the words leave. */
     draw(
       view: Projection,
-      { plan, now }: { plan: PlanId | null; now: number },
+      { plan, now, crowd: days }: { plan: PlanId | null; now: number; crowd: null | { trips: Trip[]; now: number } },
       { width, tight, room, empty, shown, dt }: {
         width: number;
         tight: "" | "upright" | "sideways";
@@ -122,13 +133,24 @@ export function createPlanMap(root: HTMLElement) {
       const p = plotPlan(plan, now, (at) => toScreen(view, at), tight ? 11 : 15);
       before.setAttribute("d", p.before);
       planned.setAttribute("d", p.planned);
-      flown.setAttribute("d", p.flown);
+      flown.setAttribute("d", days ? "" : p.flown);
+      if (days) {
+        // The ground ends on both sides, so it goes dark before that.
+        root.style.setProperty("--km", `${view.scale.toFixed(4)}px`);
+        root.style.setProperty("--west", `${toScreen(view, [0, 0]).x.toFixed(1)}px`);
+        const been = crowd.draw(view, days);
+        const used = new Set(days.trips.flatMap(({ legs }) => legs.map(({ way }) => way)));
+        // Only what's still ahead. It's drawn from the other end, so the dashes stay where they are.
+        const ahead = [...used].map((way) => cut(back(way), 1 - been[crowdWays.indexOf(way)])).filter((way) => way.length > 1);
+        planned.setAttribute("d", plotWays(ahead, (at) => toScreen(view, at)));
+      }
       const edge = Math.max(20, width * 0.028);
       root.dataset.tight = tight;
       root.toggleAttribute("data-empty", empty);
+      root.toggleAttribute("data-crowd", !!days);
       const { pickup, maymana, mazar, bagram } = p.site;
       // The pickup is done, so it only shows where there's room.
-      const old = !tight && pickup.x - 32 >= edge && pickup.y + 46 <= room.top ? 1 : 0;
+      const old = !tight && !days && pickup.x - 32 >= edge && pickup.y + 46 <= room.top ? 1 : 0;
       // Close to the edge there's only room for one name at Maymana, and the plane has come to get the patient.
       const away = Math.hypot(p.lead.plane.x - maymana.x, p.lead.plane.y - maymana.y);
       const alone = p.here.plane ? clamp((away - 100) / 30) : 1;
@@ -140,16 +162,37 @@ export function createPlanMap(root: HTMLElement) {
         }
       }
       move(patient, p.patient);
-      if (measured !== `${plan} ${width} ${tight}`) {
-        measured = `${plan} ${width} ${tight}`;
+      const key = [plan, width, tight, !!days].join();
+      if (measured !== key) {
+        measured = key;
         measure();
       }
       const taken: Box[] = [{ left: 0, top: room.top, right: room.right, bottom: Infinity }];
+      if (days && room.crowd) {
+        // The words don't fill the whole width here, and everyone has to fit next to Bagram.
+        taken[0] = { left: 0, top: room.floor, right: width, bottom: Infinity };
+        for (const [left, top, right, bottom] of room.crowd.words) taken.push({ left, top, right, bottom });
+      }
       for (const { id, name } of spots) {
         const { x, y } = p.site[id];
         const box = { left: x + name.left, top: y + name.top, right: x + name.right, bottom: y + name.bottom };
         if (id !== "pickup" || old) taken.push(letters(box));
       }
+      // The pass has its name on the way over it. On a phone, a crowd at Bagram needs that room.
+      const bend = toScreen(view, pass[2]);
+      const off = (tight ? 9 : 12) + (days ? trailSide(view.scale) : 0);
+      const over = { left: bend.x + off, top: bend.y - salang.high - (tight ? 0 : 1) };
+      const sign = { ...over, right: over.left + salang.wide, bottom: over.top + salang.high };
+      let named = !!plan && plan !== "wait" && sign.right <= width - edge / 2 && taken.every((other) => between(sign, other) >= 2);
+      if (days) {
+        // Everyone has to fit next to Bagram.
+        const { across, spots } = crowdSize(days.trips.length, view.scale);
+        const [x, y] = [bagram.x + spots[2][0], bagram.y + spots[2][1]];
+        named &&= Math.hypot(clamp(x, sign.left, sign.right) - x, clamp(y, sign.top, sign.bottom) - y) >= across + 2;
+      }
+      move(salang.tag, { x: over.left, y: over.top });
+      show(salang.tag, named ? 1 : 0);
+      if (named) taken.push(sign);
       for (const one of fleet) {
         p.craft[one.who].forEach((c, i) => {
           move(one.craft[i], c, ` rotate(${((c.angle * 180) / Math.PI).toFixed(1)}deg)`);

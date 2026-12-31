@@ -1502,7 +1502,7 @@ html:not([data-still]) [data-reveal]:not([data-on]) {
   margin-inline: calc(var(--edge) * -1);
 }
 .next .web-picture img {
-  height: clamp(260px, calc(96svh - 404px), 720px);
+  height: clamp(260px, calc(96svh - 320px - var(--foot)), 720px);
   object-fit: cover;
   mask-image: linear-gradient(transparent, #000 12%, #000 80%, transparent);
 }

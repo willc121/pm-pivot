@@ -6,6 +6,8 @@ import { test } from "node:test";
 registerHooks({ resolve: (name, from, next) => next(name[0] === "." && !extname(name) ? `${name}.ts` : name, from) });
 const { flights, sites, times, zulu } = await import("./mission.ts");
 const { arrives, asked, costs, handoffs, holder, lengthOf, planIds, plans, say, track, write } = await import("./plans.ts");
+const { limits } = await import("./days.ts");
+const { decision: words } = await import("../../../content/medevac.ts");
 
 const same = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
 const legsOf = (id) => Object.entries(plans[id].flights).flatMap(([who, legs]) => legs.map((leg) => ({ who, ...leg })));
@@ -52,11 +54,14 @@ test("the numbers come from the times", () => {
   assert.deepEqual(costs("there", asked + 60), { hospital: 60, busy: 5 });
 });
 
-test("the last heading is still true if the times change", () => {
-  const sooner = costs("wait").hospital - costs("halfway").hospital;
-  assert.ok(sooner >= 25 && sooner <= 35, `about half an hour sooner: ${sooner} min`);
-  const { busy } = costs("halfway");
-  assert.ok(busy >= 165 && busy < 180, `almost three hours: ${busy} min`);
+test("what the first two stops say is still true if the times change", () => {
+  assert.ok(words.ask.includes("two-hour repair") && plans.wait.flights.plane[0].leaves - asked === 120);
+  assert.ok(words.situation.includes("can leave Maymana at 1125Z") && words.situation.includes("within five hours") && limits.patient === 300);
+  const [waits, ...others] = planIds.map((id) => costs(id));
+  assert.ok(words.answer.startsWith("All three get the patient there in time."));
+  assert.ok([waits, ...others].every(({ hospital }) => hospital <= limits.patient));
+  assert.ok(words.answer.includes("Waiting looks best, because Maymana keeps its helicopters."));
+  assert.ok(waits.busy === 0 && others.every(({ busy }) => busy > 0));
 });
 
 test("the patient is with whoever is flying them, and ends up at Bagram", () => {
