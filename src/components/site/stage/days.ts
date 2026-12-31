@@ -83,10 +83,18 @@ function fly(day: number, wrong: Wrong): Record<PlanId, Trip> {
   return { wait: waited, there: alone, halfway: meets ? trip([north, met], back) : alone };
 }
 
+/** What's already worked out, by what's on. The page asks for the same ones a few times. */
+const known = new Map<string, Record<PlanId, Trip[]>>();
 /** All of the days, with what each plan's trip is like on them. */
 export function flyAll(wrong: Wrong): Record<PlanId, Trip[]> {
+  // Whether someone else gets hurt doesn't change what the patient's trip is like.
+  const key = `${wrong.breaks} ${wrong.weather}`;
+  const before = known.get(key);
+  if (before) return before;
   const days = Array.from(weather, (_, day) => fly(day, wrong));
-  return Object.fromEntries(planIds.map((id) => [id, days.map((day) => day[id])])) as Record<PlanId, Trip[]>;
+  const all = Object.fromEntries(planIds.map((id) => [id, days.map((day) => day[id])])) as Record<PlanId, Trip[]>;
+  known.set(key, all);
+  return all;
 }
 /** Whether the patient misses their limit. */
 export const isLate = ({ takes }: Trip) => takes > limits.patient;

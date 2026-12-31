@@ -339,7 +339,7 @@ function around(view: Viewport, { top, floor, ...words }: Room) {
 /** The ground is dark further west than this, in kilometers. */
 const WEST = -108;
 /** Below this many pixels for a kilometer, the crowds cover more of the route than they leave. */
-const LEAST = 0.3;
+const LEAST = 0.28;
 
 /**
  * The same way with every day on it at once. Their crowds need room at both ends, so on a wide screen the map can have the side the
@@ -379,15 +379,15 @@ function crowded(view: Viewport, { floor, crowd }: Room) {
       [high, low] = [Math.max(high, -top), Math.min(low, floor - bottom)];
       for (const word of words) {
         if (x + left >= word[2] || x + right <= word[0]) continue;
-        // The words above it are the header and the note. The rest go on to the bottom of the screen.
-        if (word[3] < h) high = Math.max(high, word[3] - top);
+        // The words above it are the header and the note. The rest go on forever.
+        if (word[3] < Infinity) high = Math.max(high, word[3] - top);
         else low = Math.min(low, word[1] - bottom);
       }
     }
     // The plane's straight line passes over the end of the words.
     for (const [left, top, right, bottom] of words) {
       const end = Math.min(x + b[0], right) - x - m[0];
-      if (bottom >= h && x + m[0] + end > Math.max(x + m[0], left)) low = Math.min(low, top - 18 - m[1] - ((b[1] - m[1]) * end) / (b[0] - m[0]));
+      if (bottom === Infinity && x + m[0] + end > Math.max(x + m[0], left)) low = Math.min(low, top - 18 - m[1] - ((b[1] - m[1]) * end) / (b[0] - m[0]));
     }
     return high <= low ? { x, y: high + (low - high) * 0.45 } : null;
   };

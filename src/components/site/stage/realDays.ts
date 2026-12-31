@@ -23,6 +23,13 @@ const BACK = 0.5;
 /** Minutes that go by in a second: while they fly together, when only the plane is left, and when everyone waits for the plane. */
 const PACE = { flock: 58, plane: 95, wait: 58 };
 
+/** Changes a word in place, if it's a new one. A new piece of text would make the browser check the whole page. */
+export function put(item: HTMLElement, text: string) {
+  const inside = item.firstChild as Text | null;
+  if (!inside) item.textContent = text;
+  else if (inside.data !== text) inside.data = text;
+}
+
 const smooth = (x: number) => clamp(x) ** 2 * (3 - 2 * clamp(x));
 
 export type Crowd = { trips: Trip[]; now: number };
@@ -74,18 +81,23 @@ export function createDays(
       return { from: from[i], to: [percent(inTime, days), wrong.call ? percent(helped, days) : costs(id).busy] };
     });
   };
-  const stack = () =>
+  const stack = (slide = true) =>
     plans.forEach(({ id, plan }, i) => {
-      piles[i].show(trips[id].map(({ takes }) => takes));
+      piles[i].show(
+        trips[id].map(({ takes }) => takes),
+        slide,
+      );
       plan.style.setProperty("--start", `${piles[i].start().toFixed(1)}px`);
     });
   const change = (next: Wrong) => {
     // The second number counts something else now, so it starts over.
     const from = shown().map(([first, second]) => [first, next.call === wrong.call ? second : 0]);
+    const before = trips;
     [wrong, trips] = [next, flyAll(next)];
     aim(from);
     counting = 0;
-    stack();
+    // Someone else getting hurt doesn't change how long this patient takes.
+    if (trips !== before) stack();
     tell.changed(next);
     again();
   };
@@ -112,7 +124,8 @@ export function createDays(
       aim(shown());
       numbers.forEach((number) => (number.from = number.to));
       counting = 0;
-      stack();
+      // The page is still gliding, and the piles are only just fading in.
+      stack(false);
       send();
       if (!turned) [turning, turned] = [0, true];
       tell.changed(wrong);
@@ -125,6 +138,8 @@ export function createDays(
     },
     skip,
     turn(id: keyof Wrong) {
+      // A screen reader can press one from the stops before this one.
+      if (!turned) skip();
       const itself = turning !== null && wrong[id] && turning - TURNS[wrongIds.indexOf(id)] < TOO;
       if (!itself) change({ ...wrong, [id]: !wrong[id] });
       settle();
@@ -151,10 +166,11 @@ export function createDays(
         counting += dt;
         shown().forEach(([first, second], i) => {
           const texts = [`${Math.round(first)}%`, wrong.call ? `${Math.round(second)}%` : write(second + 1e-6)];
-          plans[i].numbers.forEach((el, k) => el.textContent !== texts[k] && (el.textContent = texts[k]));
-          if (wrong.call) blocks[i].draw(Math.round((second / 100) * trips[plans[i].id].length));
+          plans[i].numbers.forEach((number, k) => put(number, texts[k]));
         });
       }
+      // They only draw something if it's new, or if they have a new size.
+      if (wrong.call) shown().forEach(([, second], i) => blocks[i].draw(Math.round((second / 100) * trips[plans[i].id].length)));
       if (!crowd) return { crowd, inTime: 0, late: 0, part: 0 };
       if (back) {
         back.time += dt;

@@ -4,7 +4,7 @@ export const decision = {
   note: "Simulated exercise",
   ask: "Now say the plane coming for the patient needs a two-hour repair. What would you do?",
   situation:
-    "The patient can leave Maymana at 1125Z. Only the hospital at Bagram can do the next operation, and the surgeon wants them there within five hours. There’s no other plane.",
+    "The patient can leave Maymana at 1125Z. Only the hospital at Bagram can do the next operation, and the surgeon wants them there within five hours. There’s no spare plane.",
   plans: {
     wait: "Wait for the plane",
     there: "Fly the Black Hawks to Bagram",
@@ -53,18 +53,18 @@ export const decision = {
       `The weather is real, from the ${days} days between ${from} and ${to} when both airfields and the pass reported it. Two things are guesses: the repair takes up to four hours longer, and the next person gets hurt within six hours. If the Black Hawks get stuck, the patient waits for the plane in the hospital at Mazar-e-Sharif.`,
     /** In the footer. */
     credit: [
-      "The next person has one hour from the call to surgery: ",
+      "Weather: ",
+      { name: "Iowa Environmental Mesonet", href: "https://mesonet.agron.iastate.edu/" },
+      " and ",
+      { name: "NOAA", href: "https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database" },
+      ". 1 in 8 Black Hawks lands needing a repair: ",
+      { name: "Air Force, 2020", href: "https://s3.amazonaws.com/static.militarytimes.com/assets/pdfs/1643986949.pdf" },
+      ". The next person has one hour to reach surgery: ",
       {
         name: "Army ATP 4-02.2",
         href: "https://armypubs.army.mil/epubs/DR_pubs/DR_a/pdf/web/ARN17834_ATP%204-02x2%20FINAL%20WEB.pdf",
       },
-      ". Weather: ",
-      { name: "Iowa Environmental Mesonet", href: "https://mesonet.agron.iastate.edu/" },
-      " and ",
-      { name: "NOAA", href: "https://www.ncei.noaa.gov/products/land-based-station/integrated-surface-database" },
-      ". 1 in 8 Black Hawks lands needing a repair (",
-      { name: "Air Force, 2020", href: "https://s3.amazonaws.com/static.militarytimes.com/assets/pdfs/1643986949.pdf" },
-      "), and its partner stays with it. Darkness, enemy fire and the weather at Maymana aren’t counted.",
+      ".",
     ],
   },
   map: {

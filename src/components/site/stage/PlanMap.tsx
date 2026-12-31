@@ -107,6 +107,13 @@ export function createPlanMap(root: HTMLElement) {
   const show = (el: HTMLElement, shown: number) => {
     el.style.opacity = shown.toFixed(2);
   };
+  /** Draws a line, if it's a new one. */
+  const trace = (path: HTMLElement, d: string) => {
+    if (path.getAttribute("d") !== d) path.setAttribute("d", d);
+  };
+  let ground = "";
+  /** The lines that the days on the map take. */
+  let lines = { of: null as Trip[] | null, used: [] as number[] };
 
   return {
     hide() {
@@ -131,18 +138,24 @@ export function createPlanMap(root: HTMLElement) {
       let settling = false;
       if (shown <= 0.001) return settling;
       const p = plotPlan(plan, now, (at) => toScreen(view, at), tight ? 11 : 15);
-      before.setAttribute("d", p.before);
-      planned.setAttribute("d", p.planned);
-      flown.setAttribute("d", days ? "" : p.flown);
-      if (days) {
+      trace(before, p.before);
+      trace(flown, days ? "" : p.flown);
+      if (!days) trace(planned, p.planned);
+      else {
         // The ground ends on both sides, so it goes dark before that.
-        root.style.setProperty("--km", `${view.scale.toFixed(4)}px`);
-        root.style.setProperty("--west", `${toScreen(view, [0, 0]).x.toFixed(1)}px`);
+        const [km, west] = [view.scale.toFixed(4), toScreen(view, [0, 0]).x.toFixed(1)];
+        if (ground !== `${km} ${west}`) {
+          ground = `${km} ${west}`;
+          root.style.setProperty("--km", `${km}px`);
+          root.style.setProperty("--west", `${west}px`);
+        }
         const been = crowd.draw(view, days);
-        const used = new Set(days.trips.flatMap(({ legs }) => legs.map(({ way }) => way)));
+        if (lines.of !== days.trips) {
+          lines = { of: days.trips, used: crowdWays.flatMap((way, i) => (days.trips.some(({ legs }) => legs.some((leg) => leg.way === way)) ? [i] : [])) };
+        }
         // Only what's still ahead. It's drawn from the other end, so the dashes stay where they are.
-        const ahead = [...used].map((way) => cut(back(way), 1 - been[crowdWays.indexOf(way)])).filter((way) => way.length > 1);
-        planned.setAttribute("d", plotWays(ahead, (at) => toScreen(view, at)));
+        const ahead = lines.used.map((i) => cut(back(crowdWays[i]), 1 - been[i])).filter((way) => way.length > 1);
+        trace(planned, plotWays(ahead, (at) => toScreen(view, at)));
       }
       const edge = Math.max(20, width * 0.028);
       root.dataset.tight = tight;

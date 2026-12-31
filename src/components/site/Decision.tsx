@@ -11,7 +11,7 @@ import { numbersFor, print, spoken, write1000 } from "./stage/dayWords";
 import { layDays } from "./stage/layDays";
 import { zulu } from "./stage/mission";
 import { arrives, asked, costs, ends, handoffs, holder, planIds, say, write, type PlanId } from "./stage/plans";
-import { createDays, every } from "./stage/realDays";
+import { createDays, every, put } from "./stage/realDays";
 import Scale from "./stage/Scale";
 import { stage } from "./stage/shared";
 import StillDays from "./stage/StillDays";
@@ -113,7 +113,9 @@ export default function Decision() {
       const top = (moves ? note : line).offsetTop;
       // The name of the site can get taller than the header.
       const bar = parseFloat(getComputedStyle(pane).getPropertyValue("--bar"));
-      const roof = moves ? Math.max(bar, site?.getBoundingClientRect().bottom ?? 0) : note.offsetTop + note.offsetHeight;
+      const header = site?.getBoundingClientRect().bottom ?? 0;
+      const roof = moves ? Math.max(bar, header) : note.offsetTop + note.offsetHeight;
+      const noted = moves || note.offsetTop >= header - 1;
       const fits =
         Math.min(top + first + drop, top + second) >= roof &&
         foot.offsetTop + foot.offsetHeight <= end + 1 &&
@@ -124,7 +126,7 @@ export default function Decision() {
         [...(getComputedStyle(keys).display === "none" ? choices : keys).querySelectorAll<HTMLElement>(".decide-then")].every(
           ({ offsetWidth, parentElement }) => !offsetWidth || offsetWidth <= parentElement!.clientWidth + 1,
         );
-      return { drop, first, second, roof, fits };
+      return { drop, first, second, roof, noted, fits };
     };
     const measure = () => {
       delete pane.dataset.third;
@@ -148,8 +150,8 @@ export default function Decision() {
         }
         set("--fit", most);
       }
-      const { drop, first, second, roof, fits } = place();
-      pane.toggleAttribute("data-full", !fits);
+      const { drop, first, second, roof, noted, fits } = place();
+      pane.toggleAttribute("data-full", !fits || !noted);
       Object.entries({ drop, first, second }).forEach(([name, far]) => set(`--${name}`, `${far}px`));
       const right = (heading: HTMLElement) => heading.offsetLeft + heading.offsetWidth;
       const question = ask.querySelector("h2")!;
@@ -180,15 +182,24 @@ export default function Decision() {
     const count = (id: PlanId, now?: number) => {
       const { hospital, busy } = costs(id, now);
       const numbers = el.querySelectorAll<HTMLElement>(`[data-plan=${id}] [data-count]`);
-      [hospital, busy].forEach((minutes, i) => {
-        const text = write(minutes);
-        if (numbers[i].textContent !== text) numbers[i].textContent = text;
-      });
+      [hospital, busy].forEach((minutes, i) => put(numbers[i], write(minutes)));
+    };
+    const lines = new Map<PlanId, string>();
+    /**
+     * How far along the plan on the map is, from 0 to 1, for the line over it. It's only set on the plans. On all of this, the browser
+     * would redo every style in here for every frame.
+     */
+    const along = (part: number | null) => {
+      for (const { id, plan } of all) {
+        const value = part === null ? "" : id === map.plan ? part.toFixed(4) : "0";
+        if (lines.get(id) !== value) plan.style.setProperty("--flown", value);
+        lines.set(id, value);
+      }
     };
     const start = (id: PlanId | null, theirs: boolean) => {
       [map.plan, map.now, moving, picked, pace] = [id, asked, !!id, theirs, PACE];
       status.textContent = "";
-      el.style.setProperty("--flown", "0");
+      along(0);
       setOn(id);
     };
     /** Its numbers go to where they end up, even if it hasn't landed. */
@@ -222,10 +233,11 @@ export default function Decision() {
     /** From all of the days back to one, after its plan is over. */
     const single = () => {
       still = days.leave();
+      status.textContent = "";
       map.crowd = null;
       if (map.plan) map.now = ends(map.plan);
       planIds.forEach((id) => count(id));
-      el.style.removeProperty("--flown");
+      along(null);
       ["data-landed", "data-late"].forEach((name) => el.removeAttribute(name));
     };
 
@@ -239,7 +251,7 @@ export default function Decision() {
         if (at) {
           if (at === 3) single();
           finish();
-          el.style.removeProperty("--flown");
+          along(null);
           setStop((at = 0));
         }
         return;
@@ -264,8 +276,8 @@ export default function Decision() {
       if (at === 3) {
         const { crowd, inTime, late, part } = days.draw(dt);
         map.crowd = crowd;
-        [inTime, late].map(write1000).forEach((text, i) => tally[i].textContent !== text && (tally[i].textContent = text));
-        el.style.setProperty("--flown", part.toFixed(4));
+        [inTime, late].forEach((days, i) => put(tally[i], write1000(days)));
+        along(part);
         el.toggleAttribute("data-landed", inTime + late > 0);
         el.toggleAttribute("data-late", late > 0);
       }
@@ -280,13 +292,13 @@ export default function Decision() {
           const { hospital, busy } = costs(plan);
           if (picked) status.textContent = `${words.plans[plan]}: ${say(hospital)} ${words.hospital}, ${say(busy)} ${words.without}.`;
         }
-        el.style.setProperty("--flown", String((map.now - asked) / (ends(plan) - asked)));
+        along((map.now - asked) / (ends(plan) - asked));
       }
       // With all of the days it says how long it has been, like the piles do.
       const time = map.crowd ? write(map.crowd.now - asked + 1e-6) : zulu(map.now);
       if (clock.textContent !== time) {
         if (clock.textContent!.endsWith("Z") === !!map.crowd) appear(clock);
-        clock.textContent = time;
+        put(clock, time);
       }
       const who = holder(plan, map.now);
       if (name.textContent !== who) {

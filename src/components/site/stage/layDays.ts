@@ -1,10 +1,9 @@
 // Where everything goes at the third stop. It's laid out from the bottom up, and what the stops share moves there.
 import { clamp } from "../frame";
+import { write1000 } from "./dayWords";
 import { crowdFits, viewport, type Box, type Room } from "./journey";
-import { blockOf, pitchOf, tailOf, type createBlock, type createPile } from "./piles";
+import { blockOf, leastHigh, pitchOf, SPARE, tailOf, type createBlock, type createPile } from "./piles";
 
-/** How far a pile can stick out past the ends of its scale, in pixels. */
-const SPARE = 12;
 /**
  * What it does without when there's little room, in the order it goes: high piles, the clock, the map, the next person's dots, any dots,
  * and the note.
@@ -39,7 +38,8 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
   const header = [...document.querySelectorAll("header.bar a")].map(inside);
   const [heads, switches] = [...other.children] as HTMLElement[];
   const set = (to: HTMLElement, name: string, value: number) => to.style.setProperty(name, `${Math.round(value)}px`);
-  const [tall, wide] = [window.innerHeight, window.innerWidth];
+  // The pane stays as high when a phone's toolbars slide in and out, and the window doesn't.
+  const [tall, wide] = [pane.clientHeight, window.innerWidth];
   const density = window.devicePixelRatio || 1;
   // On a phone held upright, each plan is a row and the note moves with the clock.
   const rows = getComputedStyle(keys).display !== "none";
@@ -77,6 +77,10 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
     const block = { width: width - second - number, top: 0, height: 0 };
     /** Where the pile starts, if it's beside the numbers. */
     const start3 = name + gap.pile;
+    // On a phone the planned time is beside its stack, and under the number. A line of text is a bit higher than its letters.
+    const planned = all(plans[0].plan, ".decide-scale span")[0];
+    if (rows && high) high = Math.max(high, Math.ceil(base - 0.2 * first.offsetHeight - start3 + 1.07 * planned.offsetHeight - 1));
+    if (high) high = Math.max(high, leastHigh(count, pile.width, density));
     const pitch = () => pitchOf(count, { width: pile.width, height: high }, density);
     let under = 0;
     for (let i = 0; high && i < 3; i++) {
@@ -105,19 +109,33 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
     };
     const columns = [...all(other, "h2, button"), ...all(choices, ".decide-pick, dd"), ...all(rows ? keys : choices, ".decide-days"), rest];
     const narrow = columns.some((item) => item.scrollWidth > item.clientWidth + 1);
-    const least = moves || !without("note") ? roof : Math.max(...header.map(({ bottom }) => bottom));
-    return { gap, high, under, axis, pile, block, pitch: high && pitch(), above, labels, end, floor, start, over, without, fits: !narrow && over(0).noted >= least - 1 };
+    // The header can get taller than its bar, too, and then the note has no place.
+    const header3 = Math.max(...header.map(({ bottom }) => bottom));
+    const noted = moves || without("note") || note.offsetTop >= header3 - 1;
+    const least = moves || !without("note") ? roof : header3;
+    const fits = !narrow && noted && over(0).noted >= least - 1;
+    return { gap, high, under, axis, pile, block, pitch: high && pitch(), above, labels, end, floor, start, over, without, fits };
+  };
+  /** Where the line next to the clock ends when it has counted everyone. */
+  const counted = () => {
+    const [tally] = all(line, ".decide-tally");
+    const counts = all(tally, "[data-tally]");
+    const before = counts.map(({ textContent }) => textContent);
+    for (const one of counts) one.textContent = write1000(count);
+    const { right } = inside(tally);
+    counts.forEach((one, i) => (one.textContent = before[i]));
+    return right;
   };
   type Placed = ReturnType<typeof place>;
   const room = ({ floor, start, over, without }: Placed): Room => {
-    // The map stays this far away from words.
+    // The map stays this far away from words. Everything but the header and the note goes on to the end of the screen, however high that is.
     const near = ({ left, top, right, bottom }: DOMRect): Box => [left - 14, top - 4, right + 14, bottom + 6];
-    const from = (top: number, item: Element): Box => [0, top - 6, inside(item).right + 24, tall];
+    const from = (top: number, right: number): Box => [0, top - 6, right + 24, Infinity];
     const words = header.map(near);
-    if (rows) words.push([0, over(0).noted - 6, wide, tall]);
+    if (rows) words.push(from(over(0).noted, wide));
     else {
-      words.push(from(start + heads.offsetTop, heads), from(start + switches.offsetTop, switches));
-      if (!without("clock")) words.push(from(over(0).time, line));
+      words.push(from(start + heads.offsetTop, inside(heads).right), from(start + switches.offsetTop, inside(switches).right));
+      if (!without("clock")) words.push(from(over(0).time, counted()));
     }
     if (!moves) {
       const { left, right } = inside(note);

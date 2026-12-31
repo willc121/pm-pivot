@@ -8,6 +8,7 @@ const { answerTo, flyAll, helped, isLate, limits, odds, pickup, spare, sums, wro
 const { asked, lengthOf, planIds, straight, write } = await import("./plans.ts");
 const { firstOut, landings, limitAt } = await import("./crowd.ts");
 const { z } = await import("./mission.ts");
+const { across, leastHigh, pitchOf, rowsOf, SCALE, SPARE, stack } = await import("./piles.ts");
 const { from, to, weather } = await import("../../../content/days.ts");
 const { decision } = await import("../../../content/medevac.ts");
 const words = decision.days;
@@ -95,6 +96,28 @@ test("the crowd on the map does what the days say", () => {
   }
 });
 
+test("every day fits in its pile, however small that is", () => {
+  const all = every.flatMap((key) => Object.values(flyAll(turnedOn(key)))).map((trips) => trips.map(({ takes }) => takes));
+  for (const density of [1, 1.25, 1.5, 2, 3]) {
+    for (let width = 110; width < 720; width += 61) {
+      for (const height of [18, 24, 48, 110].map((high) => Math.max(high, leastHigh(weather.length, width, density)))) {
+        const pitch = pitchOf(weather.length, { width, height }, density);
+        const rows = rowsOf(height, pitch);
+        const limit = across(limits.patient) * width;
+        for (const takes of all) {
+          const { column, row } = stack(takes, ((SCALE.to - SCALE.from) / width) * pitch, rows);
+          const at = `${width}x${height} at ${density}x`;
+          assert.ok(limit + Math.min(...column) * pitch >= -SPARE - 1, `${at}: it runs off the left edge`);
+          assert.ok(limit + (Math.max(...column) + 1) * pitch <= width + SPARE + 1, `${at}: it runs off the right edge`);
+          assert.ok(Math.max(...row) < rows, `${at}: it's too high`);
+          const places = new Set(Array.from(column, (c, day) => `${c} ${row[day]}`));
+          assert.equal(places.size, takes.length, `${at}: two of them share a place`);
+        }
+      }
+    }
+  }
+});
+
 test("what the page says about the days is true", () => {
   /** What a share of the days is in words. */
   const often = (part) => {
@@ -141,6 +164,6 @@ test("what the page says about the days is true", () => {
   const print = words.print("", "", "");
   assert.ok(print.includes(`up to ${count[odds.late / 60]} hours longer`) && print.includes(`within ${count[odds.call / 60]} hours`));
   const credit = words.credit.map((part) => part.name ?? part).join("");
-  assert.ok(credit.startsWith(`The next person has ${count[limits.next / 60]} hour from the call to surgery: Army ATP 4-02.2.`));
+  assert.ok(credit.includes(`The next person has ${count[limits.next / 60]} hour to reach surgery: Army ATP 4-02.2.`));
   assert.ok(credit.includes(`1 in ${1 / odds.broken} Black Hawks lands needing a repair`));
 });

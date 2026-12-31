@@ -1,6 +1,7 @@
 // The dots under each plan at its third stop. One dot is one day. White made the limit, and orange is past it.
 import { clamp } from "../frame";
 import { limits, odds } from "./days";
+import { costs, planIds } from "./plans";
 
 /** All three plans share this scale. In minutes after the plane broke down. */
 export const SCALE = { from: 150, to: 480 };
@@ -8,16 +9,28 @@ export const SCALE = { from: 150, to: 480 };
 export const across = (takes: number) => (takes - SCALE.from) / (SCALE.to - SCALE.from);
 
 type Size = { width: number; height: number };
-/** How wide a stack of all the days can get, in minutes on the scale. */
+/** How far a pile can stick out past the ends of its scale, in pixels. */
+export const SPARE = 12;
+/** How wide a stack of all the days should get at most, in minutes on the scale. */
 const WIDEST = 48;
+/** All of the days can be in one stack, and it ends at the planned time. This is how wide it can get without running off the left edge. */
+const before = (width: number) => SPARE + across(Math.min(...planIds.map((id) => costs(id).hospital))) * width;
 /** A dot with the space next to it, in pixels. It's as large as it can be, and fits the screen's own. */
 export function pitchOf(days: number, { width, height }: Size, density: number) {
   const pixels = clamp(density, 1, 3);
-  const room = (WIDEST / (SCALE.to - SCALE.from)) * width;
+  const wide = (cell: number) => (Math.ceil(days / Math.floor((height * pixels) / cell)) * cell) / pixels;
   let cell = Math.round(2 * pixels);
-  while (cell > 2 && (Math.ceil(days / Math.floor((height * pixels) / cell)) * cell) / pixels > room) cell--;
-  return cell / pixels;
+  while (cell > 2 && wide(cell) > (WIDEST / (SCALE.to - SCALE.from)) * width) cell--;
+  // At one pixel there's no space between them anymore.
+  return (wide(cell) > before(width) ? 1 : cell) / pixels;
 }
+/** How high a pile has to be, so all of the days fit in one stack. */
+export function leastHigh(days: number, width: number, density: number) {
+  const pixels = clamp(density, 1, 3);
+  return Math.ceil(Math.ceil(days / Math.floor(before(width) * pixels)) / pixels);
+}
+/** How many dots fit on top of each other. */
+export const rowsOf = (height: number, pitch: number) => Math.max(1, Math.floor(height / pitch + 1e-6));
 /** How high the dots get when the repair runs late and the days spread out, in pixels. */
 export function tailOf(days: number, size: Size, density: number) {
   const pitch = pitchOf(days, size, density);
@@ -57,7 +70,7 @@ function createDots() {
     sprites,
     /** `cell` is how many of the screen's pixels each one gets. */
     resize(cell: number) {
-      const dot = cell - Math.max(1, Math.round(cell * 0.2));
+      const dot = Math.max(1, cell - Math.max(1, Math.round(cell * 0.2)));
       sprites.forEach((sprite, i) => {
         sprite.width = sprite.height = cell;
         const brush = sprite.getContext("2d")!;
@@ -95,7 +108,7 @@ export function createPile(canvas: HTMLCanvasElement) {
   const settle = () => {
     const { width, height, pitch, pixels, spare } = size;
     const limit = Math.round((spare + across(limits.patient) * width) * pixels) / pixels;
-    const { column, row } = stack(takes, ((SCALE.to - SCALE.from) / width) * pitch, Math.max(1, Math.floor(height / pitch)));
+    const { column, row } = stack(takes, ((SCALE.to - SCALE.from) / width) * pitch, rowsOf(height, pitch));
     return {
       x: Float32Array.from(column, (c) => limit + c * pitch),
       y: Float32Array.from(row, (r) => height - (r + 1) * pitch),
@@ -116,20 +129,18 @@ export function createPile(canvas: HTMLCanvasElement) {
       if (takes.length) from = to = settle();
       stale = true;
     },
-    /** Sends every dot to its new place. They come up from the bottom the first time. */
-    show(next: number[]) {
+    /** Sends every dot to its new place. Without `slide` they're there at once. */
+    show(next: number[], slide: boolean) {
       const last = to;
-      const now = last.x.length
-        ? {
-            x: last.x.map((_, day) => between("x", day, part(day))),
-            y: last.y.map((_, day) => between("y", day, part(day))),
-            late: last.late.map((_, day) => between("late", day, part(day))),
-          }
-        : null;
+      const now = slide && {
+        x: last.x.map((_, day) => between("x", day, part(day))),
+        y: last.y.map((_, day) => between("y", day, part(day))),
+        late: last.late.map((_, day) => between("late", day, part(day))),
+      };
       takes = next;
       to = settle();
-      from = now ?? { ...to, y: to.y.map(() => size.height) };
-      time = 0;
+      from = now || to;
+      time = now ? 0 : Infinity;
       stale = true;
     },
     /** Where the first of them is going to be, in pixels from the start of the scale. */

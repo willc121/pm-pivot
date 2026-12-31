@@ -136,12 +136,20 @@ export const firstOut = (trips: Trip[]) => Math.min(...flock(trips).dots.map(({ 
 export function createCrowd(canvas: HTMLCanvasElement) {
   const paint = canvas.getContext("2d")!;
   const sprites = COLORS.map(() => document.createElement("canvas"));
+  /** Points along each way, and which way is to the right there. The map is never turned, so that doesn't change. */
+  const tracks = crowdWays.map((way) =>
+    Array.from({ length: STEPS + 1 }, (_, i) => {
+      const [at, a, b] = [0, -0.04, 0.04].map((d) => cut(way, i / STEPS + d).at(-1)!);
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      return { at, right: [(b[1] - a[1]) / long, (b[0] - a[0]) / long] };
+    }),
+  );
   let shape = "";
   let pixels = 1;
   let gap = 2;
-  let area = { left: 0, top: 0, width: 0, height: 0 };
+  const area = { left: 0, top: 0, width: 0, height: 0 };
   /** Each way on screen: x, y, and which way is sideways. */
-  let paths: Float32Array[] = [];
+  const paths = tracks.map(() => new Float32Array((STEPS + 1) * 4));
   /** How many have been past each point of each way, and how many of those were late. */
   const past = crowdWays.map(() => new Float32Array(STEPS + 1));
   const late = crowdWays.map(() => new Float32Array(STEPS + 1));
@@ -154,16 +162,12 @@ export function createCrowd(canvas: HTMLCanvasElement) {
     shape = key;
     gap = apart(view.scale);
     spot = Object.fromEntries(stays.map((stay) => [stay, toScreen(view, places[stay].at)])) as typeof spot;
-    paths = crowdWays.map((way) => {
-      const at = new Float32Array((STEPS + 1) * 4);
-      for (let i = 0; i <= STEPS; i++) {
-        const { x, y } = toScreen(view, cut(way, i / STEPS).at(-1)!);
-        const [a, b] = [-0.04, 0.04].map((d) => toScreen(view, cut(way, i / STEPS + d).at(-1)!));
-        const long = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-        at.set([x, y, (a.y - b.y) / long, (b.x - a.x) / long], i * 4);
-      }
-      return at;
-    });
+    tracks.forEach((track, way) =>
+      track.forEach(({ at, right }, i) => {
+        const { x, y } = toScreen(view, at);
+        paths[way].set([x, y, right[0], right[1]], i * 4);
+      }),
+    );
     const { across, spots } = crowdSize(size, view.scale);
     const boxes = stays.map((stay, i) => ({ x: spot[stay].x + spots[i][0], y: spot[stay].y + spots[i][1] }));
     // The flock is a little wider than its way.
@@ -172,18 +176,22 @@ export function createCrowd(canvas: HTMLCanvasElement) {
     const width = Math.ceil(boxes[2].x + across) - left;
     const height = Math.ceil(Math.max(boxes[1].y + across, boxes[2].y + across, spot.bagram.y + 8 * gap)) - top;
     const density = Math.min(3, window.devicePixelRatio || 1);
-    if (width !== area.width || height !== area.height || density !== pixels) {
+    // A new size is slow, and while the map glides there'd be one for every frame. So it only ever gets larger, with some to spare.
+    if (width > area.width || height > area.height || density !== pixels) {
       pixels = density;
-      canvas.width = Math.round(width * pixels);
-      canvas.height = Math.round(height * pixels);
-      canvas.style.width = `${width}px`;
-      canvas.style.height = `${height}px`;
+      const [wide, high] = [Math.max(area.width, width + 40), Math.max(area.height, height + 40)];
+      canvas.width = Math.round(wide * pixels);
+      canvas.height = Math.round(high * pixels);
+      canvas.style.width = `${wide}px`;
+      canvas.style.height = `${high}px`;
+      Object.assign(area, { width: wide, height: high });
     }
-    area = { left, top, width, height };
+    Object.assign(area, { left, top });
     canvas.style.transform = `translate(${left}px, ${top}px)`;
     // The patient's square, smaller.
     const dot = Math.max(2, Math.round(gap * 0.62 * pixels));
     const edge = Math.max(1, Math.round(gap * 0.2 * pixels));
+    if (sprites[0].width === dot + 2 * edge) return;
     sprites.forEach((sprite, i) => {
       sprite.width = sprite.height = dot + 2 * edge;
       const brush = sprite.getContext("2d")!;
@@ -270,15 +278,16 @@ export function createCrowd(canvas: HTMLCanvasElement) {
       const been = trails(dots.length, smooth((now - limitAt) / TURN));
 
       const half = sprites[0].width / 2;
-      dots.forEach((dot, day) => {
+      const put = (dot: Dot, day: number, { x, y }: Point) => {
         // It spreads through a crowd from the middle out.
         const turned = dot.late ? smooth((now - limitAt - 0.6 * TURN * Math.sqrt(rank[ends[flight(dot).way][0]][day] / dots.length)) / (0.4 * TURN)) : 0;
-        const sprite = sprites[Math.round(turned * 6)];
-        const put = ({ x, y }: Point) => paint.drawImage(sprite, (x - area.left) * pixels - half, (y - area.top) * pixels - half);
+        paint.drawImage(sprites[Math.round(turned * 6)], (x - area.left) * pixels - half, (y - area.top) * pixels - half);
+      };
+      dots.forEach((dot, day) => {
         const { way, leaves, lands } = flight(dot);
         const [from, to] = ends[way];
-        if (now < leaves) return put(wait(from, day));
-        if (now >= lands) return put(wait(to, day));
+        if (now < leaves) return put(dot, day, wait(from, day));
+        if (now >= lands) return put(dot, day, wait(to, day));
         const part = glide((now - leaves) / (lands - leaves));
         const at = paths[way];
         const k = Math.min(STEPS - 1, Math.floor(part * STEPS));
@@ -290,7 +299,7 @@ export function createCrowd(canvas: HTMLCanvasElement) {
         const side = (dot.side + 0.13 * Math.sin(now / 9 + dot.turn)) * wide;
         const [out, home] = [1 - smooth((now - leaves) / JOIN), 1 - smooth((lands - now) / JOIN)];
         const [a, b] = [wait(from, day), wait(to, day)];
-        put({
+        put(dot, day, {
           x: get(0) + get(2) * side + (a.x - spot[from].x) * out + (b.x - spot[to].x) * home,
           y: get(1) + get(3) * side + (a.y - spot[from].y) * out + (b.y - spot[to].y) * home,
         });

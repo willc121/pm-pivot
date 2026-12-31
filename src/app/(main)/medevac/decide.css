@@ -695,6 +695,15 @@ button.decide-pick ~ .decide-costs {
   pointer-events: none;
   border-bottom: 1px solid rgb(244 244 241 / 0.34);
 }
+/* Where they don't get a size there's no room for them. */
+.decide-pile canvas {
+  width: 0;
+  height: 0;
+}
+[data-less~="piles"] .decide-pile,
+[data-less~="block"] .decide-block {
+  display: none;
+}
 .decide-dots {
   position: absolute;
   bottom: 0;
@@ -836,7 +845,7 @@ button.decide-pick ~ .decide-costs {
   /* The planned time is beside its stack, and the rest is only under the last pile. */
   :root:not([data-still]) .decide-scale span:first-child {
     top: auto;
-    bottom: calc(100% + 2px);
+    bottom: calc(100% - 1px);
     left: var(--start, 0) !important;
     line-height: 1;
     transform: translateX(calc(-100% - 5px));
@@ -938,10 +947,6 @@ button.decide-pick ~ .decide-costs {
     .decide-tally {
       opacity: 1;
     }
-    [data-less~="piles"] .decide-pile,
-    [data-less~="block"] .decide-block {
-      opacity: 0;
-    }
     .decide-plan dl > :nth-child(2) dd {
       transform: translateX(var(--beside, 0px));
     }
@@ -1014,32 +1019,32 @@ button.decide-pick ~ .decide-costs {
     opacity: 0 !important;
   }
 }
-/* The footer credits the numbers behind it on this page. It gets a line taller at each of these, and still ends the last screen. */
+/* The footer credits the numbers behind it on this page, so it's taller. The picture over it makes room, and the last screen still ends with it. */
 .footer-days {
   display: block;
+  text-wrap: balance;
 }
-:root:has(main[data-page="medevac"]) {
-  --foot: 100px;
-  @media (max-width: 1220px) {
-    --foot: 118px;
-  }
-  @media (max-width: 1040px) {
-    --foot: 136px;
-  }
-  @media (max-width: 900px) {
-    --foot: 154px;
-  }
+.footer-days a {
+  white-space: nowrap;
 }
 main[data-page="medevac"] {
+  &,
+  ~ .footer {
+    @media (max-width: 1465px) {
+      --foot: 100px;
+    }
+    @media (max-width: 1030px) {
+      --foot: 118px;
+    }
+  }
   .next .web-picture img {
-    min-height: 0;
     height: clamp(220px, calc(96svh - 320px - var(--foot)), 720px);
   }
 }
 @media (max-width: 860px) {
   main[data-page="medevac"] {
     .next .web-picture img {
-      height: min(58svh, 520px);
+      height: min(calc(58svh - 60px), 460px);
     }
     ~ .footer {
       height: auto;
