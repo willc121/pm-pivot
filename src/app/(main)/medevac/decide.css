@@ -1335,6 +1335,14 @@ main[data-page="medevac"] {
     --size: var(--large);
     line-height: 1.12;
   }
+  /* A phone can make text larger by itself, and the columns don't know. So a value without room next to its name goes under it. */
+  .decide-delay {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .decide-delay span {
+    margin-left: auto;
+  }
   /* What the mark says is a whole sentence here, so it can take more than one line. */
   .decide-slider:first-child {
     padding-bottom: 0;
