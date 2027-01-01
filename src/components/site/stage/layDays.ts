@@ -44,6 +44,12 @@ export const inside = (item: Element) => {
   range.selectNodeContents(item);
   return range.getBoundingClientRect();
 };
+/** Whether a word sticks out of its column. The arrow of a choice moves over while the mouse is on it, and that doesn't count. */
+export const sticksOut = (column: Element) => {
+  const arrow = column.querySelector(".arrow");
+  const moved = arrow ? new DOMMatrix(getComputedStyle(arrow).transform).e : 0;
+  return column.scrollWidth > column.clientWidth + 1 + moved;
+};
 const all = (item: Element, what: string) => [...item.querySelectorAll<HTMLElement>(what)];
 
 /** Lays it out, and returns the room that leaves for the map. The words start under `roof`, and there are `count` days. */
@@ -154,7 +160,7 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
     // Both numbers have a percentage here, and the hours that are in there at the other stops are longer.
     const tight = number > second || (without("block") ? second + number - GAP > width : block.width < LEAST);
     const cut = up && beside + counted() > wide - 2 * line.offsetLeft + 1;
-    const narrow = tight || cut || columns.some((item) => item.scrollWidth > item.clientWidth + 1);
+    const narrow = tight || cut || columns.some(sticksOut);
     // The header can get taller than its bar, too, and then the note has no place. On a phone held sideways the clock is up there as well.
     const header3 = Math.max(...header.map(({ bottom }) => bottom));
     const clear = (moves || without("note") || note.offsetTop >= header3 - 1) && (!up || time >= header3 - 1);

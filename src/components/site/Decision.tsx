@@ -8,7 +8,7 @@ import { letGo, tabbedTo } from "./focus";
 import { clamp, isStill, jump, onFrame, TOUCH } from "./frame";
 import { start as atStart, type Delays } from "./stage/days";
 import { longestAnswer, numbersFor, print, saysFor, spoken, write1000 } from "./stage/dayWords";
-import { inside, layDays } from "./stage/layDays";
+import { inside, layDays, sticksOut } from "./stage/layDays";
 import { zulu } from "./stage/mission";
 import { arrives, asked, costs, ends, handoffs, holder, planIds, say, write, type PlanId } from "./stage/plans";
 import { createDays, put, stepOf } from "./stage/realDays";
@@ -121,9 +121,7 @@ export default function Decision() {
       const fits =
         Math.min(top + first + drop, top + second) >= roof &&
         foot.offsetTop + foot.offsetHeight <= end + 1 &&
-        [...pane.querySelectorAll(".decide-ask h2, .decide-tell, .decide-pick, dd, .decide-hands")].every(
-          (column) => column.scrollWidth <= column.clientWidth + 1,
-        ) &&
+        ![...pane.querySelectorAll(".decide-ask h2, .decide-tell, .decide-pick, dd, .decide-hands")].some(sticksOut) &&
         // What the numbers mean at the third stop is in these columns, too, and it's wider.
         [...(getComputedStyle(keys).display === "none" ? choices : keys).querySelectorAll<HTMLElement>(".decide-then")].every(
           ({ offsetWidth, parentElement }) => !offsetWidth || offsetWidth <= parentElement!.clientWidth + 1,
