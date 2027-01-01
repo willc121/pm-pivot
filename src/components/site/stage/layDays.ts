@@ -5,7 +5,7 @@ import { limits, sliders as delays } from "./days";
 import { write1000 } from "./dayWords";
 import { crowdFits, viewport, type Box, type Room } from "./journey";
 import { across, blockOf, leastHigh, pitchOf, SCALE, SPARE, tailOf, type createBlock, type createPile } from "./piles";
-import { costs } from "./plans";
+import { costs, write } from "./plans";
 
 /**
  * What it does without when there's little room, in the order it goes. `high` is high piles. The clock and the counter say what orange
@@ -62,20 +62,23 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
   const width = plans[0].plan.clientWidth;
   const share = (part: number, least: number, most: number) => clamp(tall * part, least, most);
 
-  /** How wide the line with the clock gets: with every day counted, and whichever plan is on the map. */
-  const counted = () => {
-    const [which, clock] = all(line, ".decide-after:not([data-short]), .decide-clock");
-    const [tally] = all(line, ".decide-tally");
-    const items = [which, ...all(tally, "[data-tally]")];
+  const [which, clock] = all(line, ".decide-after:not([data-short]), .decide-clock");
+  const [tally] = all(line, ".decide-tally");
+  /** Measures the line with the clock when it says the most: after this many hours, with every day counted, and with the longest plan. */
+  const longest = (measure: () => number) => {
+    const items = [clock, ...all(tally, "[data-tally]"), which];
     const before = items.map(({ textContent }) => textContent);
-    for (const item of items.slice(1)) item.textContent = write1000(count);
-    const ends = Object.values(decision.days.after).map((text) => {
+    clock.textContent = write(599);
+    for (const item of items.slice(1, -1)) item.textContent = write1000(count);
+    const sizes = Object.values(decision.days.after).map((text) => {
       which.textContent = text;
-      return Math.max(inside(clock).right, inside(tally).right);
+      return measure();
     });
     items.forEach((item, i) => (item.textContent = before[i]));
-    return Math.max(...ends) - line.getBoundingClientRect().left;
+    return Math.max(...sizes);
   };
+  const counted = () => longest(() => Math.max(inside(clock).right, inside(tally).right) - line.getBoundingClientRect().left);
+  pane.style.removeProperty("--clock");
   const place = () => {
     const without = (what: string) => pane.dataset.less!.split(" ").includes(what);
     const bare = without("piles");
@@ -144,18 +147,19 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
     const over = head - (without("clock") ? 0 : gap.line + line.offsetHeight);
     const time = kind === "sideways" ? note.offsetTop + (note.offsetHeight - line.offsetHeight) / 2 : over;
     const noted = Math.min(head, time) - (moves && !without("note") ? note.offsetHeight + parseFloat(getComputedStyle(note).marginBottom) : 0);
-    /** Where the clock starts on a phone held sideways. */
+    /** On a phone held sideways the clock stays up there, next to the note. This is where it starts. */
+    const up = kind === "sideways" && !without("clock");
     const beside = without("note") ? 0 : inside(note).right + BESIDE - line.offsetLeft;
     const columns = [...all(other, "h2, .decide-delay"), ...all(choices, ".decide-pick"), ...all(rows ? keys : choices, ".decide-days"), rest];
     // Both numbers have a percentage here, and the hours that are in there at the other stops are longer.
     const tight = number > second || (without("block") ? second + number - GAP > width : block.width < LEAST);
-    const cut = kind === "sideways" && !without("clock") && beside + counted() > wide - 2 * line.offsetLeft + 1;
+    const cut = up && beside + counted() > wide - 2 * line.offsetLeft + 1;
     const narrow = tight || cut || columns.some((item) => item.scrollWidth > item.clientWidth + 1);
-    // The header can get taller than its bar, too, and then the note has no place.
+    // The header can get taller than its bar, too, and then the note has no place. On a phone held sideways the clock is up there as well.
     const header3 = Math.max(...header.map(({ bottom }) => bottom));
-    const clear = moves || without("note") || note.offsetTop >= header3 - 1;
+    const clear = (moves || without("note") || note.offsetTop >= header3 - 1) && (!up || time >= header3 - 1);
     const least = moves || !without("note") ? roof : header3;
-    const fits = !narrow && clear && (kind === "sideways" ? head : noted) >= least - 1;
+    const fits = !narrow && clear && (kind === "sideways" ? head : noted) >= least - 1 && (!up || head >= time + line.offsetHeight - 1);
     return { gap, high, under, axis, pile, block, pitch, above, labels, end, floor, start, head, time, noted, beside, without, fits };
   };
   type Placed = ReturnType<typeof place>;
@@ -206,6 +210,8 @@ export function layDays(parts: Parts, { roof, count, piles, blocks }: { roof: nu
   set(pane, "--block-top", block.top);
   set(pane, "--third", time - line.offsetTop);
   set(pane, "--third-left", kind === "sideways" ? beside : 0);
+  pane.style.setProperty("--clock", `${longest(() => inside(clock).width).toFixed(1)}px`);
+  set(pane, "--tally", tally.offsetLeft);
   set(pane, "--noted", noted - note.offsetTop);
   let [was, goal] = [keys.offsetHeight, labels];
   plans.forEach(({ plan }, i) => {

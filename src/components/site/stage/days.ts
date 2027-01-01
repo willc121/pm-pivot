@@ -201,12 +201,3 @@ export function bestOf(all: Sums): PlanId {
   const close = planIds.filter((id) => all[id].inTime >= most - 0.02 * weather.length);
   return close.reduce((best, id) => (all[id].helped > all[best].helped ? id : best));
 }
-/**
- * The last place the first slider can stop where waiting is still the best plan. After that it never is. It's the same wherever the
- * other two are, and a test makes sure of that.
- */
-export const turnsAt = (() => {
-  let repair = 0;
-  while (bestOf(sumsOf(flyAll({ ...none, repair: repair + sliders.repair.step }))) === "wait") repair += sliders.repair.step;
-  return repair;
-})();

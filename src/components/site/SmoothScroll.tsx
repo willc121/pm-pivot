@@ -10,6 +10,8 @@ import { createPushes, QUIET } from "./scroll/pushes";
 function stepOf({ key, target, shiftKey, altKey, ctrlKey, metaKey }: KeyboardEvent) {
   const el = target as Element;
   if (ctrlKey || metaKey || el.closest("dialog, select, [contenteditable]")) return 0;
+  // On a slider these move the handle. Space does nothing there, so it still moves the page.
+  if (key !== " " && el.closest("input[type=range]")) return 0;
   const typing = !!el.closest("textarea, input:not([type=range])");
   // Option with an arrow is Page Down or Page Up on a Mac.
   if (altKey) return typing || !/Mac/.test(navigator.platform) ? 0 : key === "ArrowDown" ? 1 : key === "ArrowUp" ? -1 : 0;

@@ -3,7 +3,7 @@
 import { clamp } from "../frame";
 import { firstOut, landings, limitAt } from "./crowd";
 import { delayIds, flyAll, isLate, none, sliders, start, sumsOf, type DelayId, type Delays, type Trip } from "./days";
-import { percent } from "./dayWords";
+import { percent, saysFor, type Says } from "./dayWords";
 import { createBlock, createPile } from "./piles";
 import { arrives, asked, type PlanId } from "./plans";
 
@@ -11,10 +11,10 @@ import { arrives, asked, type PlanId } from "./plans";
 const TURNS: Record<DelayId, [from: number, takes: number]> = { repair: [0.8, 1.5], weather: [2.4, 1], detour: [3.5, 0.7] };
 /** When all of them have. */
 const SET = Math.max(...delayIds.map((id) => TURNS[id][0] + TURNS[id][1])) + 0.15;
-/** How far behind a finger the dots are, and how fast everything gets to a step. In seconds. */
-const CATCH = { finger: 0.03, step: 0.08 };
-/** Once a finger has been still for this long, the dots go to the closest step. In seconds. */
-const REST = 0.12;
+/** How fast a handle gets to a step, or to a finger that isn't on it. In seconds. */
+const CATCH = 0.08;
+/** Once a finger has been still for this long, the handle goes to the closest step. In seconds. */
+const REST = 0.25;
 /** How long after the last change it's read out. In seconds. Someone on the keyboard presses more than once. */
 const READ = 0.9;
 /** How long everyone waits at Maymana before the first one leaves: the first time, and after that. In seconds. */
@@ -44,6 +44,8 @@ export function createDays(
   tell: {
     /** A slider got to another step. */
     changed: (now: Delays) => void;
+    /** The words changed. While someone drags they're about where the handle is, and not about the closest step. */
+    says: (now: Says) => void;
     /** From here on the heading answers. */
     settled: () => void;
     /** Everything has been the same for a moment. */
@@ -55,12 +57,12 @@ export function createDays(
   const blocks = plans.map(({ block }) => createBlock(block));
   /** What the sliders say, in their own steps. */
   let set = none;
-  /** Where the handles are, and what the dots and the numbers show. Both of them end up at what's set. */
+  /** Where the handles are. The dots and the numbers show the same, and all of it ends up at what's set. */
   const at = { ...none };
-  const shown = { ...none };
   let sums = sumsOf(flyAll(set));
-  /** The slider someone has hold of, how far along they are, and how long they have been still. */
-  let held: { id: DelayId; at: number; still: number } | null = null;
+  /** The slider someone has hold of, how far along they are, how far off its handle still is, and how long they have been still. */
+  let held: { id: DelayId; at: number; off: number; still: number } | null = null;
+  let said = saysFor(set);
   /** How long ago the last change was, until it has been read out. */
   let unread = Infinity;
   /** How long the sliders have been moving by themselves. It's null before that and after. */
@@ -88,9 +90,9 @@ export function createDays(
     if (!back && crowd.now <= first) return send(crowd.now);
     back ??= { from: crowd.now, time: 0 };
   };
-  /** Draws the days with what's shown. */
+  /** Draws the days for where the handles are. */
   const show = () => {
-    const all = flyAll(shown);
+    const all = flyAll(at);
     sums = sumsOf(all);
     plans.forEach(({ id, plan, numbers }, i) => {
       piles[i].show(all[id].map(({ takes }) => takes));
@@ -100,17 +102,22 @@ export function createDays(
     });
   };
   const turn = (id: DelayId) => handles.get(id)!.style.setProperty("--at", (at[id] / sliders[id].most).toFixed(4));
-  /** Moves one of them toward its goal. Returns whether it wasn't there yet. */
-  const follow = (what: Delays, id: DelayId, goal: number, behind: number) => {
-    const far = goal - what[id];
-    if (!far) return false;
-    what[id] = Math.abs(far) < 0.1 ? goal : what[id] + far * behind;
-    return true;
+  /** The slider that moves along with someone. */
+  const moving = () => (held && held.still < REST ? held : null);
+  /** Works out the words for where the handles are headed. */
+  const say = () => {
+    const theirs = moving();
+    const now = saysFor(theirs ? { ...set, [theirs.id]: theirs.at } : set);
+    if (now.answer === said.answer && now.past === said.past) return;
+    said = now;
+    tell.says(said);
   };
   const change = (next: Delays) => {
-    if (delayIds.every((id) => next[id] === set[id])) return;
-    set = next;
-    tell.changed(set);
+    if (delayIds.some((id) => next[id] !== set[id])) {
+      set = next;
+      tell.changed(set);
+    }
+    say();
   };
   const settle = () => {
     [turning, turned, unread] = [null, true, 0];
@@ -131,17 +138,18 @@ export function createDays(
     arrive(id: PlanId) {
       plan = id;
       Object.assign(at, set);
-      Object.assign(shown, set);
       show();
       delayIds.forEach(turn);
       send();
       if (!turned) [turning, turned] = [0, true];
       tell.changed(set);
+      tell.says(said);
     },
     /** The page is somewhere else now. Returns what the sliders say. */
     leave() {
       if (turning !== null) skip();
       [crowd, held, unread] = [null, null, Infinity];
+      say();
       return set;
     },
     skip,
@@ -151,7 +159,8 @@ export function createDays(
       if (turning !== null) settle();
       // A screen reader can move one from the stops before this one.
       else if (!turned) skip();
-      held = { id, at: minutes, still: 0 };
+      const theirs = moving();
+      held = { id, at: minutes, off: theirs?.id === id ? theirs.off : at[id] - minutes, still: 0 };
       unread = Infinity;
       change({ ...set, [id]: stepOf(id, minutes) });
       if (crowd) back ??= { from: crowd.now, time: 0 };
@@ -160,6 +169,7 @@ export function createDays(
     drop() {
       if (!held) return;
       [held, unread] = [null, 0];
+      say();
       again();
     },
     /** Returns what the sliders say. */
@@ -178,7 +188,7 @@ export function createDays(
           const [from, takes] = TURNS[id];
           const now = start[id] * smooth((turning - from) / takes);
           if (now === at[id]) continue;
-          at[id] = shown[id] = now;
+          at[id] = now;
           turn(id);
           change({ ...set, [id]: stepOf(id, now) });
           show();
@@ -188,14 +198,21 @@ export function createDays(
           again();
         }
       } else if (crowd) {
+        const theirs = moving();
         if (held) held.still += dt;
-        const [finger, step] = [CATCH.finger, CATCH.step].map((time) => 1 - Math.exp(-dt / time));
+        // They have just stopped, so the words are for the closest step now.
+        if (theirs && !moving()) say();
+        const left = Math.exp(-dt / CATCH);
+        const near = (far: number) => (Math.abs(far) < 0.1 ? 0 : far * left);
         let moved = false;
         for (const id of delayIds) {
-          const theirs = held?.id === id ? held : null;
-          if (follow(at, id, theirs?.at ?? set[id], theirs ? 1 : step)) turn(id);
-          const moving = theirs && theirs.still < REST;
-          moved = follow(shown, id, moving ? theirs.at : set[id], moving ? finger : step) || moved;
+          const mine = held?.id === id && moving();
+          if (mine) mine.off = near(mine.off);
+          const next = mine ? mine.at + mine.off : set[id] + near(at[id] - set[id]);
+          if (next === at[id]) continue;
+          at[id] = next;
+          turn(id);
+          moved = true;
         }
         if (moved) show();
         const before = unread;

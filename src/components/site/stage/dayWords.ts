@@ -2,7 +2,7 @@
 import { decision } from "@/content/medevac";
 import { from, to } from "@/content/days";
 import { clamp } from "../frame";
-import { bestOf, delayIds, flyAll, sumsOf, turnsAt, type Delays } from "./days";
+import { bestOf, delayIds, flyAll, none, sliders, sumsOf, type Delays } from "./days";
 import { planIds, say, type PlanId } from "./plans";
 
 const words = decision.days;
@@ -19,6 +19,16 @@ const hours = (minutes: number) => {
   const [h, m] = [Math.floor(minutes / 60), minutes % 60];
   return h ? `${h} h${m ? ` ${String(m).padStart(2, "0")}` : ""}` : `${m} min`;
 };
+/**
+ * The last place the first slider can stop where waiting is still the best plan. After that it never is. It's the same wherever the
+ * other two are, and a test makes sure of that.
+ */
+export const turnsAt = (() => {
+  let repair = 0;
+  while (bestOf(sumsOf(flyAll({ ...none, repair: repair + sliders.repair.step }))) === "wait") repair += sliders.repair.step;
+  return repair;
+})();
+
 /** What a slider says, and what a screen reader says for it. */
 export const upTo = (minutes: number) => (minutes ? words.upTo(words.more(hours(minutes))[0]) : words.none);
 export const aloud = (minutes: number) => (minutes ? words.upTo(words.more(say(minutes))[1]) : words.none);
@@ -35,8 +45,11 @@ export function answerTo(delays: Delays) {
   const works = inWords(words.works, wait.inTime / wait.days);
   return bestOf(all) === "wait" ? words.waiting(works) : words.halfway(works, inWords(words.leaves, 1 - halfway.helped / halfway.days));
 }
-/** As long as an answer can get, so there's always room for it. A test tries all of them. */
-export const longestAnswer = words.halfway("less than half the time", "almost always");
+/** Longer than any answer, so there's always room for them. A test tries them all. */
+export const longestAnswer = words.halfway("more than four days in five", "usually");
+/** What the page says about these delays: the answer, and whether the first handle is past the mark. */
+export const saysFor = (delays: Delays) => ({ answer: answerTo(delays), past: delays.repair > turnsAt });
+export type Says = ReturnType<typeof saysFor>;
 
 /** The two numbers under each plan, as words. */
 export function numbersFor(delays: Delays) {

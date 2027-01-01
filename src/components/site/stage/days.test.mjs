@@ -10,8 +10,8 @@ registerHooks({
     return next(/^(\.|file:)/.test(path) && !extname(path) ? `${path}.ts` : path, from);
   },
 });
-const { bestOf, delayIds, flyAll, helped, isLate, legsOf, limits, none, odds, pickup, sliders, spare, start, sums, sumsOf, turnsAt } = await import("./days.ts");
-const { answerTo, longestAnswer, percent } = await import("./dayWords.ts");
+const { bestOf, delayIds, flyAll, helped, isLate, legsOf, limits, none, odds, pickup, sliders, spare, start, sums, sumsOf } = await import("./days.ts");
+const { answerTo, longestAnswer, percent, saysFor, turnsAt } = await import("./dayWords.ts");
 const { asked, lengthOf, planIds, straight, write } = await import("./plans.ts");
 const { firstOut, landings, limitAt } = await import("./crowd.ts");
 const { z } = await import("./mission.ts");
@@ -104,12 +104,31 @@ test("waiting is the best plan up to the mark and never after it, wherever the o
     // What the heading says without a number.
     assert.equal(counts.wait.helped, weather.length, `${at}: Maymana keeps its helicopters`);
     if (delays.repair > turnsAt) assert.ok(counts.halfway.inTime > counts.wait.inTime, `${at}: halfway is better for this patient`);
-    const answer = answerTo(delays);
+    const { answer, past } = saysFor(delays);
     assert.equal(answer === null, at === "0,0,0");
-    assert.ok(!answer || answer.length <= longestAnswer.length, `${at}: there's no room for "${answer}"`);
+    assert.equal(past, delays.repair > turnsAt);
     for (const id of planIds) for (const { takes } of all[id]) longest = Math.max(longest, takes);
   }
   assert.ok(longest < SCALE.to, `the longest day takes ${write(longest)}, and that's off the scale`);
+});
+
+test("while someone drags, the words are true between the steps, too, and there's room for them", () => {
+  const seen = new Set();
+  const check = (delays) => {
+    const { answer, past } = saysFor(delays);
+    const { wait } = sumsOf(flyAll(delays));
+    const at = Object.values(delays).join();
+    assert.equal(/works every day/.test(answer) || answer === null, wait.inTime === wait.days, `${at}: ${answer}`);
+    assert.equal(past, delays.repair > turnsAt, at);
+    if (answer) seen.add(answer);
+  };
+  // Only one of them can be between its steps.
+  for (let repair = 0; repair <= 240; repair++) for (const [weather, detour] of [[0, 0], [120, 30], [0, 90], [180, 0], [180, 90]]) check(set(repair, weather, detour));
+  for (const repair of [60, 75, 240]) {
+    for (let weather = 0; weather <= 180; weather += 4) check(set(repair, weather, 90));
+    for (let detour = 0; detour <= 90; detour++) check(set(repair, 180, detour));
+  }
+  for (const answer of [...seen, ...everywhere.map(answerTo)]) assert.ok(!answer || answer.length <= longestAnswer.length, `there's no room for "${answer}"`);
 });
 
 test("it only says every day, 100% or 0% if that's so", () => {
@@ -182,7 +201,7 @@ test("the small print and the credit match the numbers", () => {
   assert.ok(held > 0.18 && held < 0.22, `the weather holds them up on ${held} of the days`);
   assert.ok(words.print("", "").includes("On one in five, the weather holds the Black Hawks up"));
   const count = ["no", "one", "two", "three", "four", "five", "six"];
-  assert.ok(words.print("", "").includes(`in the next ${count[odds.call / 60]} hours`));
+  assert.ok(words.print("", "").includes(`in the ${count[odds.call / 60]} hours after the Black Hawks are due to leave`));
   const credit = words.credit.map((part) => part.name ?? part).join("");
   assert.ok(credit.includes(`The next person has ${count[limits.next / 60]} hour to reach surgery: Army ATP 4-02.2.`));
   assert.ok(credit.includes(`1 in ${1 / odds.broken} Black Hawks lands needing a repair`));

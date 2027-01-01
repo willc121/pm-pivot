@@ -72,7 +72,7 @@ export const decision = {
     /** On the line in each pile. */
     limit: "limit",
     print: (from: string, to: string) =>
-      `Each dot is this mission on one real day of weather, from ${from} to ${to}. On one in five, the weather holds the Black Hawks up. Each day gets random delays, up to what you set. If the plane can get the patient there sooner, it takes over. Someone else gets hurt at a random time in the next six hours.`,
+      `Each dot is this mission on one real day of weather, from ${from} to ${to}. On one in five, the weather holds the Black Hawks up. Each day gets its own delays, up to what you set. If the plane can get the patient there sooner, it takes over. Someone else gets hurt in the six hours after the Black Hawks are due to leave.`,
     /** In the footer. */
     credit: [
       "Weather: ",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type RefObject } from "react";
 import { decision as words } from "@/content/medevac";
-import { delayIds, sliders, turnsAt, type DelayId, type Delays } from "./days";
-import { aloud, turns, turnsAloud, upTo } from "./dayWords";
+import { delayIds, sliders, type DelayId, type Delays } from "./days";
+import { aloud, turns, turnsAloud, turnsAt, upTo } from "./dayWords";
 import { grab } from "./grab";
 
 /** What someone can do with them. */
@@ -13,17 +13,22 @@ export type Moves = {
 };
 const along = (name: string, id: DelayId, minutes: number) => ({ [name]: (minutes / sliders[id].most).toFixed(4) }) as CSSProperties;
 const { mark } = words.days;
-/** The mark on the first one, and how many letters it says at most. */
-const marked = { ...along("--turns", "repair", turnsAt), "--letters": Math.max(mark.past.length, mark.before.length) } as CSSProperties;
+/** How many letters the texts on them have at most. There's always room for that, so nothing depends on where the handles are. */
+const letters = (texts: string[]) => Math.max(...texts.map(({ length }) => length));
+const values = delayIds.flatMap((id) => Array.from({ length: sliders[id].most / sliders[id].step + 1 }, (_, i) => upTo(i * sliders[id].step)));
+const room = { ...along("--turns", "repair", turnsAt), "--value": letters(values), "--mark": letters(Object.values(mark)) } as CSSProperties;
 
 /** How long each delay can get. The line and the handle are drawn here, and the browser's own slider is for the keyboard and for screen readers. */
 export default function Sliders({
   delays,
+  past,
   about,
   moves,
   still,
 }: {
   delays: Delays;
+  /** Whether the first handle is past the mark. */
+  past: boolean;
   /** The id of the heading they belong to. */
   about: string;
   /** It's null without scripts, because then nobody can move them. */
@@ -44,7 +49,7 @@ export default function Sliders({
   }, [moves]);
 
   return (
-    <div ref={root} className="decide-sliders" role="group" aria-labelledby={about}>
+    <div ref={root} className="decide-sliders" role="group" aria-labelledby={about} style={room}>
       {delayIds.map((id) => (
         <div key={id} className="decide-slider" data-delay={id} style={still ? along("--at", id, delays[id]) : undefined}>
           <p className="decide-delay" aria-hidden={moves ? true : undefined}>
@@ -68,8 +73,8 @@ export default function Sliders({
           )}
           <div className="decide-track">
             {id === "repair" && (
-              <p className="decide-mark" style={marked} aria-hidden={!still || undefined}>
-                {still ? turns : mark[delays[id] > turnsAt ? "past" : "before"]}
+              <p className="decide-mark" aria-hidden={!still || undefined}>
+                {still ? turns : mark[past ? "past" : "before"]}
               </p>
             )}
             <i className="decide-handle" />

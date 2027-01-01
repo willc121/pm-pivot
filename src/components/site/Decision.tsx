@@ -7,7 +7,7 @@ import Arrow from "./Arrow";
 import { letGo, tabbedTo } from "./focus";
 import { clamp, isStill, jump, onFrame, TOUCH } from "./frame";
 import { start as atStart, type Delays } from "./stage/days";
-import { answerTo, longestAnswer, numbersFor, print, spoken, write1000 } from "./stage/dayWords";
+import { longestAnswer, numbersFor, print, saysFor, spoken, write1000 } from "./stage/dayWords";
 import { inside, layDays } from "./stage/layDays";
 import { zulu } from "./stage/mission";
 import { arrives, asked, costs, ends, handoffs, holder, planIds, say, write, type PlanId } from "./stage/plans";
@@ -45,6 +45,8 @@ export default function Decision() {
   const [flown, setFlown] = useState<PlanId[]>([]);
   /** What the sliders at the third stop say. */
   const [delays, setDelays] = useState(atStart);
+  /** What the heading and the mark say. While someone drags, that's ahead of the closest step. */
+  const [says, setSays] = useState(() => saysFor(atStart));
   /** They have moved by themselves, or someone has moved one. Until then the heading asks. */
   const [settled, setSettled] = useState(false);
   /** Which stop it's at, 1 to 3. It's 0 without scripts or motion, where everything shows. */
@@ -89,6 +91,7 @@ export default function Decision() {
     const read = (now: Delays, ids?: PlanId[]) => (status.textContent = spoken(now, ids));
     const days = createDays(all, other, {
       changed: setDelays,
+      says: setSays,
       settled: () => setSettled(true),
       // What the heading says by then.
       read: () => (status.textContent = other.querySelector("h2[data-on]")!.textContent),
@@ -151,7 +154,8 @@ export default function Decision() {
       }
       const { drop, first, second, roof, noted, fits } = place();
       pane.toggleAttribute("data-full", !fits || !noted);
-      Object.entries({ drop, first, second }).forEach(([name, far]) => set(`--${name}`, `${far}px`));
+      const holder = find("holder").offsetLeft;
+      Object.entries({ drop, first, second, holder }).forEach(([name, far]) => set(`--${name}`, `${far}px`));
       const right = (heading: HTMLElement) => heading.offsetLeft + heading.offsetWidth;
       const question = ask.querySelector("h2")!;
       map.gap = touch.matches ? GAP.touch : GAP.wheel;
@@ -167,7 +171,8 @@ export default function Decision() {
     // Measuring changes the sizes it watches, so it waits for the next frame.
     let stale = false;
     const observer = new ResizeObserver(() => (stale = true));
-    for (const item of [pane, note, line, ask, choices, tell, foot]) observer.observe(item);
+    // The line with the clock gets wider while it counts, and that changes nothing.
+    for (const item of [pane, note, ask, choices, tell, foot]) observer.observe(item);
     measure();
 
     let moving = false;
@@ -225,6 +230,7 @@ export default function Decision() {
         if (!isStill()) return days.slide(id, minutes);
         still = { ...still, [id]: stepOf(id, minutes) };
         setDelays(still);
+        setSays(saysFor(still));
       },
       drop: days.drop,
     };
@@ -335,11 +341,10 @@ export default function Decision() {
 
   /** At the third stop, the numbers are for every day. */
   const real = stop === 3;
-  const answer = useMemo(() => answerTo(delays), [delays]);
-  const said = settled || !stop ? answer : null;
+  const said = settled || !stop ? says.answer : null;
   const numbers = useMemo(() => numbersFor(delays), [delays]);
   const sliders = (about: string, still?: boolean) => (
-    <Sliders delays={delays} about={about} moves={Choice === "button" ? moves : null} still={still} />
+    <Sliders delays={delays} past={says.past} about={about} moves={Choice === "button" ? moves : null} still={still} />
   );
 
   return (
@@ -480,16 +485,15 @@ export default function Decision() {
             <h2 id="decide-else" data-on={!said || undefined}>
               {words.days.ask}
             </h2>
-            <h2 data-on={!!said || undefined}>{answer}</h2>
+            <h2 data-on={!!said || undefined}>{says.answer}</h2>
             {/* It changes while someone moves a slider, so there's always room for the longest one. */}
             <p aria-hidden="true">{longestAnswer}</p>
           </div>
           {sliders("decide-else")}
         </div>
         <p className="decide-rest">
-          {print}
+          <span className="decide-print">{print} </span>
           <span className="decide-noted" aria-hidden="true">
-            {" "}
             {words.note}
             {words.days.note}.
           </span>
