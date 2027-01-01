@@ -772,6 +772,17 @@ button.decide-pick ~ .decide-costs {
     grid-column: 1 / -1;
   }
 }
+/* Without motion, nothing makes larger text fit. So there it's about how many letters fit in the window. */
+@media (max-width: 41.6em) {
+  :where([data-still]) .decide-sliders {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.65 * var(--em)), 1fr));
+    row-gap: calc(0.8 * var(--em));
+    width: auto;
+  }
+  :where([data-still]) .decide-slider:first-child {
+    grid-column: 1 / -1;
+  }
+}
 .decide-rest {
   --size: var(--small);
   top: var(--rest, 0);

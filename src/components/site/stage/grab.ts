@@ -24,7 +24,9 @@ export function grab(slider: HTMLElement, tell: { move: (part: number) => void; 
     const onTrack = track.contains(start.target as Node);
     // A finger can start anywhere on it, because only going sideways moves it.
     if (!finger && !onTrack) return;
+    // A finger can take it from a mouse that still has hold of it.
     done();
+    tell.drop();
     /** Where on the handle they have hold of it. If that isn't on it, it comes to them. */
     const near = start.clientX - middle();
     const on = Math.abs(near) <= NEAR[finger ? "finger" : "mouse"];
