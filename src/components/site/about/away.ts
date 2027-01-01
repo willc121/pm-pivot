@@ -41,8 +41,9 @@ const amounts: Record<Unit, (kilometers: number) => number> = {
   kilometers: whole,
   smoots: (kilometers) => whole(kilometers / SMOOT / 1000) * 1000,
 };
-const SMOOTS =
-  "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge.";
+/** The words that are a link, and where it goes. */
+export const lookup = { words: "look it up", href: "https://en.wikipedia.org/wiki/Smoot" };
+const SMOOTS = `A smoot is a humorous unit of length equal to 5 feet 7 inches, named after MIT student Oliver R. Smoot (${lookup.words}).`;
 
 /** The big number, and what it says under it. `kilometers` is null when nobody knows. */
 export function tell(kilometers: number | null, unit: Unit) {

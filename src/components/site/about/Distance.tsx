@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { plain, sizesOf } from "@/content/about";
 import { letGo } from "../focus";
 import { clamp, isStill, onFrame } from "../frame";
-import { tell, units, write, type Unit } from "./away";
+import { lookup, tell, units, write, type Unit } from "./away";
 import { widthOf } from "./digits";
 import { arrive, load, near } from "./near";
 
@@ -27,6 +27,19 @@ async function ask(): Promise<number | null> {
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+/** What it says under the number. Without `real`, its link goes nowhere and only takes up the same room. */
+function Words({ say, real }: { say: string; real?: boolean }) {
+  const [before, after] = say.split(lookup.words);
+  return (
+    // All of it is replaced at once. A browser that translates the page swaps the text for its own, and React can't take that out.
+    <span key={say}>
+      {before}
+      {after && <a {...(real && { href: lookup.href, target: "_blank", rel: "noreferrer" })}>{lookup.words}</a>}
+      {after}
+    </span>
+  );
 }
 
 /** How far the visitor is from him, in one giant number. Without scripts, it's how far MIT is from Seattle. */
@@ -113,8 +126,8 @@ export default function Distance() {
         <h2 id="far-title" className="sr-only">
           How far are you from me?
         </h2>
-        {/* As big as the longest one can be, so it doesn't change size with the unit. */}
-        <p className="far-number" aria-hidden="true" style={{ "--wide": widthOf(smoots.amount) } as CSSProperties}>
+        {/* As big as the longest one can be, so it doesn't change size with the unit. Once it's translated, it couldn't change at all. */}
+        <p className="far-number" aria-hidden="true" translate="no" style={{ "--wide": widthOf(smoots.amount) } as CSSProperties}>
           {/* It counts from 2, or it would say "1 miles" on the way. */}
           {write(ready && !isStill() ? Math.max(Math.min(2, amount), shown) : amount)}
           {/* The header turns solid here, before the number goes under it. */}
@@ -123,10 +136,12 @@ export default function Distance() {
         <div className="far-words">
           {/* Read all of it, or near Seattle, where the number can stay the same, it only says the unit. */}
           <p aria-live={ready ? "polite" : "off"} aria-atomic="true">
-            <span className="sr-only">{write(amount)}</span> {words}
+            <span className="sr-only" translate="no">{write(amount)}</span> <Words say={words} real />
           </p>
           {/* Holds the place of the longest words, so the number stays put. */}
-          <p aria-hidden="true">{smoots.words}</p>
+          <p aria-hidden="true">
+            <Words say={smoots.words} />
+          </p>
         </div>
         <div className="far-foot">
           <div className="far-units" role="group" aria-label="Units">

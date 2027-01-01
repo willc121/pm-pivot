@@ -36,7 +36,7 @@ test("the distance comes out right in miles, kilometers and smoots", () => {
 test("what it says depends on how far away they are, and on whether anyone knows", () => {
   const say = (kilometers) => units.map((unit) => tell(kilometers, unit).words);
   const smoot =
-    "A smoot is 5 feet 7 inches, the height of Oliver Smoot. In 1958, his MIT fraternity brothers used him as a ruler to measure a bridge.";
+    "A smoot is a humorous unit of length equal to 5 feet 7 inches, named after MIT student Oliver R. Smoot (look it up).";
   assert.deepEqual(say(from("New York")), [
     "miles from you to me in Seattle.",
     "kilometers from you to me in Seattle.",
